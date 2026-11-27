@@ -125,6 +125,7 @@
         "@shared/typescript-config": "workspace:*",
         "@types/node": "^26.6.11",
         "typescript": "^7.0.2",
+        "vite-plus": "1.8.0",
       },
     },
     "shared/neon": {
