@@ -61,6 +61,7 @@ locals {
       cognito_deletion_protection       = "INACTIVE"
       s3_logs_expiration_days           = 7
       telemetry_budget_usd              = 8
+      sentry_traces_sample_rate         = 1
     }
     prod = {
       log_retention_days                = 30
@@ -71,6 +72,7 @@ locals {
       cognito_deletion_protection       = "ACTIVE"
       s3_logs_expiration_days           = 90
       telemetry_budget_usd              = 17
+      sentry_traces_sample_rate         = 0.1
     }
   }
 

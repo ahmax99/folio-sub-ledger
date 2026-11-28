@@ -10,7 +10,15 @@ describe('instrument.client', () => {
   it('initialises Replay with maskAllText and blockAllMedia true', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ sentryDsn: 'https://dsn.test/1' }))
+      vi.fn(async () =>
+        Response.json({
+          sentry: {
+            dsn: 'https://dsn.test/1',
+            environment: 'test',
+            tracesSampleRate: 0
+          }
+        })
+      )
     )
 
     await import('../instrument.client')

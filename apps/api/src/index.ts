@@ -1,36 +1,14 @@
-import { cors } from '@elysiajs/cors'
-import { Elysia } from 'elysia'
-import { helmet } from 'elysia-helmet'
-
+// Must stay the first import: Sentry instruments modules as they load.
+import '@/instrument.js'
+import { app } from '@/app.js'
 import { env } from '@/config/env.js'
-import { logger, loggerPlugin } from '@/config/logger.js'
+import { logger } from '@/config/logger.js'
 import { markInitialized } from '@/config/metrics.js'
 import { loadSecrets } from '@/config/secrets.js'
-import { requestMetrics } from '@/lib/requestMetrics.js'
-import { routes } from '@/routes/index.js'
 
 await loadSecrets()
 
-const app = new Elysia()
-  .use(loggerPlugin)
-  .use(requestMetrics)
-  .use(helmet())
-  .use(
-    cors({
-      origin: env.FRONTEND_URL,
-      credentials: true
-    })
-  )
-  .get('/', () => ({
-    message: 'Folio API',
-    version: '1.0.0',
-    documentation: '/api/v1/openapi',
-    endpoints: {
-      users: '/api/v1/users'
-    }
-  }))
-  .use(routes)
-  .listen(env.BACKEND_PORT)
+app.listen(env.BACKEND_PORT)
 
 markInitialized()
 

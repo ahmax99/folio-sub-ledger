@@ -8,6 +8,7 @@ import {
   recordClientResponse,
   recordClientStart
 } from '@/lib/clientMetrics.server'
+import { forwardRequestContext } from '@/lib/requestContext.server'
 import { logAfterResponse, logBeforeRequest } from '@/lib/requestLogging.server'
 
 import { signingHook } from './sig4.server'
@@ -39,6 +40,7 @@ export const serverApiClient = ky.create({
   ...baseConfig,
   hooks: {
     beforeRequest: [
+      forwardRequestContext,
       recordClientStart,
       logBeforeRequest(log),
       ...(isProduction ? [signingHook] : [])
@@ -51,10 +53,11 @@ export const serverApiClient = ky.create({
 // signingHook returns a new Request, which makes ky break out of its
 // beforeRequest loop. ky.extend() appends hooks AFTER the parent's, so any
 // auth-token hook added via extend would never run. We instead create a
-// fresh client (not extended) and put the ID-token hook BEFORE signingHook.
-// recordClientStart sits after the token lookup, so a token refresh is not
-// counted as backend latency, and recordClientResponse comes first in
-// afterResponse so it runs before the 401 hook throws.
+// fresh client (not extended) and put the ID-token and request-context hooks
+// BEFORE signingHook, so SigV4 also signs those headers. recordClientStart
+// sits after the token lookup, so a token refresh is not counted as backend
+// latency, and recordClientResponse comes first in afterResponse so it runs
+// before the 401 hook throws.
 export const serverAuthApiClient = ky.create({
   ...baseConfig,
   hooks: {
@@ -66,6 +69,7 @@ export const serverAuthApiClient = ky.create({
 
         request.headers.set(ID_TOKEN_HEADER, idToken)
       },
+      forwardRequestContext,
       recordClientStart,
       logBeforeRequest(log),
       ...(isProduction ? [signingHook] : [])
