@@ -7,9 +7,7 @@ const written: string[] = []
 // Swaps the stdout writer for a buffer; the real serialisation still runs, so a leaked field would show here.
 export const withEmfCapture = (actual: Metrics): Metrics => ({
   ...actual,
-  emitMetrics: actual.createEmitter({
-    write: (line: string) => written.push(line)
-  })
+  ...actual.createEmitter({ write: (line: string) => written.push(line) })
 })
 
 export const clearEmf = () => {

@@ -164,10 +164,25 @@ export interface LineDestination {
   write: (line: string) => unknown
 }
 
+// Milliseconds since `start` (a performance.now() value), to two decimals.
+export const elapsedMs = (start: number) =>
+  Math.round((performance.now() - start) * 100) / 100
+
 type EmitProperties = Omit<
   TelemetryProperties,
   'service' | 'environment' | 'faas.instance' | 'faas.version'
 >
+
+// One served request: the route, method, status and duration are always known by then.
+type RequestLine = Pick<
+  EmitProperties,
+  'requestId' | 'orgId' | 'error.type'
+> & {
+  'http.route': string
+  'http.request.method': string
+  'http.response.status_code': number
+  durationMs: number
+}
 
 interface ServiceMetricsInput {
   service: TelemetryService
@@ -178,6 +193,8 @@ interface ServiceMetricsInput {
   version: string
   // True when Lambda started this process for provisioned concurrency.
   provisioned: boolean
+  // The id of the request being served, if any, so every line joins that request's log lines.
+  currentRequestId: () => string | undefined
 }
 
 // One app's emitter and cold-start state. Call it once per process; each app passes its own synchronous stdout.
@@ -187,14 +204,23 @@ export const createServiceMetrics = ({
   environment,
   destination,
   version,
-  provisioned
+  provisioned,
+  currentRequestId
 }: ServiceMetricsInput) => {
   // Random per process, so it ties to neither a user nor a firm.
   const instanceId = crypto.randomUUID()
+  let coldStart = true
+  let initMs: number | undefined
 
-  const createEmitter =
-    (target: LineDestination) =>
-    (
+  // 1 for the first request this process serves, else 0. A provisioned init is never 1: no user waited for it.
+  const takeColdStart = () => {
+    const isFirst = coldStart
+    coldStart = false
+    return isFirst && !provisioned ? 1 : 0
+  }
+
+  const createEmitter = (target: LineDestination) => {
+    const emitMetrics = (
       metrics: Partial<Record<MetricKey, number>>,
       properties: EmitProperties
     ) => {
@@ -206,7 +232,8 @@ export const createServiceMetrics = ({
         properties: {
           'faas.instance': instanceId,
           'faas.version': version,
-          ...properties
+          ...properties,
+          requestId: properties.requestId ?? currentRequestId()
         }
       })
 
@@ -218,21 +245,30 @@ export const createServiceMetrics = ({
       }
     }
 
-  let coldStart = true
-  let initMs: number | undefined
+    // The per-request line both apps write: duration, 5xx count, and the cold start on the first request only.
+    const emitRequest = (line: RequestLine) => {
+      const isColdStart = takeColdStart()
+      const initDuration = isColdStart ? initMs : undefined
+
+      emitMetrics(
+        {
+          requestDuration: line.durationMs,
+          requestErrors: line['http.response.status_code'] >= 500 ? 1 : 0,
+          coldStart: isColdStart,
+          ...(initDuration !== undefined && { initDuration })
+        },
+        line
+      )
+    }
+
+    return { emitMetrics, emitRequest }
+  }
 
   return {
     createEmitter,
-    emitMetrics: createEmitter(destination),
-    // 1 for the first request this process serves, else 0. A provisioned init is never 1: no user waited for it.
-    takeColdStart: () => {
-      const isFirst = coldStart
-      coldStart = false
-      return isFirst && !provisioned ? 1 : 0
-    },
+    ...createEmitter(destination),
     markInitialized: () => {
       initMs ??= Math.round(performance.now())
-    },
-    initDurationMs: () => initMs
+    }
   }
 }

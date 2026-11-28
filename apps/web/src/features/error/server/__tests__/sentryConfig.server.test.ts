@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/tanstackstart-react'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { sentryServerOptions } from '@/config/sentry.server'
+import { sentryServerOptions } from '@/features/error/server/sentryConfig.server'
 import {
   requestMetricsMiddleware,
   serverFnNameMiddleware

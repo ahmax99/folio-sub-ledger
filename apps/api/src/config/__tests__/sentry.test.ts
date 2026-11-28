@@ -1,8 +1,8 @@
 import * as Sentry from '@sentry/bun'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { app } from '@/app.js'
 import { sentryOptions } from '@/config/sentry.js'
-import { routes } from '@/routes/index.js'
 import { seedOwner, send } from '@/test/fixtures.js'
 
 const envelopes: unknown[] = []
@@ -52,7 +52,7 @@ describe('Sentry stays free of telemetry data', () => {
     const { orgId } = await seedOwner()
 
     await Sentry.startSpan({ name: 'test request' }, () =>
-      send(routes, 'GET', '/api/v1/users/me', { token: 'test-token' })
+      send(app, 'GET', '/api/v1/users/me', { token: 'test-token' })
     )
     Sentry.captureException(new Error('example failure'))
     await Sentry.flush(2000)

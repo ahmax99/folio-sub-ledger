@@ -1,9 +1,10 @@
+import { elapsedMs } from '@shared/config'
 import { Prisma } from '@shared/neon'
 
 import { emitMetrics } from '@/config/metrics.js'
 
 const record = (start: number, operation: string, model?: string) => {
-  const durationMs = Math.round((performance.now() - start) * 100) / 100
+  const durationMs = elapsedMs(start)
 
   emitMetrics(
     { dbOperationDuration: durationMs },

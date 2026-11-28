@@ -5,7 +5,9 @@ import { createEmitter } from '@/config/metrics.server'
 
 const sink = () => {
   const lines: string[] = []
-  const emit = createEmitter({ write: (line: string) => lines.push(line) })
+  const { emitMetrics: emit } = createEmitter({
+    write: (line: string) => lines.push(line)
+  })
   return { emit, lines }
 }
 
@@ -14,7 +16,10 @@ const freshMetrics = async () => {
   return import('@/config/metrics.server')
 }
 
-afterEach(() => vi.resetModules())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.resetModules()
+})
 
 describe('emitMetrics', () => {
   it('writes one JSON line whose keys are all on the contract allowlist', () => {
@@ -30,7 +35,7 @@ describe('emitMetrics', () => {
   })
 
   it('never throws when the destination fails', () => {
-    const emit = createEmitter({
+    const { emitMetrics: emit } = createEmitter({
       write: () => {
         throw new Error('EAGAIN')
       }
@@ -51,33 +56,30 @@ describe('emitMetrics', () => {
   })
 })
 
-describe('takeColdStart', () => {
-  it('returns 1 once, then 0', async () => {
-    const { takeColdStart } = await freshMetrics()
+// The cold-start rules are tested in @shared/config; this checks that the Lambda environment reaches them.
+describe('cold start', () => {
+  const coldStarts = async () => {
+    const { createEmitter: fresh } = await freshMetrics()
+    const lines: string[] = []
+    const { emitRequest } = fresh({ write: (line: string) => lines.push(line) })
+    const line = {
+      'http.route': '/',
+      'http.request.method': 'GET',
+      'http.response.status_code': 200,
+      durationMs: 1
+    }
+    emitRequest(line)
+    emitRequest(line)
+    return lines.map((text) => JSON.parse(text)['faas.coldstart'])
+  }
 
-    expect([takeColdStart(), takeColdStart(), takeColdStart()]).toEqual([
-      1, 0, 0
-    ])
+  it('marks the first request of an on-demand process', async () => {
+    expect(await coldStarts()).toEqual([1, 0])
   })
 
-  it('returns 0 under provisioned concurrency', async () => {
+  it('marks none under provisioned concurrency', async () => {
     vi.stubEnv('AWS_LAMBDA_INITIALIZATION_TYPE', 'provisioned-concurrency')
-    const { takeColdStart } = await freshMetrics()
 
-    expect(takeColdStart()).toBe(0)
-  })
-})
-
-describe('initDurationMs', () => {
-  it('is empty until markInitialized runs, then constant', async () => {
-    const { initDurationMs, markInitialized } = await freshMetrics()
-
-    expect(initDurationMs()).toBeUndefined()
-    markInitialized()
-    const first = initDurationMs()
-    markInitialized()
-
-    expect(first).toBeGreaterThanOrEqual(0)
-    expect(initDurationMs()).toBe(first)
+    expect(await coldStarts()).toEqual([0, 0])
   })
 })

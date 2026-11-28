@@ -1,4 +1,4 @@
-import { ROUTE_PLACEHOLDER } from '@shared/config'
+import { elapsedMs, ROUTE_PLACEHOLDER } from '@shared/config'
 
 import { emitMetrics } from '@/config/metrics.server'
 
@@ -23,7 +23,7 @@ export const recordClientResponse = ({
   const start = startedAt.get(options.context)
   if (start === undefined) return
 
-  const durationMs = Math.round((performance.now() - start) * 100) / 100
+  const durationMs = elapsedMs(start)
   const { route } = options.context
 
   emitMetrics(

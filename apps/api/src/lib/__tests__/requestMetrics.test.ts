@@ -1,18 +1,18 @@
-import { Elysia } from 'elysia'
 import { errAsync } from 'neverthrow'
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it, vi } from 'vitest'
 
+import { app } from '@/app.js'
 import type { AppError } from '@/error/lib/AppError.js'
-import { requestMetrics } from '@/lib/requestMetrics.js'
 import { OrganizationService } from '@/modules/organizations/organization.service.js'
 import { routes } from '@/routes/index.js'
 import { captureEmf } from '@/test/emf.js'
 import { seedOwner, send } from '@/test/fixtures.js'
 import type { Token } from '@/test/identities.js'
 
+// Through the real app, so #94's request context (request id, orgId) is in place as in production.
 const call = (method: string, path: string, token?: Token, body?: unknown) =>
-  send(routes, method, path, { token, body })
+  send(app, method, path, { token, body })
 
 // Hooks run after the response is returned, so wait for the line instead of racing it.
 const lines = (count: number) =>
@@ -63,11 +63,6 @@ describe('requestMetrics', () => {
   })
 
   it('records the placeholder for an undeclared path in the real app composition', async () => {
-    const app = new Elysia()
-      .use(requestMetrics)
-      .get('/', () => 'root')
-      .use(routes)
-
     await send(app, 'GET', '/somewhere/else')
     await lines(1)
     await send(app, 'GET', '/')
@@ -78,6 +73,20 @@ describe('requestMetrics', () => {
     expect(outside?.['error.type']).toBe('NOT_FOUND')
     expect(root?.['http.route']).toBe('/')
     expect(captureEmf().raw().join()).not.toContain('somewhere')
+  })
+
+  it('carries the BFF request id on the request line and its database lines', async () => {
+    const owner = await seedOwner()
+
+    await send(app, 'GET', `/api/v1/users/${owner.id}`, {
+      token: 'test-token',
+      headers: { 'x-request-id': 'bff-req-123' }
+    })
+
+    await lines(1)
+    const emitted = captureEmf().lines()
+    expect(emitted.some((line) => line['db.operation.name'])).toBe(true)
+    for (const line of emitted) expect(line.requestId).toBe('bff-req-123')
   })
 
   it.each([

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { withRequestContext } from '@/lib/requestContext.server'
 import {
   requestMetricsMiddleware,
   serverFnNameMiddleware
@@ -8,6 +9,7 @@ import { SERVER_ROUTES } from '@/lib/routes'
 import { captureEmf } from '@/test/emf'
 
 type Call = {
+  headers?: Record<string, string>
   pathname?: string
   handlerType?: 'router' | 'serverFn'
   serverFnName?: string
@@ -20,8 +22,25 @@ type Server = (args: unknown) => Promise<unknown>
 const serverOf = (middleware: unknown) =>
   (middleware as { options: { server: Server } }).options.server
 
+// server.ts runs every request inside withRequestContext, which holds the request id and the server function name.
+const inRequest = async <T>(
+  work: () => Promise<T>,
+  headers: Record<string, string> = {}
+) => {
+  let result: T | undefined
+  await withRequestContext(
+    new Request('http://app.test/', { headers }),
+    async () => {
+      result = await work()
+      return new Response(null)
+    }
+  )
+  return result as T
+}
+
 // Start runs the function middleware inside next(); the fake does the same so the name travels as it would.
 const call = async ({
+  headers,
   pathname = '/',
   handlerType = 'router',
   serverFnName,
@@ -38,12 +57,16 @@ const call = async ({
     return { response: outcome }
   })
 
-  const result = await serverOf(requestMetricsMiddleware)({
-    pathname,
-    handlerType,
-    request: new Request(`http://app.test${pathname}`, { method }),
-    next
-  })
+  const result = await inRequest(
+    () =>
+      serverOf(requestMetricsMiddleware)({
+        pathname,
+        handlerType,
+        request: new Request(`http://app.test${pathname}`, { method }),
+        next
+      }),
+    headers
+  )
 
   return { result, next }
 }
@@ -86,12 +109,14 @@ describe('requestMetricsMiddleware', () => {
       return { response: new Response(null) }
     })
 
-    await serverOf(requestMetricsMiddleware)({
-      pathname: '/_serverFn/1',
-      handlerType: 'serverFn',
-      request: new Request('http://app.test/_serverFn/1', { method: 'POST' }),
-      next: nested
-    })
+    await inRequest(() =>
+      serverOf(requestMetricsMiddleware)({
+        pathname: '/_serverFn/1',
+        handlerType: 'serverFn',
+        request: new Request('http://app.test/_serverFn/1', { method: 'POST' }),
+        next: nested
+      })
+    )
 
     expect(only()['http.route']).toBe('outer')
   })
@@ -181,6 +206,12 @@ describe('requestMetricsMiddleware', () => {
 
     expect(next).toHaveBeenCalledOnce()
     expect(result).toEqual({ response })
+  })
+
+  it('carries the request id that the API log lines also get', async () => {
+    await call({ headers: { 'x-amz-cf-id': 'cf-req-123' } })
+
+    expect(only().requestId).toBe('cf-req-123')
   })
 
   it('records a non-negative duration in both the metric and the property', async () => {

@@ -3,10 +3,10 @@ import { errAsync } from 'neverthrow'
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it, vi } from 'vitest'
 
+import { app } from '@/app.js'
 import type { AppError } from '@/error/lib/AppError.js'
 import { organizationDb } from '@/modules/organizations/organization.db.js'
 import { OrganizationService } from '@/modules/organizations/organization.service.js'
-import { routes } from '@/routes/index.js'
 import { captureEmf } from '@/test/emf.js'
 import { seedOwner } from '@/test/fixtures.js'
 
@@ -25,7 +25,7 @@ const request = (
   path: string,
   init: { headers?: Record<string, string>; body?: unknown } = {}
 ) =>
-  routes.handle(
+  app.handle(
     new Request(`http://localhost${path}`, {
       method,
       headers: {
@@ -44,6 +44,7 @@ describe('request metrics privacy', () => {
     const hostile = {
       'x-org-id': attacker,
       'x-forwarded-for': '203.0.113.9',
+      'x-request-id': `${EMAIL} {"level":60}`,
       cookie: `session=${QUERY_SECRET}`
     }
 

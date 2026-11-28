@@ -1,4 +1,5 @@
 import {
+  elapsedMs,
   ERROR_DEFINITIONS,
   type ErrorClass,
   type ErrorCode,
@@ -6,7 +7,8 @@ import {
 } from '@shared/config'
 import { Elysia, StatusMap } from 'elysia'
 
-import { emitMetrics, initDurationMs, takeColdStart } from '@/config/metrics.js'
+import { emitRequest } from '@/config/metrics.js'
+import { requestContextOf } from '@/config/requestContext.js'
 import { AppError } from '@/error/lib/AppError.js'
 
 const startedAt = new WeakMap<Request, number>()
@@ -40,18 +42,6 @@ const errorClassOf = (
   return status >= 500 ? 'unhandled' : undefined
 }
 
-// The organization comes from the member the server resolved, never from the request.
-const orgIdOf = (context: object) => {
-  if (!('member' in context)) return undefined
-  const { member } = context
-  return typeof member === 'object' &&
-    member !== null &&
-    'orgId' in member &&
-    typeof member.orgId === 'string'
-    ? member.orgId
-    : undefined
-}
-
 // Reads only the method, the matched route template and the response: never the URL, params, query, body or headers.
 // No onError hook: registering one makes Elysia drop the final response from onAfterResponse.
 export const requestMetrics = new Elysia({ name: 'request-metrics' })
@@ -66,33 +56,24 @@ export const requestMetrics = new Elysia({ name: 'request-metrics' })
     const { request, route, responseValue, set } = context
     const status =
       finalStatus.get(request) ?? statusOf(responseValue, set.status)
-    const durationMs =
-      Math.round((performance.now() - (startedAt.get(request) ?? 0)) * 100) /
-      100
-    const isColdStart = takeColdStart()
-    const initDuration = isColdStart ? initDurationMs() : undefined
+    // This hook runs after the handler, outside the request's store, so it looks the context up by request.
+    // orgId is there only once the organization macro resolved the member server-side, never from the request.
+    const { requestId, orgId } = requestContextOf(request)
 
-    emitMetrics(
-      {
-        requestDuration: durationMs,
-        requestErrors: status >= 500 ? 1 : 0,
-        coldStart: isColdStart,
-        ...(initDuration !== undefined && { initDuration })
-      },
-      {
-        'http.route': unmatched.has(request)
-          ? ROUTE_PLACEHOLDER
-          : route || ROUTE_PLACEHOLDER,
-        'http.request.method': request.method,
-        'http.response.status_code': status,
-        durationMs,
-        'error.type': errorClassOf(
-          'error' in context ? context.error : undefined,
-          status
-        ),
-        orgId: orgIdOf(context)
-      }
-    )
+    emitRequest({
+      'http.route': unmatched.has(request)
+        ? ROUTE_PLACEHOLDER
+        : route || ROUTE_PLACEHOLDER,
+      'http.request.method': request.method,
+      'http.response.status_code': status,
+      durationMs: elapsedMs(startedAt.get(request) ?? 0),
+      'error.type': errorClassOf(
+        'error' in context ? context.error : undefined,
+        status
+      ),
+      requestId,
+      orgId
+    })
   })
   // Elysia runs onAfterResponse for an unmatched path only when the app has no onError hook, and ours always has.
   // A catch-all makes the path a matched route (the router tries it last) with the default 404 body.

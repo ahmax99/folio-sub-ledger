@@ -1,18 +1,10 @@
 import { createMiddleware } from '@tanstack/react-start'
 
-import { PAGE_ROUTE, ROUTE_PLACEHOLDER } from '@shared/config'
+import { elapsedMs, PAGE_ROUTE, ROUTE_PLACEHOLDER } from '@shared/config'
 
-import {
-  emitMetrics,
-  initDurationMs,
-  takeColdStart
-} from '@/config/metrics.server'
+import { emitRequest } from '@/config/metrics.server'
+import { currentServerFn, noteServerFn } from '@/lib/requestContext.server'
 import { SERVER_ROUTES } from '@/lib/routes'
-import {
-  noteServerFn,
-  runWithServerFnHolder,
-  type ServerFnHolder
-} from '@/lib/serverFnName.server'
 
 const serverRoutes = new Set<string>(Object.values(SERVER_ROUTES))
 
@@ -28,38 +20,26 @@ const routeOf = (
 }
 
 // Reads only the method, the status and a declared route name: never the query, headers, cookies or body.
+// It runs inside server.ts's withRequestContext, which holds the request id and the server function name.
 export const requestMetricsMiddleware = createMiddleware({
   type: 'request'
 }).server(async ({ next, pathname, handlerType, request }) => {
   const start = performance.now()
-  const called: ServerFnHolder = {}
   // A throw skips the assignment below, so it is recorded as a 500, and the finally block lets it continue.
   let status = 500
 
   try {
-    const result = await runWithServerFnHolder(called, next)
+    const result = await next()
     status = result.response.status
     return result
   } finally {
-    const durationMs = Math.round((performance.now() - start) * 100) / 100
-    const isColdStart = takeColdStart()
-    const initDuration = isColdStart ? initDurationMs() : undefined
-
-    emitMetrics(
-      {
-        requestDuration: durationMs,
-        requestErrors: status >= 500 ? 1 : 0,
-        coldStart: isColdStart,
-        ...(initDuration !== undefined && { initDuration })
-      },
-      {
-        'http.route': routeOf(handlerType, pathname, called.name),
-        'http.request.method': request.method,
-        'http.response.status_code': status,
-        durationMs,
-        'error.type': status >= 500 ? 'unhandled' : undefined
-      }
-    )
+    emitRequest({
+      'http.route': routeOf(handlerType, pathname, currentServerFn()),
+      'http.request.method': request.method,
+      'http.response.status_code': status,
+      durationMs: elapsedMs(start),
+      'error.type': status >= 500 ? 'unhandled' : undefined
+    })
   }
 })
 
