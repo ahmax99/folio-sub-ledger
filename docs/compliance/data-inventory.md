@@ -19,8 +19,9 @@ Request, error, latency, cold-start and dependency timing for the API and the BF
 
 ### Outside this entry
 
-These other lines share the same log groups. The telemetry allowlist does not cover them, and this feature does not change them. Each is a separate backlog item.
+These other lines share the same log groups. The telemetry allowlist does not cover them. This feature changes only the first one; the others are separate backlog items.
 
+- API request log lines (method, full URL with its query string, referrer, response time) are written in production only for a 4xx or 5xx response. A successful request is on its EMF line only, under the same `requestId`. Dev logs every request (`autoLogging.ignore` in `apps/api/src/config/logger.ts`).
 - API log lines carry `requestId`, `orgId`, `memberId` and `userId` (the Cognito sub), added in `apps/api/src/config/logger.ts` (PR #94, issue #89). So `orgId` is on every API log line, not only on EMF lines, with the same retention and the same lack of a per-firm purge. The `orgId` ADR allows this (amended 2026-11-29).
 - BFF request log lines carry the full backend URL with its query string (`logBeforeRequest` and `logAfterResponse` in `apps/web/src/lib/requestLogging.server.ts`).
 - Sentry events pass through `scrubEvent` (`beforeSend`, PR #92): auth headers, cookies and request bodies are removed, and email and wallet addresses are redacted. Request URLs and other error text still reach Sentry.

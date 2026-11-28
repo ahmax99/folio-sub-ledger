@@ -539,14 +539,22 @@ filter @type = "REPORT"
 ### backend-p99-duration
 
 The API's p99 duration is above 80% of its 30 s timeout over 5 minutes, so
-requests are close to timing out. Find the slow invocations, then read the
-request lines logged in the same minutes to see which routes they were.
+requests are close to timing out. Find the slow invocations, then the routes
+they served. In production a successful API request writes no log line, only
+its EMF line, so read the routes from the EMF lines (second query).
 Log group `/aws/lambda/<project>-<env>-backend`:
 
 ```
 filter @type = "REPORT" and @duration > 20000
 | fields @timestamp, @requestId, @duration, @initDuration
 | sort @duration desc
+| limit 50
+```
+
+```
+filter ispresent(`http.route`) and durationMs > 20000
+| fields @timestamp, requestId, `http.route`, `http.response.status_code`, durationMs
+| sort durationMs desc
 | limit 50
 ```
 

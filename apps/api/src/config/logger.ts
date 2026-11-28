@@ -5,6 +5,7 @@ import {
   currentRequestContext,
   requestContextOf
 } from '@/config/requestContext.js'
+import { responseStatusOf } from '@/lib/requestMetrics.js'
 
 export const logger = createPinoLogger({
   level: env.NODE_ENV === 'development' ? 'debug' : 'info',
@@ -35,9 +36,12 @@ export const logger = createPinoLogger({
 export const loggerPlugin = () =>
   logger.into({
     autoLogging: {
+      // In production a successful request is already on its EMF line, under the same requestId, so only a 4xx or 5xx is logged.
       ignore: (ctx) =>
         env.NODE_ENV === 'production' &&
-        (ctx.path === '/' || ctx.path === '/health')
+        (ctx.path === '/' ||
+          ctx.path === '/health' ||
+          (!ctx.isError && responseStatusOf(ctx) < 400))
     },
     // These lines are written after the handler returns, outside the store, and their formatter drops mixin fields.
     customProps: (ctx) => {

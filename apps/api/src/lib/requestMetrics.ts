@@ -29,6 +29,18 @@ const statusOf = (responseValue: unknown, status: unknown) => {
   return 200
 }
 
+/** The status the client got, for a hook that runs after the response (this one, the logger's). */
+// On an error path set.status is stale, so the Response that mapResponse saw wins.
+export const responseStatusOf = (context: {
+  request: Request
+  set: { status?: unknown }
+}) =>
+  finalStatus.get(context.request) ??
+  statusOf(
+    'responseValue' in context ? context.responseValue : undefined,
+    context.set.status
+  )
+
 // Only the class leaves this function, so an error message or a field value can never become a label.
 // It reads the status because the auth macro returns a 401 instead of throwing one.
 const errorClassOf = (
@@ -53,9 +65,8 @@ export const requestMetrics = new Elysia({ name: 'request-metrics' })
     finalStatus.set(request, statusOf(response, set.status))
   })
   .onAfterResponse({ as: 'global' }, (context) => {
-    const { request, route, responseValue, set } = context
-    const status =
-      finalStatus.get(request) ?? statusOf(responseValue, set.status)
+    const { request, route } = context
+    const status = responseStatusOf(context)
     // This hook runs after the handler, outside the request's store, so it looks the context up by request.
     // orgId is there only once the organization macro resolved the member server-side, never from the request.
     const { requestId, orgId } = requestContextOf(request)
