@@ -3,7 +3,9 @@ import { MediaModel } from '@shared/config'
 import { serverApiClient } from '@/lib/serverApiClient.server'
 
 export const fetchImage = (imagePath: string) =>
-  serverApiClient.get(`images/${imagePath}`)
+  serverApiClient.get(`images/${imagePath}`, {
+    context: { route: '/api/v1/images/*' }
+  })
 
 export const serveImage = async (searchParams: URLSearchParams) => {
   const query = MediaModel.imageQuery.safeParse(

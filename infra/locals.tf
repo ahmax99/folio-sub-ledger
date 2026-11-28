@@ -7,6 +7,9 @@ locals {
 
   name_prefix = "${var.project_name}-${var.environment}"
 
+  # CloudWatch namespace both apps write their EMF metrics to; each environment has its own account, so the name is unique there
+  metrics_namespace = local.name_prefix
+
   # Central ECR (shared-services account, repos created by the org repo — env-agnostic names)
   ecr_registry                = "${var.central_ecr_account_id}.dkr.ecr.${var.aws_region}.amazonaws.com"
   ecr_backend_repository_url  = "${local.ecr_registry}/${var.project_name}-backend"
@@ -41,6 +44,9 @@ locals {
   # Only jobs in the environment's GitHub environment; the PR preview jobs run in dev-preview, so they get a different claim.
   github_deploy_subject = "${local.github_repo_ref}:environment:${var.environment}"
 
+  # The backend p99 duration alarm is derived from it
+  backend_timeout_seconds = 30
+
   # Maintenance switch
   provisioned_concurrent_executions = var.maintenance_mode ? 0 : local.env.provisioned_concurrent_executions
 
@@ -51,18 +57,20 @@ locals {
       reserved_concurrent_executions    = -1
       provisioned_concurrent_executions = 0
       deployment_config_name            = "CodeDeployDefault.LambdaAllAtOnce"
-      enable_alarms                     = false
+      alarms_gate_deployments           = false
       cognito_deletion_protection       = "INACTIVE"
       s3_logs_expiration_days           = 7
+      telemetry_budget_usd              = 8
     }
     prod = {
       log_retention_days                = 30
       reserved_concurrent_executions    = 10
       provisioned_concurrent_executions = 2
       deployment_config_name            = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
-      enable_alarms                     = true
+      alarms_gate_deployments           = true
       cognito_deletion_protection       = "ACTIVE"
       s3_logs_expiration_days           = 90
+      telemetry_budget_usd              = 17
     }
   }
 

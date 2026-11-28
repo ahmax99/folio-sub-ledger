@@ -1,12 +1,8 @@
 import * as Sentry from '@sentry/tanstackstart-react'
 
-import { env } from '@/config/env.server'
 import { logger } from '@/config/logger.server'
+import { sentryServerOptions } from '@/config/sentry.server'
 
-Sentry.init({
-  dsn: env.SENTRY_DSN,
-  enabled: env.NODE_ENV === 'production',
-  tracesSampleRate: 1
-})
+Sentry.init(sentryServerOptions)
 
 logger.info('Server logger initialised')

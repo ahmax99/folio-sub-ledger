@@ -4,6 +4,10 @@ import { env } from '@/config/env.server'
 import { logger } from '@/config/logger.server'
 import { getTokens } from '@/features/auth/server/token.server'
 import { AppError } from '@/features/error/lib/AppError'
+import {
+  recordClientResponse,
+  recordClientStart
+} from '@/lib/clientMetrics.server'
 import { logAfterResponse, logBeforeRequest } from '@/lib/requestLogging.server'
 
 import { signingHook } from './sig4.server'
@@ -35,10 +39,12 @@ export const serverApiClient = ky.create({
   ...baseConfig,
   hooks: {
     beforeRequest: [
+      recordClientStart,
       logBeforeRequest(log),
       ...(isProduction ? [signingHook] : [])
     ],
-    afterResponse: [logAfterResponse(log)]
+    beforeRetry: [recordClientStart],
+    afterResponse: [recordClientResponse, logAfterResponse(log)]
   }
 })
 
@@ -46,6 +52,9 @@ export const serverApiClient = ky.create({
 // beforeRequest loop. ky.extend() appends hooks AFTER the parent's, so any
 // auth-token hook added via extend would never run. We instead create a
 // fresh client (not extended) and put the ID-token hook BEFORE signingHook.
+// recordClientStart sits after the token lookup, so a token refresh is not
+// counted as backend latency, and recordClientResponse comes first in
+// afterResponse so it runs before the 401 hook throws.
 export const serverAuthApiClient = ky.create({
   ...baseConfig,
   hooks: {
@@ -57,10 +66,13 @@ export const serverAuthApiClient = ky.create({
 
         request.headers.set(ID_TOKEN_HEADER, idToken)
       },
+      recordClientStart,
       logBeforeRequest(log),
       ...(isProduction ? [signingHook] : [])
     ],
+    beforeRetry: [recordClientStart],
     afterResponse: [
+      recordClientResponse,
       logAfterResponse(log),
       ({ response }) => {
         if (response.status === 401) throw new AppError('UNAUTHORIZED')

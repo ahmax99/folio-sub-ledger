@@ -1,0 +1,124 @@
+import { Elysia } from 'elysia'
+import { errAsync } from 'neverthrow'
+import { v7 as uuidv7 } from 'uuid'
+import { describe, expect, it, vi } from 'vitest'
+
+import type { AppError } from '@/error/lib/AppError.js'
+import { requestMetrics } from '@/lib/requestMetrics.js'
+import { OrganizationService } from '@/modules/organizations/organization.service.js'
+import { routes } from '@/routes/index.js'
+import { captureEmf } from '@/test/emf.js'
+import { seedOwner, send } from '@/test/fixtures.js'
+import type { Token } from '@/test/identities.js'
+
+const call = (method: string, path: string, token?: Token, body?: unknown) =>
+  send(routes, method, path, { token, body })
+
+// Hooks run after the response is returned, so wait for the line instead of racing it.
+const lines = (count: number) =>
+  vi.waitFor(() => expect(captureEmf().requests()).toHaveLength(count))
+
+describe('requestMetrics', () => {
+  it('records the route template, not the id in the path', async () => {
+    const owner = await seedOwner()
+
+    await call('GET', `/api/v1/users/${owner.id}`, 'test-token')
+
+    await lines(1)
+    const [line] = captureEmf().requests()
+    expect(line?.['http.route']).toBe('/api/v1/users/:id')
+    expect(line?.['http.request.method']).toBe('GET')
+    expect(line?.['http.response.status_code']).toBe(200)
+    expect(line?.orgId).toBe(owner.orgId)
+    expect(captureEmf().raw().join()).not.toContain(owner.id)
+  })
+
+  it('emits exactly one line per declared route, named by its template', async () => {
+    await seedOwner()
+    const declared = routes.routes.filter(({ method }) => method !== 'ALL')
+
+    for (const [index, { method, path }] of declared.entries()) {
+      const url = path.replace(/:\w+/g, uuidv7()).replace('*', 'photo.png')
+      await call(method, url, 'test-token')
+      await lines(index + 1)
+    }
+
+    const emitted = captureEmf().requests()
+    expect(emitted.map((line) => line['http.route'])).toEqual(
+      declared.map(({ path }) => path)
+    )
+    expect(
+      new Set(emitted.map((line) => line['http.route'])).size
+    ).toBeLessThanOrEqual(declared.length + 1)
+  })
+
+  it('records the placeholder and status 404 for an undeclared path', async () => {
+    await call('GET', '/api/v1/nothing-here', 'test-token')
+
+    await lines(1)
+    const [line] = captureEmf().requests()
+    expect(line?.['http.route']).toBe('unmatched')
+    expect(line?.['http.response.status_code']).toBe(404)
+    expect(captureEmf().raw().join()).not.toContain('nothing-here')
+  })
+
+  it('records the placeholder for an undeclared path in the real app composition', async () => {
+    const app = new Elysia()
+      .use(requestMetrics)
+      .get('/', () => 'root')
+      .use(routes)
+
+    await send(app, 'GET', '/somewhere/else')
+    await lines(1)
+    await send(app, 'GET', '/')
+    await lines(2)
+
+    const [outside, root] = captureEmf().requests()
+    expect(outside?.['http.route']).toBe('unmatched')
+    expect(outside?.['error.type']).toBe('NOT_FOUND')
+    expect(root?.['http.route']).toBe('/')
+    expect(captureEmf().raw().join()).not.toContain('somewhere')
+  })
+
+  it.each([
+    ['a missing token', 401, 'UNAUTHORIZED'],
+    ['a Zod failure', 400, 'BAD_REQUEST'],
+    ['a forbidden caller', 403, 'FORBIDDEN']
+  ] as const)('counts no error for %s', async (name, status, errorType) => {
+    const owner = await seedOwner()
+    const requests = {
+      'a missing token': () => call('GET', '/api/v1/users/me'),
+      'a Zod failure': () =>
+        call('PUT', `/api/v1/users/${owner.id}`, 'test-token', { name: 123 }),
+      'a forbidden caller': async () => {
+        const { addAnalyst } = await import('@/test/fixtures.js')
+        await addAnalyst(owner.orgId)
+        return call('PUT', `/api/v1/users/${owner.id}`, 'analyst-token', {
+          name: 'Renamed'
+        })
+      }
+    }
+
+    await requests[name]()
+
+    await lines(1)
+    const [line] = captureEmf().requests()
+    expect(line?.['http.response.status_code']).toBe(status)
+    expect(line?.['error.type']).toBe(errorType)
+    expect(line?.['http.server.request.errors']).toBe(0)
+  })
+
+  it('counts an unhandled error as a 500 and one error', async () => {
+    vi.spyOn(OrganizationService, 'findMember').mockReturnValue(
+      errAsync(new Error('boom') as unknown as AppError)
+    )
+
+    await call('GET', '/api/v1/users/me', 'test-token')
+
+    await lines(1)
+    const [line] = captureEmf().requests()
+    expect(line?.['http.response.status_code']).toBe(500)
+    expect(line?.['error.type']).toBe('unhandled')
+    expect(line?.['http.server.request.errors']).toBe(1)
+  })
+})
