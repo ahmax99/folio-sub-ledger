@@ -11,7 +11,10 @@ fetch('/api/config')
 
     Sentry.init({
       ...sentryOptions(sentry),
-      integrations: [Sentry.replayIntegration()],
+      // Pages show member names and emails; a replay must never record them.
+      integrations: [
+        Sentry.replayIntegration({ maskAllText: true, blockAllMedia: true })
+      ],
       replaysSessionSampleRate: 0.1,
       replaysOnErrorSampleRate: 1
     })
