@@ -8,8 +8,10 @@ import { withRequestContext } from '@/lib/requestContext.server'
 
 export default createServerEntry(
   wrapFetchWithSentry({
-    fetch: (request: Request) =>
-      withRequestContext(request, async (request) => handler.fetch(request))
+    fetch: (request, opts) =>
+      withRequestContext(request, async (request) =>
+        handler.fetch(request, opts)
+      )
   })
 )
 
