@@ -1,10 +1,16 @@
 // Typed structurally, not with Sentry's `Event`, so @shared/config needs no SDK and one scrubber serves the API, the BFF and the browser.
 type ScrubbableEvent = {
+  user?: Record<string, unknown>
   request?: {
     headers?: Record<string, string>
     cookies?: unknown
     data?: unknown
   }
+}
+
+type ScrubbableSpan = {
+  name: string
+  attributes: Record<string, unknown>
 }
 
 export type SentryRuntimeConfig = {
@@ -16,9 +22,12 @@ export type SentryRuntimeConfig = {
 
 const REDACTED = '[Filtered]'
 
-const SENSITIVE_HEADERS = new Set(['authorization', 'cookie', 'x-id-token'])
+const SENSITIVE_HEADERS = ['authorization', 'cookie', 'x-id-token']
 
-// Ids and SDK metadata look like base58 or hex runs; scrubbing them would break trace linking and stack traces.
+const isSensitiveHeader = (name: string) =>
+  SENSITIVE_HEADERS.some((header) => name.toLowerCase().includes(header))
+
+// Ids and SDK metadata look like base58 or hex runs; scrubbing them would break trace linking and symbolication.
 const SKIPPED_KEYS = new Set([
   'event_id',
   'trace_id',
@@ -27,7 +36,6 @@ const SKIPPED_KEYS = new Set([
   'release',
   'environment',
   'sdk',
-  'stacktrace',
   'debug_meta'
 ])
 
@@ -63,17 +71,19 @@ const scrubValue = (value: unknown): unknown => {
   return value
 }
 
-const withoutSensitiveHeaders = (headers: Record<string, string>) =>
+const withoutSensitiveKeys = <T>(entries: Record<string, T>) =>
   Object.fromEntries(
-    Object.entries(headers).filter(
-      ([name]) => !SENSITIVE_HEADERS.has(name.toLowerCase())
-    )
+    Object.entries(entries).filter(([name]) => !isSensitiveHeader(name))
   )
 
-/** Removes credentials, request bodies, email and wallet addresses from a Sentry event before it leaves the process. */
+/** Removes credentials, request bodies, the user's IP, email and wallet addresses from a Sentry event before it leaves the process. */
 export const scrubEvent = <T extends ScrubbableEvent>(event: T): T => {
-  const { request, ...rest } = event
+  const { request, user, ...rest } = event
   const scrubbed = scrubValue(rest) as T
+  if (user) {
+    const { ip_address: _ip, ...userRest } = user
+    scrubbed.user = scrubValue(userRest) as T['user']
+  }
   if (!request) return scrubbed
 
   const { headers, cookies: _cookies, data: _data, ...requestRest } = request
@@ -82,13 +92,46 @@ export const scrubEvent = <T extends ScrubbableEvent>(event: T): T => {
     request: {
       ...(scrubValue(requestRest) as object),
       ...(headers && {
-        headers: scrubValue(withoutSensitiveHeaders(headers))
+        headers: scrubValue(withoutSensitiveKeys(headers))
       })
     }
   }
 }
 
-/** The `Sentry.init` options every Folio runtime shares: no default PII, and every event scrubbed. */
+/** The span counterpart of `scrubEvent`: SDK 11 streams spans, so transactions never reach `beforeSend*`. */
+export const scrubSpan = <T extends ScrubbableSpan>(span: T): T => ({
+  ...span,
+  name: scrubString(span.name),
+  attributes: scrubValue(
+    withoutSensitiveKeys(span.attributes)
+  ) as T['attributes']
+})
+
+// Sentry's v10 header denylist, plus the credentials the BFF and the API carry.
+const DENIED_KEYS = [
+  'forwarded',
+  '-ip',
+  'remote-',
+  'via',
+  '-user',
+  ...SENSITIVE_HEADERS
+]
+
+// SDK 11 collects every category unless told otherwise; this keeps only what debugging needs.
+const DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { deny: DENIED_KEYS },
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  stackFrameVariables: false
+}
+
+/** The `Sentry.init` options every Folio runtime shares: minimal data collection, and every event and span scrubbed. */
 export const sentryOptions = ({
   dsn,
   environment,
@@ -99,7 +142,7 @@ export const sentryOptions = ({
   environment,
   release,
   tracesSampleRate,
-  sendDefaultPii: false,
+  dataCollection: DATA_COLLECTION,
   beforeSend: scrubEvent,
-  beforeSendTransaction: scrubEvent
+  beforeSendSpan: scrubSpan
 })

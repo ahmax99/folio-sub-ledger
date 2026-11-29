@@ -12,7 +12,6 @@ export const env = createEnv({
     S3_BUCKET_NAME: z.string().min(1),
     SENTRY_DSN: z.url(),
     SENTRY_ENVIRONMENT: z.string().min(1).default('local'),
-    // Baked into the image from its tag at build time, read here at runtime.
     SENTRY_RELEASE: z.string().min(1).optional(),
     SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0)
   },
