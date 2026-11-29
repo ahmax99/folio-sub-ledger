@@ -32,7 +32,7 @@ Technical reason: EMF is the AWS-native metrics path for Lambda and needs nothin
 
 - `apps/api/src/config/__tests__/telemetry.contract.test.ts`: billed combinations ≤ 15; no `Dimensions` entry other than `service` and `environment`.
 - `apps/api/src/lib/__tests__/requestMetrics.privacy.test.ts` and `apps/web/src/lib/__tests__/metrics.privacy.server.test.ts`: every key of every captured EMF line parses against the contract's strict schema, and seeded sensitive values never appear in the output.
-- `apps/api/src/config/__tests__/sentry.test.ts` and `apps/web/src/config/__tests__/sentry.server.test.ts`: Sentry log forwarding stays off.
+- `apps/api/src/config/__tests__/sentry.test.ts` and `apps/web/src/features/error/server/__tests__/sentryConfig.server.test.ts`: Sentry log forwarding stays off.
 
 ## Alternatives
 

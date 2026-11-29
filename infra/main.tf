@@ -238,7 +238,6 @@ module "backend" {
     SENTRY_DSN                = var.backend_sentry_dsn
     SENTRY_ENVIRONMENT        = var.environment
     SENTRY_TRACES_SAMPLE_RATE = tostring(local.env.sentry_traces_sample_rate)
-    SESSION_SECRET            = random_password.session_secret.result
   }
 
   enable_function_url    = true
@@ -301,6 +300,7 @@ module "frontend" {
     SENTRY_DSN                = var.frontend_sentry_dsn
     SENTRY_ENVIRONMENT        = var.environment
     SENTRY_TRACES_SAMPLE_RATE = tostring(local.env.sentry_traces_sample_rate)
+    SESSION_SECRET            = random_password.session_secret.result
   }
 
   enable_function_url    = true
