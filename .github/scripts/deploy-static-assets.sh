@@ -23,10 +23,19 @@ docker create --name "$CONTAINER_NAME" "$IMAGE_URI"
 docker cp "$CONTAINER_NAME":/app/apps/web/.output/public web-public
 
 # The build emits hidden source maps. Sentry gets them, keyed by debug ids injected into the JS; the public bucket never does.
+# The CLI comes from npm at deploy time, so it runs without the deploy role's AWS credentials.
+sentry_cli() {
+  env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN \
+    npx --yes "@sentry/cli@${SENTRY_CLI_VERSION}" "$@"
+}
+
 if [[ -n "$SENTRY_AUTH_TOKEN" ]] && [[ -n "$SENTRY_ORG" ]] && [[ -n "$SENTRY_PROJECT" ]] && [[ -n "$RELEASE" ]]; then
   echo "🗺️  Uploading source maps to Sentry for release $RELEASE..."
-  npx --yes "@sentry/cli@${SENTRY_CLI_VERSION}" sourcemaps inject web-public/assets
-  npx --yes "@sentry/cli@${SENTRY_CLI_VERSION}" sourcemaps upload --release "$RELEASE" web-public/assets
+  # Best-effort: source maps are for debugging, so a Sentry or npm outage must not block a deploy or a hotfix.
+  if ! { sentry_cli sourcemaps inject web-public/assets &&
+    sentry_cli sourcemaps upload --release "$RELEASE" web-public/assets; }; then
+    echo "::warning::Sentry source map upload failed; browser stack traces for release $RELEASE stay minified."
+  fi
 else
   echo "::warning::SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT or RELEASE is not set; browser stack traces for this release stay minified."
 fi
