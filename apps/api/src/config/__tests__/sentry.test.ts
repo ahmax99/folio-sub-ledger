@@ -59,6 +59,7 @@ describe('Sentry stays free of telemetry data', () => {
 
     const output = JSON.stringify(envelopes)
     expect(output).toContain('example failure')
+    expect(output, 'no span reached the transport').toContain('test request')
     expect(output).not.toContain(orgId)
     for (const key of EMF_ONLY_KEYS) expect(output).not.toContain(key)
   })
