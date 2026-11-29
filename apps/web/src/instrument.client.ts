@@ -6,6 +6,7 @@ import {
   scrubSentryEvent
 } from '@/features/invitations/utils/scrubInvitationToken'
 
+// Starts after /api/config answers, not first, so one image serves every environment; errors before that are lost.
 fetch('/api/config')
   .then((response) => {
     if (!response.ok) throw new Error(`/api/config ${response.status}`)
