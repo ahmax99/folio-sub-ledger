@@ -14,6 +14,9 @@ coverage
 # Vercel
 .vercel
 
+# Turborepo output left in clones from before the move to Vite+
+**/.turbo
+
 # Build Outputs
 .output/
 .nitro/

@@ -41,7 +41,7 @@ FROM build-base AS builder
 # No git hooks inside the image
 ENV VP_GIT_HOOKS=0
 
-# Every workspace manifest, so `--frozen-lockfile` sees the whole lockfile (same list in apps/api/Dockerfile and apps/web/Dockerfile: add a new workspace to both)
+# All workspace manifests, for `--frozen-lockfile` (keep in sync across both Dockerfiles)
 COPY package.json bun.lock bunfig.toml ./
 COPY apps/api/package.json ./apps/api/
 COPY apps/web/package.json ./apps/web/

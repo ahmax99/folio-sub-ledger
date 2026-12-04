@@ -15,7 +15,7 @@ We will use `vite-plus` (pinned exactly, project-local CLI only) for lint, forma
 
 ## Consequences
 
-One config file (`vite.config.ts`) and one toolchain dependency. Vite, Vitest and Oxc versions move together with `vite-plus` bumps. Dependabot ignores the bundled packages. We lose turbo's `--affected` and remote-cache options. The pre-push check relies on the local Vite Task cache. `detect-affected.sh` owns about 25 lines of graph logic.
+One config file (`vite.config.ts`) and one toolchain dependency. Vite, Vitest and Oxc versions move together with `vite-plus` bumps. Dependabot bumps `vite-plus`, `vitest` and `@vitest/coverage-v8` in one group; the `vite` alias and root `overrides` are set by hand in that PR. We lose turbo's `--affected` and remote-cache options. The pre-push check relies on the local Vite Task cache. `detect-affected.sh` owns about 25 lines of graph logic.
 
 ## Compliance
 

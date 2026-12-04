@@ -50,7 +50,7 @@ fi
 infra_changed() {
   if ! base_usable; then
     echo "true" # fail safe, same reasoning as deploy_both below
-  elif git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" -- infra/ | grep -q .; then
+  elif git diff --name-only --no-renames "$BEFORE_SHA" "$HEAD_SHA" -- infra/ | grep -q .; then
     echo "true"
   else
     echo "false"
@@ -66,7 +66,8 @@ if ! base_usable; then
 fi
 
 echo "🔍 Computing affected packages between $BEFORE_SHA and $HEAD_SHA"
-changed="$(git diff --name-only "$BEFORE_SHA" "$HEAD_SHA")"
+# --no-renames lists a moved file under both paths, so the package it left counts too.
+changed="$(git diff --name-only --no-renames "$BEFORE_SHA" "$HEAD_SHA")"
 
 # Any change outside the workspaces and outside this list of files that never reach an
 # app image (docs, CI, editor and repo tooling) deploys both apps: unknown means affected.

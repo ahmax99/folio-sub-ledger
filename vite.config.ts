@@ -5,7 +5,7 @@ export default defineConfig({
     '*.{ts,tsx,js,jsx,yml,yaml,md,json}': 'vp check --fix',
     'infra/**/*.{tf,tfvars}': () => 'terraform -chdir=infra fmt -recursive',
     '**/Dockerfile': (files) =>
-      `sh -c 'command -v hadolint >/dev/null 2>&1 || { echo hadolint not installed locally, skipping Dockerfile lint; exit 0; }; hadolint --config .hadolint.yaml "$@"' hadolint ${files.join(' ')}`
+      `sh -c 'command -v hadolint >/dev/null 2>&1 || { echo hadolint not installed locally, skipping Dockerfile lint; exit 0; }; hadolint --config .hadolint.yaml "$@"' hadolint ${files.map((file) => `"${file}"`).join(' ')}`
   },
   fmt: {
     tabWidth: 2,
