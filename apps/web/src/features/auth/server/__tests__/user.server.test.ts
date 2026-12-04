@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { lastRequest, respondWith } from '@/test/http'
+import { lastRequest, lastRoute, respondWith } from '@/test/http'
 
 import { findMe, findMeWithIdToken, getMe } from '../user.server'
 
@@ -21,6 +21,7 @@ describe('getMe', () => {
 
     expect(await getMe()).toEqual(user)
     expect(lastRequest().url).toBe('http://api.test/users/me')
+    expect(lastRoute()).toBe('/api/v1/users/me')
   })
 })
 
@@ -46,5 +47,6 @@ describe('findMeWithIdToken', () => {
 
     expect(await findMeWithIdToken('id-1')).toEqual(user)
     expect(lastRequest().headers.get('X-Id-Token')).toBe('id-1')
+    expect(lastRoute()).toBe('/api/v1/users/me')
   })
 })

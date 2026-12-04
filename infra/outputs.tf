@@ -7,6 +7,14 @@ output "aws_region" {
 }
 
 # -------------------
+# Telemetry
+# -------------------
+output "telemetry_dashboard_name" {
+  description = "CloudWatch dashboard with the service metrics"
+  value       = module.monitoring.dashboard_name
+}
+
+# -------------------
 # ECR
 # -------------------
 output "ecr_backend_repository_url" {

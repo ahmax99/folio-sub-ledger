@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { lastRequest, respondWith } from '@/test/http'
+import { lastRequest, lastRoute, respondWith } from '@/test/http'
 
 import { deleteUser, fetchPresignedUrl, updateUser } from '../account.server'
 
@@ -18,6 +18,7 @@ describe('account server api', () => {
     expect(lastRequest().method).toBe('PUT')
     expect(lastRequest().url).toBe('http://api.test/users/u1')
     expect(await lastRequest().json()).toEqual({ name: 'New' })
+    expect(lastRoute()).toBe('/api/v1/users/:id')
   })
 
   it('deletes a user by id', async () => {
@@ -27,6 +28,7 @@ describe('account server api', () => {
 
     expect(lastRequest().method).toBe('DELETE')
     expect(lastRequest().url).toBe('http://api.test/users/u1')
+    expect(lastRoute()).toBe('/api/v1/users/:id')
   })
 
   it('rejects when the backend refuses the update', async () => {
@@ -44,5 +46,6 @@ describe('account server api', () => {
     expect(lastRequest().url).toBe(
       'http://api.test/users/presigned-url?filename=a.png&contentType=image%2Fpng'
     )
+    expect(lastRoute()).toBe('/api/v1/users/presigned-url')
   })
 })

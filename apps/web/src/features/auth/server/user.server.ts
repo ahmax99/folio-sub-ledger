@@ -13,12 +13,17 @@ const nullWhenNotFound = (error: unknown) => {
 }
 
 export const getMe = async () =>
-  serverAuthApiClient.get('/users/me').json<User>()
+  serverAuthApiClient
+    .get('/users/me', { context: { route: '/api/v1/users/me' } })
+    .json<User>()
 
 export const findMe = async () => getMe().catch(nullWhenNotFound)
 
 export const findMeWithIdToken = async (idToken: string) =>
   serverApiClient
-    .get('/users/me', { headers: { [ID_TOKEN_HEADER]: idToken } })
+    .get('/users/me', {
+      headers: { [ID_TOKEN_HEADER]: idToken },
+      context: { route: '/api/v1/users/me' }
+    })
     .json<User>()
     .catch(nullWhenNotFound)

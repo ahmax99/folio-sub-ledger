@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { captureError } from '@/features/error/utils/captureError'
 import { catchAsyncError } from '@/features/error/utils/catchError'
-import { lastRequest, respondWith } from '@/test/http'
+import { lastRequest, lastRoute, respondWith } from '@/test/http'
 
 import { listMembers, setupOrganization } from '../organization.server'
 
@@ -41,6 +41,7 @@ describe('setupOrganization', () => {
     expect(lastRequest().method).toBe('POST')
     expect(lastRequest().url).toBe('http://api.test/organizations')
     expect(await lastRequest().json()).toEqual({ name: 'Acme' })
+    expect(lastRoute()).toBe('/api/v1/organizations/')
   })
 })
 
@@ -51,6 +52,7 @@ describe('listMembers', () => {
     expect(await listMembers()).toEqual(members)
     expect(lastRequest().method).toBe('GET')
     expect(lastRequest().url).toBe('http://api.test/users')
+    expect(lastRoute()).toBe('/api/v1/users/')
   })
 
   it('marks the response Cache-Control: private, no-store', async () => {
