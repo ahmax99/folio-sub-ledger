@@ -2,14 +2,14 @@
 
 Run a quick quality gate on staged/changed files before committing.
 
-> Note: a Lefthook pre-commit hook already runs `oxfmt`/`oxlint --fix` on staged files (and `terraform fmt` on staged HCL). This command is the broader, pre-push-quality gate (types + a security eyeball) that the git hook doesn't cover.
+> Note: the `.vite-hooks` pre-commit hook already runs `vp check --fix` on staged files (and `terraform fmt` on staged HCL). This command is the broader, pre-push-quality gate (types + a security eyeball) that the git hook doesn't cover.
 
 ## Process
 
 Run these checks in parallel (one message, parallel Bash calls):
 
-1. **Format + lint**: `bun run check-format` (oxlint + oxfmt — lint + format check, no writes). If it reports fixable issues, `bun run format` writes them.
-2. **Type check**: `bun run check-types` (Turbo runs `tsc --noEmit` across packages).
+1. **Format + lint**: `bun run check-format` (`vp check`: oxfmt + oxlint, no writes). If it reports fixable issues, `bun run format` writes them.
+2. **Type check**: `bun run check-types` (`tsc --noEmit` per package; run `bun run build` first if `@shared/*` has no `dist`).
 
 Then review changed files (`git diff --cached --name-only` for staged, or `git diff --name-only` for unstaged):
 

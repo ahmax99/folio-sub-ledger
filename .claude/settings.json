@@ -6,7 +6,6 @@
       "Bash(bun run format)",
       "Bash(bun install)",
       "Bash(bun run build)",
-      "Bash(turbo *)",
       "Bash(git status)",
       "Bash(git diff*)",
       "Bash(git log*)",

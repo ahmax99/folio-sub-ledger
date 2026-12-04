@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+set -e
+
+# Build first: the apps' type checks read the @shared/* packages' dist output.
+bun run build
+bun run check-types

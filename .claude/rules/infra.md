@@ -72,7 +72,7 @@ terraform -chdir=infra validate      # needs init; use `terraform -chdir=infra i
 trivy config infra --ignorefile infra/.trivyignore --severity CRITICAL,HIGH   # only if trivy is installed; CI enforces it either way (security.yml)
 ```
 
-`terraform fmt` (writing mode) also runs automatically on staged HCL via the Lefthook pre-commit hook.
+`terraform fmt` (writing mode) also runs automatically on staged HCL via the `.vite-hooks` pre-commit hook (`vp staged`).
 
 ## Pipeline (what a merge actually does)
 

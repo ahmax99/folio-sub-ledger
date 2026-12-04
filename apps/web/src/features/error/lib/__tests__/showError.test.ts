@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { errorStore } from '../../stores/errorStore'
 import { AppError } from '../AppError'

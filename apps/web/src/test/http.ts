@@ -1,5 +1,5 @@
 import ky from 'ky'
-import { vi } from 'vitest'
+import { vi } from 'vite-plus/test'
 
 export const fetchMock = vi.fn<typeof fetch>()
 

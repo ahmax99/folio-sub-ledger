@@ -17,7 +17,7 @@ Foundation config for all packages. Key settings:
 | `noUncheckedIndexedAccess`       | `true`    | Array/object index accesses return `T \| undefined`, not `T`.  |
 | `isolatedModules`                | `true`    | Required for single-file transpilation (Bun, esbuild, SWC).    |
 | `declaration` + `declarationMap` | `true`    | Emits `.d.ts` + source maps for cross-package type navigation. |
-| `incremental`                    | `false`   | Disabled — Turborepo manages caching at a higher level.        |
+| `incremental`                    | `false`   | Disabled — the Vite Task runner caches at a higher level.      |
 
 ### `react-app.json`
 

@@ -25,7 +25,7 @@ FROM bun-base AS build-base
 
 ARG NODE_VERSION
 
-# Install Node.js 24.x (required by Turbo and Vite)
+# Install Node.js 24.x (required by Vite+, whose vp CLI runs on Node)
 ADD --chmod=755 https://rpm.nodesource.com/setup_${NODE_VERSION}.x /tmp/nodesource-setup.sh
 RUN bash /tmp/nodesource-setup.sh && \
     rm /tmp/nodesource-setup.sh && \
@@ -34,31 +34,27 @@ RUN bash /tmp/nodesource-setup.sh && \
     rm -rf /var/cache/dnf/*
 
 # -------------------
-# Prepare stage
-# -------------------
-FROM build-base AS prepare
-
-# Copy only the files turbo prune needs
-COPY package.json bun.lock turbo.json ./
-COPY apps/ ./apps/
-COPY shared/ ./shared/
-
-# Prune to target workspace (creates /app/out/json and /app/out/full)
-RUN bunx --bun turbo prune web --docker
-
-# -------------------
 # Builder stage
 # -------------------
 FROM build-base AS builder
 
-# Copy pruned lockfile and package.json files
-COPY --from=prepare /app/out/json/ .
-# Install dependencies from pruned workspace
-RUN bun install
+# No git hooks inside the image
+ENV VP_GIT_HOOKS=0
+
+# Every workspace manifest, so `--frozen-lockfile` sees the whole lockfile (same list in apps/api/Dockerfile and apps/web/Dockerfile: add a new workspace to both)
+COPY package.json bun.lock bunfig.toml ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+COPY shared/config/package.json ./shared/config/
+COPY shared/neon/package.json ./shared/neon/
+COPY shared/typescript-config/package.json ./shared/typescript-config/
+# The root (`.`) brings in vite-plus; `web` brings in web and its workspace deps
+RUN bun install --frozen-lockfile --filter . --filter web
 # Copy source code
-COPY --from=prepare /app/out/full/ .
+COPY shared/ ./shared/
+COPY apps/web/ ./apps/web/
 # Build the TanStack Start app (Nitro bun-preset output in .output/)
-RUN bunx --bun turbo build --filter=web
+RUN ./node_modules/.bin/vp run -t web#build
 
 # -------------------
 # Runner stage

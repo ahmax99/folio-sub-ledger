@@ -1,6 +1,6 @@
 import { setResponseHeader } from '@tanstack/react-start/server'
 
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { captureError } from '@/features/error/utils/captureError'
 import { catchAsyncError } from '@/features/error/utils/catchError'

@@ -1,7 +1,7 @@
 import { getRequest } from '@tanstack/react-start/server'
 
 import { refreshTokenGrant } from 'openid-client'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { destroySession, getSession, setSessionData } from '../session.server'
 import { getTokens } from '../token.server'

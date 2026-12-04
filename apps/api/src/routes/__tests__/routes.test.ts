@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { routes } from '@/routes/index.js'
 import { send } from '@/test/fixtures.js'

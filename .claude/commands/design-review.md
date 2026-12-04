@@ -16,7 +16,7 @@ serves. Code correctness is `/qa`'s job; don't duplicate it here.
 1. Identify the changed UI surface: `git diff origin/main --stat` filtered to
    `apps/web/src/` — note the pages/components touched and which
    routes render them.
-2. Ensure the dev server is running (`turbo dev --filter=web`,
+2. Ensure the dev server is running (`bunx vp run web#dev`,
    default http://localhost:3000). Start it in the background if it isn't.
 3. This review leans on the impeccable plugin and the Penpot MCP server. If
    either is unavailable, say so and run the phases that remain.

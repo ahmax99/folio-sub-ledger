@@ -2,7 +2,7 @@
 
 ## Overview
 
-Turborepo monorepo on **Bun** (package manager + runtime). Two apps and shared packages:
+Bun workspace monorepo on **Vite+** (`vite-plus`: lint, format, test, build, tasks, git hooks); **Bun** is the package manager and runtime. Two apps and shared packages:
 
 - `apps/api` — Elysia REST API (Bun runtime), deployed as a Lambda container.
 - `apps/web` — TanStack Start v1 / React 19 app (Vite + Nitro) that acts as a **BFF** (Backend-for-Frontend) in front of the Elysia API.

@@ -104,7 +104,7 @@ The agent isn't guessing how this codebase works — it reads a set of rule file
 | `.claude/rules/code-review.md`  | The checklist the reviewers grade against.                                                                              |
 | `.claude/rules/infra.md`        | Terraform conventions — layout, environments-as-config, state safety, and the local gates that mirror the CI pipeline.  |
 
-Two safety nets run automatically while you work: edited files are auto-formatted with oxfmt/oxlint, secret-bearing files and destructive shell commands are blocked, and a type-check gates the end of each turn. You don't invoke these — they just run.
+Two safety nets run automatically while you work: edited files are auto-formatted with `vp check --fix` (oxfmt + oxlint), secret-bearing files and destructive shell commands are blocked, and a type-check gates the end of each turn. You don't invoke these — they just run.
 
 ## Where artifacts live
 

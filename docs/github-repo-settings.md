@@ -76,7 +76,7 @@ Default token permissions are read-only, so every workflow job that needs to wri
 | Dependabot alerts                                          | Enabled (`vulnerability-alerts` → 204)                                                                |
 | Automated security fixes                                   | Disabled                                                                                              |
 
-Push protection catches secrets before they land in a commit, on top of the local `gitleaks` Lefthook hook — belt and suspenders. Dependabot _alerts_ are on (you'll see advisories) but _security updates_ (auto-generated fix PRs) are off; version-update PRs still flow weekly from `dependabot.yml` for both ecosystems.
+Push protection catches secrets before they land in a commit, on top of the local `gitleaks` pre-commit hook (`.vite-hooks/pre-commit`) — belt and suspenders. Dependabot _alerts_ are on (you'll see advisories) but _security updates_ (auto-generated fix PRs) are off; version-update PRs still flow weekly from `dependabot.yml` for both ecosystems.
 
 ## Webhooks, deploy keys, autolinks
 

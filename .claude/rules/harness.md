@@ -53,7 +53,7 @@ So `/qa` produces five scores from three reviewers (plus Infrastructure, CI/CD a
 
 ## Hooks (automatic)
 
-- Edited/written files are auto-formatted with **oxfmt/oxlint** (`auto-format.sh`, PostToolUse).
+- Edited/written files are auto-formatted with **`vp check --fix`** (oxfmt + oxlint; `auto-format.sh`, PostToolUse).
 - `.env` files and other secret-bearing files are protected from reads/edits (`protect-env.sh`); secret literals are blocked from being written.
 - Destructive and secret-exfiltrating shell commands are blocked (`protect-destructive.sh`, `protect-bash.sh`).
 - On session start, branch + active plan + recent commits are surfaced (`session-start.sh`).
