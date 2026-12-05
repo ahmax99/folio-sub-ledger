@@ -22,7 +22,7 @@ We will keep one firm per Cognito identity for the MVP.
 
 - An invitation is refused **at acceptance** when the signed-in identity already has a `users` row. The invitee sees a clear message, and no row is created or changed.
 - The inviter gets no signal about other firms. Creating an invitation for an email that belongs to another firm gives the same response as for an unknown email.
-- To change firms, a person is first removed from their current firm (S2.3), or uses a different email identity.
+- To change firms, a person is first removed from their current firm (S2.3), which deletes their sign-in identity so they sign up again, or uses a different email identity.
 
 **Technical justification.** Every request resolves exactly one organization from the caller's identity, and RLS, CASL and `organizationDb` all build on that. Several firms per user needs an active-firm choice carried on every request through the BFF. `auth_session` holds only the refresh token (an `architecture.md` invariant), so that choice needs a new, validated input on every call. That is new security surface in the tenancy boundary.
 

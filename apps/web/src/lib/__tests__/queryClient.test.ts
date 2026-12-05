@@ -30,6 +30,23 @@ describe('createQueryClient', () => {
     expect(showError).toHaveBeenCalledWith(error)
   })
 
+  it('reports a mutation with meta.inlineError without showing it', async () => {
+    const error = new AppError('BAD_REQUEST')
+    const client = createQueryClient()
+
+    await client
+      .getMutationCache()
+      .build(client, {
+        mutationFn: failing(error),
+        meta: { inlineError: true }
+      })
+      .execute(undefined)
+      .catch(() => undefined)
+
+    expect(captureError).toHaveBeenCalledWith(error)
+    expect(showError).not.toHaveBeenCalled()
+  })
+
   it('stays quiet when a first load fails, since the page shows the error', async () => {
     const client = createQueryClient()
 

@@ -9,10 +9,17 @@ import { mapToAppError } from '@/features/error/lib/mapToAppError'
 import { showError } from '@/features/error/lib/showError'
 import { captureError } from '@/features/error/utils/captureError'
 
-const reportError = (error: unknown) => {
+declare module '@tanstack/react-query' {
+  interface Register {
+    // A mutation whose UI shows its own error (a dialog) skips the global display.
+    mutationMeta: { inlineError?: boolean }
+  }
+}
+
+const reportError = (error: unknown, { show = true } = {}) => {
   const appError = mapToAppError(error)
   captureError(appError)
-  showError(appError)
+  if (show) showError(appError)
 }
 
 const shouldRetry = (failureCount: number, error: unknown) =>
@@ -28,5 +35,8 @@ export const createQueryClient = () =>
         if (query.state.data !== undefined) reportError(error)
       }
     }),
-    mutationCache: new MutationCache({ onError: reportError })
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _context, mutation) =>
+        reportError(error, { show: !mutation.meta?.inlineError })
+    })
   })

@@ -1,24 +1,27 @@
-import { AdminDeleteUserCommand } from '@aws-sdk/client-cognito-identity-provider'
 import { accessibleBy } from '@casl/prisma'
 import type { UpdateUserBody, UserIdParams } from '@shared/config'
 import { errAsync, okAsync } from 'neverthrow'
 
-import { env } from '@/config/env.js'
 import { MEMBER_LIST_LIMIT } from '@/constants/index.js'
 import { AppError } from '@/error/lib/AppError.js'
-import { catchAsyncError } from '@/error/utils/catchError.js'
 import { authorizeResource } from '@/lib/authorizeResource.js'
 import { type AppAbility, subject } from '@/lib/casl-prisma.js'
-import { cognitoClient } from '@/lib/cognito.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { OrganizationDb } from '@/modules/organizations/organization.db.js'
+
+export const memberSelect = {
+  id: true,
+  name: true,
+  email: true,
+  role: true
+} as const
 
 export const UserService = {
   findUser: (
     id: UserIdParams['id'],
     db: OrganizationDb,
     ability: AppAbility,
-    action: 'read' | 'update' | 'delete'
+    action: 'read' | 'update' | 'delete' | 'manage'
   ) =>
     authorizeResource(
       db.run((tx) =>
@@ -42,7 +45,7 @@ export const UserService = {
         db.run((tx) =>
           tx.user.findMany({
             where: accessibleBy(ability).ofType('User'),
-            select: { id: true, name: true, email: true, role: true },
+            select: memberSelect,
             orderBy: [{ name: 'asc' }, { email: 'asc' }],
             // One past the limit tells "at the limit" from "over it" without a count query.
             take: MEMBER_LIST_LIMIT + 1
@@ -61,7 +64,9 @@ export const UserService = {
       ),
 
   getById: (id: UserIdParams['id'], db: OrganizationDb, ability: AppAbility) =>
-    UserService.findUser(id, db, ability, 'read'),
+    UserService.findUser(id, db, ability, 'read').map(
+      ({ id, name, email, role }) => ({ id, name, email, role })
+    ),
 
   getMe: (cognitoSub: AuthUser['cognitoSub'], db: OrganizationDb) =>
     authorizeResource(
@@ -81,42 +86,8 @@ export const UserService = {
     ability: AppAbility
   ) =>
     UserService.findUser(id, db, ability, 'update').andThen(() =>
-      db.run((tx) => tx.user.update({ where: { id }, data: input }))
-    ),
-
-  delete: (id: UserIdParams['id'], db: OrganizationDb, ability: AppAbility) =>
-    UserService.findUser(id, db, ability, 'delete')
-      .andThrough((user) =>
-        user.role === 'OWNER'
-          ? db
-              .run((tx) => tx.user.count({ where: { orgId: user.orgId } }))
-              .andThen((count) =>
-                count > 1
-                  ? errAsync(
-                      new AppError(
-                        'BAD_REQUEST',
-                        'Remove the other members before deleting the firm Owner'
-                      )
-                    )
-                  : okAsync(count)
-              )
-          : okAsync(user)
+      db.run((tx) =>
+        tx.user.update({ where: { id }, data: input, select: memberSelect })
       )
-      .andThrough((user) =>
-        db.run((tx) =>
-          user.role === 'OWNER'
-            ? tx.organization.delete({ where: { id: user.orgId } })
-            : tx.user.delete({ where: { id } })
-        )
-      )
-      .andThrough((user) =>
-        catchAsyncError(
-          cognitoClient.send(
-            new AdminDeleteUserCommand({
-              UserPoolId: env.COGNITO_USERPOOL_ID,
-              Username: user.cognitoSub
-            })
-          )
-        )
-      )
+    )
 } as const
