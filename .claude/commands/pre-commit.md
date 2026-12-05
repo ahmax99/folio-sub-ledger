@@ -8,7 +8,7 @@ Run a quick quality gate on staged/changed files before committing.
 
 Run these checks in parallel (one message, parallel Bash calls):
 
-1. **Format + lint + types**: `bun run check` (`vp check`: oxfmt, oxlint and the tsrs type check, no writes; run `bun run build` first if `@shared/*` has no `dist`). If it reports formatting issues, `bun run format` writes them; run `check` again, because it stops at formatting before it type-checks.
+1. **Format + lint + types**: `bun run check` (`vp check`: oxfmt, oxlint and the tsrs type check, no writes; run `bun run build` first if `@shared/*` has no `dist`). If it reports formatting issues, `bun run format` writes the fixes.
 
 Then review changed files (`git diff --cached --name-only` for staged, or `git diff --name-only` for unstaged):
 

@@ -44,7 +44,7 @@ For each step, run `principles.md`'s **smallest complete change** ladder before 
 After implementing each step, self-check:
 
 1. Does it pass format, lint and type check? Run `bun run check` (`vp check`; run `bun run build` first if `@shared/*` has no `dist`). `typescript/no-explicit-any` is an **error** here.
-2. If `check` reports formatting issues, run `bun run format`, then run `check` again: `vp check` stops at formatting before it type-checks.
+2. If `check` reports formatting issues, run `bun run format` to write the fixes.
 3. Do the tests pass? Run `bun run test` (`apps/api` integration tests need `TEST_DATABASE_URL`, see `apps/api/README.md`; if the sandbox cannot reach a database, say so rather than skipping silently).
 4. Is all external input validated with a `@shared/config` Zod schema at the controller boundary?
 5. Are services returning `ResultAsync` (not throwing), and are multi-step writes wrapped in `prisma.$transaction([...])`?

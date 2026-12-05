@@ -7,7 +7,6 @@
     "dev": "vp dev",
     "start": "bun .output/server/index.mjs",
     "doctor": "bunx react-doctor@latest",
-    "test": "vp test run",
     "test:coverage": "vp test run --coverage"
   },
   "dependencies": {

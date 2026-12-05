@@ -58,7 +58,7 @@ Integration tests run against a real, dedicated Postgres database through Vitest
 ```bash
 docker run -d --rm --name folio-test-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=folio_test -p 5432:5432 postgres:19-alpine
 export TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/folio_test
-bun run test
+bunx vp run api#test   # from the repo root; builds @shared/* first
 ```
 
 Use the Postgres major in `.postgres-version`. The run applies the Prisma migrations to `TEST_DATABASE_URL` first and truncates every table before each test. Like the deployed API, the app code under test logs in as the runtime user `folio_runtime_a`, which owns no table and can only become `folio_app`: `globalSetup` gives it a fixed test-only password, and `src/test/setup.ts` points the app's client at it (`runtimeDatabaseUrl`). Seeding, truncation and owner-level assertions use `ownerPrisma` (`src/test/db.ts`), which connects as the `TEST_DATABASE_URL` user. Without the variable, or when the database name doesn't end in `_test`, it aborts before running anything. Environments that block port 5432 can rely on the `PR Checks` CI run instead.

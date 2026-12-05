@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Full script list is in each `package.json`. Run from the repo root unless noted. Vite+ (`vite-plus`, the project-local `vp` CLI) is the toolchain; Bun stays the package manager and runtime. `vp run` orders packages by their `workspace:` deps, so `vp run -t api#build` builds its `@shared/*` deps first. Non-obvious ones:
+Full script list is in each `package.json`. Run from the repo root unless noted. Vite+ (`vite-plus`, the project-local `vp` CLI) is the toolchain; Bun stays the package manager and runtime. `vp run` orders packages by their `workspace:` deps, so `vp run -t api#build` builds its `@shared/*` deps first. The `@shared/*` builds (`vp pack`) and each app's `test` are tasks in the package's `vite.config.ts`: the builds are cached by Vite Task, and `test` builds the `@shared/*` deps first (`dependsOn`). Non-obvious ones:
 
 ```bash
 bunx vp run api#dev                      # run one app (swap for web)
@@ -22,15 +22,15 @@ bun run test                             # Vitest across workspaces (api needs T
 **Database** (`@shared/neon`, requires `DATABASE_URL`; full list in its `package.json`):
 
 ```bash
-bunx vp run @shared/neon#db:generate      # prisma generate — runs as neon's prebuild
+bunx vp run @shared/neon#db:generate      # prisma generate — also the first step of neon's build
 cd shared/neon && bun --bun prisma migrate dev --name <name>   # interactive
 ```
 
-Tests run with **Vitest** via `bun run test`. `apps/api` integration tests need `TEST_DATABASE_URL`, a dedicated Postgres database that is never the dev database (setup in `apps/api/README.md`). The `PR Checks` workflow runs the tests with coverage on every PR, then the SonarQube scan. CI also runs dependency security audits (`bun audit` + SBOM/Grype), secret scanning (gitleaks), and React Doctor. Type-checking and the linter/formatter run locally only (the `.vite-hooks` pre-commit hook, `/pre-commit`, and the per-step gates in `/implement`).
+Tests run with **Vitest** via `bun run test`. `apps/api` integration tests need `TEST_DATABASE_URL`, a dedicated Postgres database that is never the dev database (setup in `apps/api/README.md`). The `PR Checks` workflow runs the tests with coverage on every PR, then the SonarQube scan. CI also runs dependency security audits (`bun audit` + SBOM/Grype), secret scanning (gitleaks), and React Doctor. `PR Checks` also runs `bun run check` (format, lint and type check), which also runs locally in the `.vite-hooks` hooks, `/pre-commit` and the per-step gates in `/implement`.
 
 ### Tooling notes
 
-- **oxlint + oxfmt** (the oxc toolchain bundled in Vite+, not ESLint/Prettier/Biome) is the linter+formatter, run through `vp check`, which also type-checks with tsrs (`lint.options.typeCheck`; there is no separate `tsc --noEmit`). `vp check` stops at a formatting failure before it lints or type-checks. Config is the `lint`/`fmt` blocks of the root `vite.config.ts`: single quotes, no semicolons, 2-space indent, 80 cols, no trailing commas. `typescript/no-explicit-any` is an **error**. Imports are auto-organized (`oxfmt`'s `sortImports`); Tailwind classes are auto-sorted (`sortTailwindcss`).
+- **oxlint + oxfmt** (the oxc toolchain bundled in Vite+, not ESLint/Prettier/Biome) is the linter+formatter, run through `vp check`, which also type-checks with tsrs (`lint.options.typeCheck`; there is no separate `tsc --noEmit`). `bun run check` passes `--continue-on-error`, so one run reports format, lint and type errors together. Config is the `lint`/`fmt` blocks of the root `vite.config.ts`: single quotes, no semicolons, 2-space indent, 80 cols, no trailing commas. `typescript/no-explicit-any` is an **error**. Imports are auto-organized (`oxfmt`'s `sortImports`); Tailwind classes are auto-sorted (`sortTailwindcss`).
 - Git hooks live in **`.vite-hooks/`** and run through the Vite+ dispatcher (`vp config`, installed via the `prepare` script). Pre-commit runs `vp staged` (the root config's `staged` block): `vp check --fix` on staged TS/JS/YAML/MD/JSON, `terraform fmt -recursive` when `infra/**` HCL is staged, `hadolint` when a `Dockerfile` is staged, and `gitleaks` on every staged change; `commit-msg` runs commitlint; `pre-push` builds `@shared/*` and runs `bun run check`; `post-commit` rebuilds the graphify graph.
 - Package versions are kept in sync across workspaces with `syncpack` (`bun run check-mismatches` / `bun run sync-packages`).
 - **[hadolint](https://github.com/hadolint/hadolint)** lints both apps' `Dockerfile`s (best-practice + security rules for image builds). Runs both _locally_ — a pre-commit `staged` task (blocks the commit on findings; skips gracefully if `hadolint` isn't installed) — and in _CI_ (`security.yml`'s `hadolint` job, via `hadolint-action`, gated on `apps/*/Dockerfile` changing): a finding fails the PR. Config in `.hadolint.yaml`, one rule ID per suppression with a justification comment (mirrors `infra/.trivyignore`'s convention). Has no auto-fix mode, unlike `oxfmt`/`terraform fmt` — findings must be fixed by hand.

@@ -121,7 +121,7 @@ Classification and later agent features run in the worker Lambda (consumer of th
 ## Shared packages
 
 - **`@shared/config`** — single source of truth for request/response shapes. Schemas live in `src/schemas/*.model.ts` and are imported by both apps for validation and types. Add new validation here, not in an app.
-- **`@shared/neon`** — exports a singleton `prisma` client (`src/client.ts`) using the Neon serverless adapter (WebSocket via `ws`). Schema is `prisma/schema.prisma`; generated client is git-ignored and produced by `db:generate` (neon's `prebuild`, so building the package regenerates it).
+- **`@shared/neon`** — exports a singleton `prisma` client (`src/client.ts`) using the Neon serverless adapter (WebSocket via `ws`). Schema is `prisma/schema.prisma`; generated client is git-ignored and produced by `db:generate`. Neon's `build` task in `shared/neon/vite.config.ts` runs `generate` first, then `vp pack`, so building the package regenerates it.
 
 ## Infra & deploy
 

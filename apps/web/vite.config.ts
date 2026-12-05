@@ -20,6 +20,16 @@ const SECURITY_HEADERS = {
 export default defineConfig(({ command, mode }) => ({
   server: { port: 3000 },
   resolve: { tsconfigPaths: true },
+  run: {
+    tasks: {
+      // Builds the @shared/* packages this app depends on first, like turbo's ^build.
+      test: {
+        command: 'vp test run',
+        dependsOn: [{ task: 'build', from: 'dependencies' }],
+        cache: false
+      }
+    }
+  },
   ...(command === 'build' && { ssr: { noExternal: true } }),
   // Vitest loads only svgr; the Start and Nitro plugins need a server build.
   plugins:

@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Proposed: 2026-11-29 by planner
-- Accepted: 2026-11-29 by owner; type checking amended 2026-12-05 by owner
+- Accepted: 2026-11-29 by owner; type checking, task config and library builds amended 2026-12-05 by owner
 - Supersedes: none
 
 ## Context
@@ -11,15 +11,15 @@ The repo runs Turborepo (tasks, Docker prune, affected detection), Lefthook (git
 
 ## Decision
 
-We will use `vite-plus` (pinned exactly, project-local CLI only) for lint, format, test, the Vite build, task running and git hooks, and remove Turborepo, Lefthook and the standalone oxc packages. Bun stays the package manager and runtime. We will not use the global CLI, `vp env` or `setup-vp`. Docker builds copy workspace manifests and use a filtered `bun install` instead of `turbo prune`. Deploy detection computes affected apps from `git diff` and workspace `package.json` deps. Type checking runs inside `vp check` through tsrs: `bun run check` is the one format, lint and type gate, and the `check-types` (`tsc --noEmit`) and `check-format` scripts are gone. `apps/api` emits no declarations, because `bun build` bundles it and nothing reads its `.d.ts`.
+We will use `vite-plus` (pinned exactly, project-local CLI only) for lint, format, test, the Vite build, task running and git hooks, and remove Turborepo, Lefthook and the standalone oxc packages. Bun stays the package manager and runtime. We will not use the global CLI, `vp env` or `setup-vp`. Docker builds copy workspace manifests and use a filtered `bun install` instead of `turbo prune`. Deploy detection computes affected apps from `git diff` and workspace `package.json` deps. Type checking runs inside `vp check` through tsrs: `bun run check` is the one format, lint and type gate, and the `check-types` (`tsc --noEmit`) and `check-format` scripts are gone. `apps/api` emits no declarations, because `bun build` bundles it and nothing reads its `.d.ts`. The `@shared/*` packages build with `vp pack` (tsdown) instead of `tsc`. Their builds, and neon's `prisma generate`, are `run.tasks` in each package's `vite.config.ts`, so Vite Task caches them; each app's `test` task depends on the `@shared/*` builds. `bun run check` runs `vp check --continue-on-error` and also runs in PR Checks, where the Vite Task cache is restored with `actions/cache`. `apps/api` keeps `bun build`: `vp pack` is for libraries.
 
 ## Consequences
 
-One config file (`vite.config.ts`) and one toolchain dependency. Vite, Vitest and Oxc versions move together with `vite-plus` bumps. Dependabot bumps `vite-plus`, `vitest` and `@vitest/coverage-v8` in one group; the `vite` alias and root `overrides` are set by hand in that PR. We lose turbo's `--affected` and remote-cache options. The type checker is a beta, so a tsrs bug can let a type error through or report a false one; `typescript` stays installed for the `@shared/*` builds and editors, and `bunx tsc --noEmit` in a package is the cross-check. `vp check` stops at a formatting failure before it lints or type-checks, so run `bun run format` first. Type checking still needs the `@shared/*` `dist` output, which `pre-push` builds. `detect-affected.sh` owns about 25 lines of graph logic.
+One config file (`vite.config.ts`) and one toolchain dependency. Vite, Vitest and Oxc versions move together with `vite-plus` bumps. Dependabot bumps `vite-plus`, `vitest` and `@vitest/coverage-v8` in one group; the `vite` alias and root `overrides` are set by hand in that PR. We lose turbo's `--affected` and remote-cache options. The type checker is a beta, so a tsrs bug can let a type error through or report a false one; `typescript` stays installed for the `@shared/*` declaration builds and editors, and `bunx tsc --noEmit` in a package is the cross-check. Type checking still needs the `@shared/*` `dist` output, which `pre-push` builds. `detect-affected.sh` owns about 25 lines of graph logic. Neon's `generate` task declares `prisma/generated/**` as its output, because prisma reads its earlier output and auto-tracking would otherwise always miss the cache.
 
 ## Compliance
 
-`rg -i 'turbo|lefthook'` is empty outside history docs (`docs/decisions/`, `docs/atlas/`) and the README's existing-clone note. `bun run check` uses `vp check`, and the root `vite.config.ts` `lint.options` sets `typeAware` and `typeCheck` to true. No `package.json` has a `check-types` script. PR Checks and the Docker builds are green. Reviewers flag reintroduced standalone `oxlint`/`oxfmt`/`vitest` deps.
+`rg -i 'turbo|lefthook'` is empty outside history docs (`docs/decisions/`, `docs/atlas/`) and the README's existing-clone note. `bun run check` uses `vp check`, and the root `vite.config.ts` `lint.options` sets `typeAware` and `typeCheck` to true. No `package.json` has a `check-types` script, and no `@shared/*` package builds with `tsc`. PR Checks runs `bun run check`. PR Checks and the Docker builds are green. Reviewers flag reintroduced standalone `oxlint`/`oxfmt`/`vitest` deps.
 
 ## Alternatives
 
@@ -27,4 +27,4 @@ Keep turbo for prune/affected only: two task runners. Use `setup-vp` in CI: more
 
 ## Sources
 
-vite-plus 1.8.0 package docs (`docs/guide/{local-cli,run,cache,commit-hooks,ci,docker,migrate-rules}.md`); npm registry metadata, read 2026-11-29.
+vite-plus 1.8.0 package docs (`docs/guide/{local-cli,run,cache,check,pack,commit-hooks,ci,github-actions-cache,docker,migrate-rules}.md`, `docs/config/{run,pack}.md`); npm registry metadata, read 2026-11-29.

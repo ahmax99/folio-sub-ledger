@@ -2,6 +2,16 @@ import { defineConfig } from 'vite-plus'
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
+  run: {
+    tasks: {
+      // Builds the @shared/* packages this app depends on first, like turbo's ^build.
+      test: {
+        command: 'vp test run',
+        dependsOn: [{ task: 'build', from: 'dependencies' }],
+        cache: false
+      }
+    }
+  },
   test: {
     environment: 'node',
     globalSetup: ['./src/test/globalSetup.ts'],
