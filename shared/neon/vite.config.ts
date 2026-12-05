@@ -7,10 +7,8 @@ export default defineConfig({
       generate: {
         command: 'bun --bun prisma generate',
         cache: {
-          // prisma reads its previous output, so name it as output, not input.
           input: [{ auto: true }, '!prisma/generated/**'],
           output: [{ auto: true }, 'prisma/generated/**'],
-          // prisma.config.ts requires DATABASE_URL; the generated client does not depend on it.
           untrackedEnv: ['DATABASE_URL']
         }
       },
