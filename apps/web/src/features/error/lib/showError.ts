@@ -10,6 +10,7 @@ const ERROR_DISPLAY: Record<ErrorCode, 'toast' | 'screen'> = {
   FORBIDDEN: 'toast',
   UNAUTHORIZED: 'toast',
   BAD_REQUEST: 'toast',
+  CONFLICT: 'toast',
   RATE_LIMIT_EXCEEDED: 'toast',
   INTERNAL_ERROR: 'screen'
 }

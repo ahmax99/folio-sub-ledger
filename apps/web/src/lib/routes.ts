@@ -8,7 +8,8 @@ export const PROTECTED_ROUTES = {
 
 export const PUBLIC_ROUTES = {
   HOME: '/',
-  CONTACT_US: '/contact'
+  CONTACT_US: '/contact',
+  INVITATION_ACCEPT: '/invitations/accept'
 } as const
 
 export const PUBLIC_AUTH_ROUTES = {

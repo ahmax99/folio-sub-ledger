@@ -17,9 +17,11 @@ import { Logo } from '../molecules/Logo'
 
 interface PageHeaderProps {
   user: User | null
+  // Off on pages whose own sign-in action must keep its callback.
+  showSignIn?: boolean
 }
 
-function PageHeader({ user }: Readonly<PageHeaderProps>) {
+function PageHeader({ user, showSignIn = true }: Readonly<PageHeaderProps>) {
   const navItems = [{ name: 'Contact', href: PUBLIC_ROUTES.CONTACT_US }]
 
   return (
@@ -67,7 +69,9 @@ function PageHeader({ user }: Readonly<PageHeaderProps>) {
               <LogoutButton />
             </>
           ) : (
-            <ButtonLink to={PUBLIC_AUTH_ROUTES.LOGIN}>Sign In</ButtonLink>
+            showSignIn && (
+              <ButtonLink to={PUBLIC_AUTH_ROUTES.LOGIN}>Sign In</ButtonLink>
+            )
           )}
         </div>
       </nav>

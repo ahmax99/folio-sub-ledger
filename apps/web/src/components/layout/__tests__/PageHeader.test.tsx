@@ -16,6 +16,12 @@ describe('PageHeader', () => {
     expect(screen.queryByRole('button', { name: 'Sign Out' })).toBeNull()
   })
 
+  it('can leave sign in out, for pages with their own sign-in action', async () => {
+    await renderWithProviders(<PageHeader showSignIn={false} user={null} />)
+
+    expect(screen.queryByRole('button', { name: /sign in/i })).toBeNull()
+  })
+
   it('shows the firm, role and account links to members', async () => {
     await renderWithProviders(<PageHeader user={testUser} />)
 

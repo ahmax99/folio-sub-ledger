@@ -13,7 +13,8 @@
   --muted-foreground: #525252;
   --accent: #ebebeb;
   --accent-foreground: #000000;
-  --destructive: #e54b4f;
+  /* Blocking red from DESIGN.md: AA on white and on its own 10% tint. */
+  --destructive: #b3261e;
   --destructive-foreground: #ffffff;
   --border: #e4e4e4;
   --input: #ebebeb;
