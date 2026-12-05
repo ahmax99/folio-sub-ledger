@@ -54,7 +54,7 @@ RUN bun install --frozen-lockfile --filter . --filter web
 COPY shared/ ./shared/
 COPY apps/web/ ./apps/web/
 # Build the TanStack Start app (Nitro bun-preset output in .output/)
-RUN ./node_modules/.bin/vp run -t web#build
+RUN ./node_modules/.bin/vp run --no-cache -t web#build
 
 # -------------------
 # Runner stage

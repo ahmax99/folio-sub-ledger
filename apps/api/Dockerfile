@@ -60,8 +60,8 @@ RUN bun install --frozen-lockfile --filter . --filter api
 # Copy source code
 COPY shared/ ./shared/
 COPY apps/api/ ./apps/api/
-# Build api and the shared packages it depends on
-RUN ./node_modules/.bin/vp run -t api#build
+# Build api and its shared deps; --no-cache, because Vite Task's file tracking breaks prisma's spawn here
+RUN ./node_modules/.bin/vp run --no-cache -t api#build
 
 # -------------------
 # Production dependencies stage
