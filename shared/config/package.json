@@ -5,9 +5,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch --preserveWatchOutput",
-    "check-types": "tsc --noEmit"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "zod": "^4.6.7"

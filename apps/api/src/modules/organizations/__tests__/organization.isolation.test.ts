@@ -1,5 +1,5 @@
 import { type Prisma, prisma } from '@shared/neon'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { organizationDb } from '@/modules/organizations/organization.db.js'
 import { ownerPrisma } from '@/test/db.js'

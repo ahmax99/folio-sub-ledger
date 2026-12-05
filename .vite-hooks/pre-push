@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+set -e
+
+# The apps' type checks read the @shared/* packages' dist output.
+vp run --filter '@shared/*' build
+bun run check

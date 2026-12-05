@@ -63,10 +63,10 @@ Start production server (Nitro output in `.output/`):
 bun run start
 ```
 
-Type checking:
+Type checking runs with lint and format from the repo root:
 
 ```bash
-bun run check-types
+bun run check
 ```
 
 ## Project Structure

@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+set -e
+
+commitlint --edit "$1"

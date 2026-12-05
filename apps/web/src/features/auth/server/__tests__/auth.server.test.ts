@@ -3,7 +3,7 @@ import {
   buildAuthorizationUrl,
   tokenRevocation
 } from 'openid-client'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { handleCallback, handleLogin, handleLogout } from '../auth.server'
 import {

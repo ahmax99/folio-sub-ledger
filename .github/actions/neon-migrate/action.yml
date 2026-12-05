@@ -39,7 +39,7 @@ runs:
 
     - name: Deploy pending migrations
       shell: bash
-      run: bunx --bun turbo run db:deploy --filter=@shared/neon
+      run: bun run --cwd shared/neon db:deploy
       env:
         DATABASE_URL: ${{ steps.owner.outputs.owner_url }}
 

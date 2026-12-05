@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { vi } from 'vitest'
+import { vi } from 'vite-plus/test'
 
 // The real client: setup.ts mocks '@shared/neon' so the app's singleton logs in as the runtime role.
 const { PrismaClient } =

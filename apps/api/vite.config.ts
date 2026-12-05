@@ -1,7 +1,16 @@
-import { defineConfig } from 'vitest/config'
+import { defineConfig } from 'vite-plus'
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
+  run: {
+    tasks: {
+      test: {
+        command: 'vp test run',
+        dependsOn: [{ task: 'build', from: 'dependencies' }],
+        cache: false
+      }
+    }
+  },
   test: {
     environment: 'node',
     globalSetup: ['./src/test/globalSetup.ts'],

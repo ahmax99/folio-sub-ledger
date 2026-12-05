@@ -1,6 +1,6 @@
 import type { MemberList } from '@shared/config'
 import { v7 as uuidv7 } from 'uuid'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { logger } from '@/config/logger.js'
 import { MEMBER_LIST_LIMIT } from '@/constants/index.js'

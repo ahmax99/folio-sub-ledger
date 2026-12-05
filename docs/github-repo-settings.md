@@ -40,7 +40,7 @@ Two overlapping mechanisms are both active — a legacy branch protection rule a
 - `non_fast_forward` — blocks force pushes
 - No bypass actors (`current_user_can_bypass: never`)
 
-**Net effect:** no one can force-push, delete, or merge-commit onto `main`, and admins are not exempt. PRs require a review to open, but the required-approving-review-count is 0 and no status-check contexts are pinned — the actual quality bar comes from `.claude/rules/harness.md`'s `/qa` reviewers and CI (SonarQube, security.yml, etc.) rather than a hard-blocking required check. Worth deciding deliberately whether to wire `required_status_checks.contexts` to the CI jobs that must pass (e.g. `check-types`, `security`) — right now a red CI run doesn't structurally block a merge.
+**Net effect:** no one can force-push, delete, or merge-commit onto `main`, and admins are not exempt. PRs require a review to open, but the required-approving-review-count is 0 and no status-check contexts are pinned — the actual quality bar comes from `.claude/rules/harness.md`'s `/qa` reviewers and CI (SonarQube, security.yml, etc.) rather than a hard-blocking required check. Worth deciding deliberately whether to wire `required_status_checks.contexts` to the CI jobs that must pass (e.g. `Test`, `security`) — right now a red CI run doesn't structurally block a merge.
 
 ## Environments
 
@@ -76,7 +76,7 @@ Default token permissions are read-only, so every workflow job that needs to wri
 | Dependabot alerts                                          | Enabled (`vulnerability-alerts` → 204)                                                                |
 | Automated security fixes                                   | Disabled                                                                                              |
 
-Push protection catches secrets before they land in a commit, on top of the local `gitleaks` Lefthook hook — belt and suspenders. Dependabot _alerts_ are on (you'll see advisories) but _security updates_ (auto-generated fix PRs) are off; version-update PRs still flow weekly from `dependabot.yml` for both ecosystems.
+Push protection catches secrets before they land in a commit, on top of the local `gitleaks` pre-commit hook (`.vite-hooks/pre-commit`) — belt and suspenders. Dependabot _alerts_ are on (you'll see advisories) but _security updates_ (auto-generated fix PRs) are off; version-update PRs still flow weekly from `dependabot.yml` for both ecosystems.
 
 ## Webhooks, deploy keys, autolinks
 

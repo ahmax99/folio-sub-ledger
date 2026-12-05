@@ -1,5 +1,5 @@
 import { discovery } from 'openid-client'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { getOIDCClient } from '../cognito.server'
 

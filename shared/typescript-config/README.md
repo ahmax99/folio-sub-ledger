@@ -17,7 +17,7 @@ Foundation config for all packages. Key settings:
 | `noUncheckedIndexedAccess`       | `true`    | Array/object index accesses return `T \| undefined`, not `T`.  |
 | `isolatedModules`                | `true`    | Required for single-file transpilation (Bun, esbuild, SWC).    |
 | `declaration` + `declarationMap` | `true`    | Emits `.d.ts` + source maps for cross-package type navigation. |
-| `incremental`                    | `false`   | Disabled — Turborepo manages caching at a higher level.        |
+| `incremental`                    | `false`   | Disabled — the Vite Task runner caches at a higher level.      |
 
 ### `react-app.json`
 
@@ -63,8 +63,8 @@ Extend the right config in your package's `tsconfig.json`:
 
 Any option in the extending `tsconfig.json` overrides the base. For example, the backend sets `"module": "ES2022"` over the base's `"ESNext"` to produce explicit ES2022 module syntax for Lambda compatibility.
 
-Run type-checking across the whole monorepo from the repo root:
+Run type-checking (with lint and format) across the whole monorepo from the repo root:
 
 ```bash
-bun run check-types
+bun run check
 ```

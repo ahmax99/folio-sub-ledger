@@ -24,7 +24,7 @@ FROM bun-base AS build-base
 
 ARG NODE_VERSION
 
-# Install Node.js 24.x (required by Turbo and Prisma 24.0+)
+# Install Node.js 24.x (required by Vite+, whose vp CLI runs on Node, and Prisma)
 ADD --chmod=755 https://rpm.nodesource.com/setup_${NODE_VERSION}.x /tmp/nodesource-setup.sh
 RUN bash /tmp/nodesource-setup.sh && \
     rm /tmp/nodesource-setup.sh && \
@@ -33,42 +33,42 @@ RUN bash /tmp/nodesource-setup.sh && \
     rm -rf /var/cache/dnf/*
 
 # -------------------
-# Prepare stage
+# Workspace manifests
 # -------------------
-FROM build-base AS prepare
+FROM build-base AS manifests
 
-# Copy only the files turbo prune needs
-COPY package.json bun.lock turbo.json ./
-COPY apps/ ./apps/
-COPY shared/ ./shared/
-
-# Prune to target workspace (creates /app/out/json and /app/out/full)
-RUN bunx --bun turbo prune api --docker
+# All workspace manifests, for `--frozen-lockfile` (keep in sync across both Dockerfiles)
+COPY package.json bun.lock bunfig.toml ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+COPY shared/config/package.json ./shared/config/
+COPY shared/neon/package.json ./shared/neon/
+COPY shared/typescript-config/package.json ./shared/typescript-config/
 
 # -------------------
 # Builder stage
 # -------------------
-FROM build-base AS builder
+FROM manifests AS builder
 
 # Accept DATABASE_URL as build argument for Prisma generation
 ARG DATABASE_URL
+# No git hooks inside the image
+ENV VP_GIT_HOOKS=0
 
-# Copy pruned lockfile and package.json files
-COPY --from=prepare /app/out/json/ .
-# Install dependencies from pruned workspace
-RUN bun install
+# The root (`.`) brings in vite-plus; `api` brings in api and its workspace deps
+RUN bun install --frozen-lockfile --filter . --filter api
 # Copy source code
-COPY --from=prepare /app/out/full/ .
-# Build the project
-RUN bunx --bun turbo build --filter=api
+COPY shared/ ./shared/
+COPY apps/api/ ./apps/api/
+# Build api and its shared deps; --no-cache, because Vite Task's file tracking breaks prisma's spawn here
+RUN ./node_modules/.bin/vp run --no-cache -t api#build
 
 # -------------------
 # Production dependencies stage
 # -------------------
-FROM build-base AS prod-deps
-COPY --from=prepare /app/out/json/ .
+FROM manifests AS prod-deps
 # Install only production dependencies
-RUN bun install --production --ignore-scripts && \
+RUN bun install --frozen-lockfile --production --ignore-scripts --filter api && \
     bun pm cache rm
 
 # -------------------

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { PROTECTED_ROUTES, PUBLIC_AUTH_ROUTES } from '@/lib/routes'
 

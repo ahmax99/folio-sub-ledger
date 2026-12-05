@@ -5,11 +5,13 @@
 // Usage: bun json-field.ts tool_input.command
 //        bun json-field.ts tool_input.content tool_input.new_string
 
+import { text } from 'node:stream/consumers'
+
 const paths = process.argv.slice(2).map((p) => p.split('.').filter(Boolean))
 
 let input: unknown
 try {
-  input = JSON.parse(await Bun.stdin.text())
+  input = JSON.parse(await text(process.stdin))
 } catch {
   input = undefined
 }
@@ -26,7 +28,9 @@ const get = (root: unknown, keys: string[]): unknown => {
 for (const keys of paths) {
   const value = get(input, keys)
   if (value != null && value !== '') {
-    process.stdout.write(typeof value === 'string' ? value : String(value))
+    process.stdout.write(
+      typeof value === 'string' ? value : JSON.stringify(value)
+    )
     break
   }
 }
