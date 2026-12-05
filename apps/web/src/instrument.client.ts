@@ -1,5 +1,10 @@
 import * as Sentry from '@sentry/tanstackstart-react'
 
+import {
+  scrubBreadcrumb,
+  scrubSentryEvent
+} from '@/features/invitations/utils/scrubInvitationToken'
+
 fetch('/api/config')
   .then((response) => {
     if (!response.ok) throw new Error(`/api/config ${response.status}`)
@@ -16,7 +21,11 @@ fetch('/api/config')
       ],
       tracesSampleRate: import.meta.env.DEV ? 1 : 0.1,
       replaysSessionSampleRate: 0.1,
-      replaysOnErrorSampleRate: 1
+      replaysOnErrorSampleRate: 1,
+      // Replays mask text, not URLs: keep the invitation secret out of every URL field.
+      beforeSend: scrubSentryEvent,
+      beforeSendTransaction: scrubSentryEvent,
+      beforeBreadcrumb: scrubBreadcrumb
     })
   })
   .catch(() => {

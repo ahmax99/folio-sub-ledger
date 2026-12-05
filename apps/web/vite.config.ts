@@ -44,7 +44,13 @@ export default defineConfig(({ command, mode }) => ({
           redact({ features: { activity: false, fragmentRefs: false } }),
           nitro({
             preset: 'bun',
-            routeRules: { '/**': { headers: SECURITY_HEADERS } }
+            routeRules: {
+              '/**': { headers: SECURITY_HEADERS },
+              // The invitation token must never leak through a Referer header.
+              '/invitations/**': {
+                headers: { 'Referrer-Policy': 'no-referrer' }
+              }
+            }
           })
         ],
   test: {

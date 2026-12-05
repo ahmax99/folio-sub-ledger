@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from 'uuid'
 
+import { createInvitationToken } from '@/modules/invitations/invitation.token.js'
 import { ownerPrisma } from '@/test/db.js'
 import { identities, type Token } from '@/test/identities.js'
 
@@ -60,3 +61,37 @@ export const send = (
       ...(body !== undefined && { body: JSON.stringify(body) })
     })
   )
+
+export const seedInvitation = async (
+  orgId: string,
+  {
+    email = 'invitee@example.com',
+    role = 'ANALYST',
+    invitedByMemberId,
+    status = 'PENDING',
+    expiresAt = new Date(Date.now() + 60 * 60_000),
+    createdAt
+  }: {
+    email?: string | null
+    role?: 'ANALYST' | 'REVIEWER'
+    invitedByMemberId?: string
+    status?: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'REPLACED'
+    expiresAt?: Date
+    createdAt?: Date
+  } = {}
+) => {
+  const { token, tokenHash } = createInvitationToken(orgId)
+  const invitation = await ownerPrisma.invitation.create({
+    data: {
+      orgId,
+      email,
+      role,
+      invitedByMemberId,
+      status,
+      expiresAt,
+      createdAt,
+      tokenHash
+    }
+  })
+  return { invitation, token, tokenHash }
+}

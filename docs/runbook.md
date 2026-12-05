@@ -508,6 +508,17 @@ migrate job gives both users new passwords. Running Lambdas keep their cached
 password until it changes, then reconnect with the new one within 5 minutes
 (`DATABASE_PASSWORD_TTL_MS`).
 
+## Resend sending domain
+
+Invitation emails carry a single-use secret in the link (#70). Open and click tracking must stay **off** on each environment's sending domain: with click tracking on, Resend rewrites every link through its own redirector, and the secret passes through a third party.
+
+Check it before a release that changes email, and after anyone edits the domain:
+
+- Dashboard: Resend → Domains → the environment's domain → Configuration. Both "Click tracking" and "Open tracking" are off.
+- API: `curl -s -H "Authorization: Bearer $RESEND_API_KEY" https://api.resend.com/domains/<domain-id>` and confirm both tracking fields are `false` (field names: confirm against the current Resend API reference).
+
+Resend is listed with the data it receives in [`compliance/subprocessors.md`](compliance/subprocessors.md).
+
 ## Changing the Postgres major
 
 `pg_version` forces a new Neon project, and `prevent_destroy` blocks Terraform

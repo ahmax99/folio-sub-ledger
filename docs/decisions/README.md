@@ -19,7 +19,7 @@ A decision that only one file cares about, and that a reader can reverse without
 
 - Name: `YYYY-MM-DD-<slug>.md`, slug matching `^[a-z0-9-]+$`. Dates instead of sequence numbers so parallel branches never claim the same number.
 - Start from [`template.md`](template.md). Keep it to one or two pages.
-- Cite an ADR by its file name, e.g. `docs/decisions/2026-11-21-one-firm-per-user.md`.
+- Cite an ADR by its file name, e.g. `docs/decisions/2026-12-05-several-firms-per-user.md`.
 
 ## Status and approval
 

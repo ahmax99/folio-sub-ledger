@@ -8,6 +8,8 @@ import { verifyToken } from '@/modules/auth/jwt.js'
 export interface AuthUser {
   cognitoSub: string
   email: string
+  // Only the boolean claim true counts: a missing or string claim is unverified.
+  emailVerified: boolean
   name: string
   payload: JWTPayload
 }
@@ -38,6 +40,7 @@ export const authPlugin = new Elysia({ name: 'auth' })
           user: {
             cognitoSub: payload.sub,
             email: payload.email,
+            emailVerified: payload.email_verified === true,
             name:
               typeof payload.name === 'string' ? payload.name : payload.email,
             payload

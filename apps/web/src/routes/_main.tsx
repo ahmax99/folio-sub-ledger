@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { createFileRoute, Outlet, useMatch } from '@tanstack/react-router'
 
 import { PageHeader } from '@/components/layout'
 import { getUserPermissions } from '@/features/auth/lib/permission'
@@ -9,12 +9,17 @@ import { catchAsyncError } from '@/features/error/utils/catchError'
 
 const MainLayout = () => {
   const { user } = Route.useRouteContext()
+  // The invitation page signs in with a callback back to the invitation.
+  const isInvitation = useMatch({
+    from: '/_main/invitations/accept',
+    shouldThrow: false
+  })
   const rules = getUserPermissions(user ?? undefined).rules
 
   return (
     <>
       <ErrorScreenProvider />
-      <PageHeader user={user} />
+      <PageHeader showSignIn={!isInvitation} user={user} />
       <AbilityProvider rules={rules}>
         <Outlet />
       </AbilityProvider>

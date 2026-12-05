@@ -17,7 +17,7 @@ const requestCookieJar: CookieJar = {
   names: () => Object.keys(getCookies())
 }
 
-const openSession = <T extends object>(config: SessionOptions) =>
+export const openSession = <T extends object>(config: SessionOptions) =>
   getIronSession<T>(requestCookieJar, config)
 
 export const getSession = async () => openSession<SessionData>(SESSION_CONFIG)

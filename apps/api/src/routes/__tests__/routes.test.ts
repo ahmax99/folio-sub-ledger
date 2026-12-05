@@ -12,6 +12,7 @@ describe('routes', () => {
     expect(Object.keys(paths)).toEqual(
       expect.arrayContaining([
         '/api/v1/images/*',
+        '/api/v1/invitations/',
         '/api/v1/organizations/',
         '/api/v1/users/',
         '/api/v1/users/me',

@@ -8,9 +8,12 @@ export const Route = createFileRoute('/api/auth/login')({
   server: {
     handlers: {
       GET: withRequestLogging(async ({ request }) => {
-        const callbackUrl = new URL(request.url).searchParams.get('callbackUrl')
+        const params = new URL(request.url).searchParams
 
-        const { authUrl } = await handleLogin(callbackUrl ?? undefined)
+        const { authUrl } = await handleLogin(
+          params.get('callbackUrl') ?? undefined,
+          { signUp: params.get('screen') === 'signup' }
+        )
 
         return redirectResponse(authUrl)
       })
