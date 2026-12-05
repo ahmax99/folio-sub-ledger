@@ -11,6 +11,7 @@ export const ERROR_DEFINITIONS = {
   },
   UNAUTHORIZED: { status: 401, message: 'Authentication required' },
   BAD_REQUEST: { status: 400, message: 'Bad request' },
+  CONFLICT: { status: 409, message: 'Conflict' },
   RATE_LIMIT_EXCEEDED: {
     status: 429,
     message: 'Rate limit exceeded. Please try again later.'

@@ -17,6 +17,7 @@ export const getUserPermissions = (member?: Member | null) => {
   if (member.role === 'OWNER') {
     can('update', 'Organization', { id: member.orgId })
     can('manage', 'User', { orgId: member.orgId })
+    can('manage', 'Invitation', { orgId: member.orgId })
   }
 
   return build()

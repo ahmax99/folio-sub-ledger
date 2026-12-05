@@ -2,6 +2,7 @@ import { openapi } from '@elysiajs/openapi'
 import { Elysia } from 'elysia'
 
 import { imageController } from '@/modules/images/image.controller.js'
+import { invitationController } from '@/modules/invitations/invitation.controller.js'
 import { organizationController } from '@/modules/organizations/organization.controller.js'
 import { userController } from '@/modules/users/user.controller.js'
 
@@ -20,11 +21,16 @@ export const routes = new Elysia({ prefix: '/api/v1' })
             name: 'Organizations',
             description: 'Firm setup endpoints'
           },
-          { name: 'Images', description: 'Image proxy endpoints' }
+          { name: 'Images', description: 'Image proxy endpoints' },
+          {
+            name: 'Invitations',
+            description: 'Member invitation endpoints'
+          }
         ]
       }
     })
   )
   .use(imageController)
+  .use(invitationController)
   .use(organizationController)
   .use(userController)
