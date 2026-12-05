@@ -73,10 +73,10 @@ export default defineConfig({
       '.claude/mods/**',
       '**/*.d.ts'
     ],
-    // tsc --noEmit stays the type checker (ADR 2026-11-29-tsc-stays-the-type-checker).
+    // tsrs type-checks inside `vp check`, replacing `tsc --noEmit` (ADR 2026-11-29-vite-plus-toolchain).
     options: {
-      typeAware: false,
-      typeCheck: false
+      typeAware: true,
+      typeCheck: true
     }
   }
 })

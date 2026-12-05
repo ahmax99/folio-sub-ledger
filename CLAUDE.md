@@ -15,8 +15,7 @@ Full script list is in each `package.json`. Run from the repo root unless noted.
 ```bash
 bunx vp run api#dev                      # run one app (swap for web)
 bunx vp run @shared/neon#build           # build one package
-bun run check-types                      # tsc --noEmit across all packages
-bun run check-format                     # vp check: oxfmt + oxlint (no writes)
+bun run check                            # vp check: oxfmt + oxlint + tsrs type check (no writes)
 bun run test                             # Vitest across workspaces (api needs TEST_DATABASE_URL)
 ```
 
@@ -31,8 +30,8 @@ Tests run with **Vitest** via `bun run test`. `apps/api` integration tests need 
 
 ### Tooling notes
 
-- **oxlint + oxfmt** (the oxc toolchain bundled in Vite+, not ESLint/Prettier/Biome) is the linter+formatter, run through `vp check`. Config is the `lint`/`fmt` blocks of the root `vite.config.ts`: single quotes, no semicolons, 2-space indent, 80 cols, no trailing commas. `typescript/no-explicit-any` is an **error**. Imports are auto-organized (`oxfmt`'s `sortImports`); Tailwind classes are auto-sorted (`sortTailwindcss`).
-- Git hooks live in **`.vite-hooks/`** and run through the Vite+ dispatcher (`vp config`, installed via the `prepare` script). Pre-commit runs `vp staged` (the root config's `staged` block): `vp check --fix` on staged TS/JS/YAML/MD/JSON, `terraform fmt -recursive` when `infra/**` HCL is staged, `hadolint` when a `Dockerfile` is staged, and `gitleaks` on every staged change; `commit-msg` runs commitlint; `pre-push` builds `@shared/*` and runs `bun run check-types` (unchanged packages' type checks replay from the Vite Task cache); `post-commit` rebuilds the graphify graph.
+- **oxlint + oxfmt** (the oxc toolchain bundled in Vite+, not ESLint/Prettier/Biome) is the linter+formatter, run through `vp check`, which also type-checks with tsrs (`lint.options.typeCheck`; there is no separate `tsc --noEmit`). `vp check` stops at a formatting failure before it lints or type-checks. Config is the `lint`/`fmt` blocks of the root `vite.config.ts`: single quotes, no semicolons, 2-space indent, 80 cols, no trailing commas. `typescript/no-explicit-any` is an **error**. Imports are auto-organized (`oxfmt`'s `sortImports`); Tailwind classes are auto-sorted (`sortTailwindcss`).
+- Git hooks live in **`.vite-hooks/`** and run through the Vite+ dispatcher (`vp config`, installed via the `prepare` script). Pre-commit runs `vp staged` (the root config's `staged` block): `vp check --fix` on staged TS/JS/YAML/MD/JSON, `terraform fmt -recursive` when `infra/**` HCL is staged, `hadolint` when a `Dockerfile` is staged, and `gitleaks` on every staged change; `commit-msg` runs commitlint; `pre-push` builds `@shared/*` and runs `bun run check`; `post-commit` rebuilds the graphify graph.
 - Package versions are kept in sync across workspaces with `syncpack` (`bun run check-mismatches` / `bun run sync-packages`).
 - **[hadolint](https://github.com/hadolint/hadolint)** lints both apps' `Dockerfile`s (best-practice + security rules for image builds). Runs both _locally_ — a pre-commit `staged` task (blocks the commit on findings; skips gracefully if `hadolint` isn't installed) — and in _CI_ (`security.yml`'s `hadolint` job, via `hadolint-action`, gated on `apps/*/Dockerfile` changing): a finding fails the PR. Config in `.hadolint.yaml`, one rule ID per suppression with a justification comment (mirrors `infra/.trivyignore`'s convention). Has no auto-fix mode, unlike `oxfmt`/`terraform fmt` — findings must be fixed by hand.
 - **[fallow](https://docs.fallow.tools/)** is a _local_ static-analysis CLI configured by `.fallowrc.json` (repo root). It flags unused/dead code, semantic code duplication (≥3 occurrences, `**/lib/**` ignored), high complexity, and architecture drift across the `apps/*` + `shared/*` workspaces. Run `fallow` from the repo root.

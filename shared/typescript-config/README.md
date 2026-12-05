@@ -63,8 +63,8 @@ Extend the right config in your package's `tsconfig.json`:
 
 Any option in the extending `tsconfig.json` overrides the base. For example, the backend sets `"module": "ES2022"` over the base's `"ESNext"` to produce explicit ES2022 module syntax for Lambda compatibility.
 
-Run type-checking across the whole monorepo from the repo root:
+Run type-checking (with lint and format) across the whole monorepo from the repo root:
 
 ```bash
-bun run check-types
+bun run check
 ```

@@ -4,7 +4,6 @@
   "type": "module",
   "scripts": {
     "build": "NODE_ENV=production bun --bun vp build",
-    "check-types": "tsc --noEmit",
     "dev": "vp dev",
     "start": "bun .output/server/index.mjs",
     "doctor": "bunx react-doctor@latest",

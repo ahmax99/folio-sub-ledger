@@ -8,7 +8,6 @@
     "prebuild": "bun run db:generate",
     "build": "tsc",
     "dev": "tsc --watch --preserveWatchOutput",
-    "check-types": "tsc --noEmit",
     "db:generate": "bun --bun prisma generate",
     "db:deploy": "bun --bun prisma migrate deploy",
     "db:push": "bun --bun prisma db push",

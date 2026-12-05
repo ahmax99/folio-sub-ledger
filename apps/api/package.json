@@ -6,7 +6,6 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "bun build src/index.ts --outdir dist --target node --format esm --env disable",
-    "check-types": "tsc --noEmit",
     "dev": "bun --watch --preload ./instrument.ts src/index.ts",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage"

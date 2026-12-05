@@ -40,7 +40,7 @@ export const ErrorScreenProvider = () => {
           <AlertDialogCancel
             onClick={() => {
               clearError()
-              router.invalidate()
+              void router.invalidate()
             }}
           >
             Try again
@@ -48,7 +48,7 @@ export const ErrorScreenProvider = () => {
           <AlertDialogAction
             onClick={() => {
               clearError()
-              navigate({ to: PUBLIC_ROUTES.HOME })
+              void navigate({ to: PUBLIC_ROUTES.HOME })
             }}
           >
             Go home

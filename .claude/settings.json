@@ -1,8 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bun run check-types)",
-      "Bash(bun run check-format)",
+      "Bash(bun run check)",
       "Bash(bun run format)",
       "Bash(bun install)",
       "Bash(bun run build)",

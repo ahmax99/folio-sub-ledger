@@ -56,7 +56,7 @@ Same as `security-reviewer`: `DIFF_BASE`, optional `SCOPE`, optional `PLAN_PATH`
 - Interfaces, generics, discriminated unions, and `readonly` / `as const` used where they remove a class of bugs.
 - Comments explain WHY, not WHAT.
 - No code duplication; shared backend logic belongs in `src/utils/`, shared types/schemas in `@shared/config`.
-- Conforms to the oxfmt config (single quotes, no semicolons, 2-space, 80 cols, no trailing commas) — but assume `bun run check-format` covers pure style; only flag style if it signals a deeper problem.
+- Conforms to the oxfmt config (single quotes, no semicolons, 2-space, 80 cols, no trailing commas) — but assume `bun run check` covers pure style; only flag style if it signals a deeper problem.
 
 ## Scoring
 

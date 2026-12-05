@@ -94,8 +94,8 @@ Watch mode for development:
 bun run dev
 ```
 
-Type checking:
+Type checking runs with lint and format from the repo root:
 
 ```bash
-bun run check-types
+bun run check
 ```

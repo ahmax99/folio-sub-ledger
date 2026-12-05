@@ -117,7 +117,7 @@ or resumed):
   worktree: `apps/api/.env`, `apps/web/.env`,
   `shared/neon/.env`. A worktree only contains tracked files, so these
   gitignored files are otherwise absent — and `/implement`'s gates (`bun run
-  check-types`, the dev server) need them. This is a filesystem copy into an
+  check`, the dev server) need them. This is a filesystem copy into an
   already-gitignored destination; never `git add` these files.
 - **Commit before moving on.** Every phase that writes tracked files (the
   spec write, `/implement`'s code changes) must end with a `git commit` on

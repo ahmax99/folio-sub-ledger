@@ -6,8 +6,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch --preserveWatchOutput",
-    "check-types": "tsc --noEmit"
+    "dev": "tsc --watch --preserveWatchOutput"
   },
   "dependencies": {
     "zod": "^4.6.7"

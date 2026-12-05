@@ -44,8 +44,8 @@ Open Claude Code in the repo root and build your first feature:
         → review the ordered steps and acceptance criteria.
 
 3.  /implement
-        → the agent writes code, running `bun run check-types` and
-          `bun run check-format` after each step.
+        → the agent writes code, running `bun run check` after each
+          step.
 
 4.  /qa
         → read the scored verdict. Address any FAIL/UNVERIFIABLE criteria,

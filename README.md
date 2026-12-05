@@ -206,7 +206,7 @@ bunx vp run @shared/neon#build
 
 ### Other scripts
 
-Type checking, oxc formatting/linting, package-version syncing and update checks are all defined as scripts — see the root and per-package `package.json` for the full, authoritative list (e.g. `check-types`, `check-format`, `format`, `check-mismatches`, `sync-packages`).
+Type checking, oxc formatting/linting, package-version syncing and update checks are all defined as scripts — see the root and per-package `package.json` for the full, authoritative list (e.g. `check`, `format`, `check-mismatches`, `sync-packages`).
 
 ## Environment Setup
 

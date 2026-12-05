@@ -43,15 +43,15 @@ For each step, run `principles.md`'s **smallest complete change** ladder before 
 
 After implementing each step, self-check:
 
-1. Does it type-check? Run `bun run check-types` (`tsc --noEmit` per package; run `bun run build` first if `@shared/*` has no `dist`).
-2. Does it pass the linter/formatter? Run `bun run check-format` (lint + format check). `typescript/no-explicit-any` is an **error** here.
+1. Does it pass format, lint and type check? Run `bun run check` (`vp check`; run `bun run build` first if `@shared/*` has no `dist`). `typescript/no-explicit-any` is an **error** here.
+2. If `check` reports formatting issues, run `bun run format`, then run `check` again: `vp check` stops at formatting before it type-checks.
 3. Do the tests pass? Run `bun run test` (`apps/api` integration tests need `TEST_DATABASE_URL`, see `apps/api/README.md`; if the sandbox cannot reach a database, say so rather than skipping silently).
 4. Is all external input validated with a `@shared/config` Zod schema at the controller boundary?
 5. Are services returning `ResultAsync` (not throwing), and are multi-step writes wrapped in `prisma.$transaction([...])`?
 6. If the Prisma schema changed, run `/db-check` before applying the migration.
 7. If the step touched React code (`apps/web`), run `bunx react-doctor@latest --verbose --scope changed` and fix any new **errors** before moving on (warnings are advisory). CI enforces the same gate on the PR, so regressions caught here are regressions the reviewer never sees.
 8. If the step builds UI from Penpot boards (the spec's `## Design` section or the step itself links them), spawn `subagent_type: "product-designer"` in **Handoff** mode with those links _before_ writing the UI, and build from its component/token mapping. If the step changed what a page or component actually _looks_ like, run `/design-review` afterwards — react-doctor covers framework correctness and a11y rules, not visual hierarchy, spacing, or UX. Skip it for logic-only changes behind an unchanged UI.
-9. If the step touched `infra/**`, run the Terraform gates from `.claude/rules/infra.md` (`terraform fmt -check`, `tflint`, `terraform validate`) and fix failures before moving on — they mirror what `terraform-plan.yml` will reject on the PR. Steps 1–2 (`check-types` / `check-format`) don't cover HCL, so these are the _only_ local gates for infra steps.
+9. If the step touched `infra/**`, run the Terraform gates from `.claude/rules/infra.md` (`terraform fmt -check`, `tflint`, `terraform validate`) and fix failures before moving on — they mirror what `terraform-plan.yml` will reject on the PR. Steps 1–2 (`bun run check`) don't cover HCL, so these are the _only_ local gates for infra steps.
 10. Run the step's **Verify:** command from the plan (if the step has one) and read its output. Only check off the step's acceptance criteria after the verification passes — evidence before assertions. If a criterion has no runnable check (UI behaviour, for example), verify it with `playwright` (MCP) or state explicitly that it's unverified rather than silently checking it off.
 
 If a quality gate fails, fix it before moving on — do not accumulate technical debt across steps.
@@ -91,6 +91,6 @@ After each step:
 
 After all steps are complete:
 
-1. Run `bun run check-format`, `bun run check-types` and `bun run test` — fix any issues
+1. Run `bun run check` and `bun run test` — fix any issues
 2. Summarize what was built
 3. Suggest running `/qa` to get an independent evaluation
