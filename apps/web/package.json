@@ -31,7 +31,7 @@
     "clsx": "^2.1.1",
     "iron-session": "^9.1.1",
     "ky": "^2.2.0",
-    "lucide-react": "^1.83.0",
+    "lucide-react": "^1.84.0",
     "neverthrow": "^8.2.0",
     "openid-client": "^6.9.1",
     "pino": "^10.4.0",
