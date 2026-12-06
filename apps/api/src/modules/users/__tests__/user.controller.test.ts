@@ -1,4 +1,4 @@
-import type { MemberList } from '@shared/config'
+import { type MemberList, UserModel } from '@shared/config'
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
@@ -39,6 +39,17 @@ describe('user controller', () => {
       role: 'OWNER',
       organization: { id: orgId, name: 'Test Firm' }
     })
+  })
+
+  it('GET /users/me matches UserModel.user for a user without an image', async () => {
+    await seedOwner()
+
+    const res = await call('GET', '/users/me', 'test-token')
+
+    const body = await res.json()
+    expect(UserModel.user.safeParse(body).success).toBe(true)
+    expect(body.imagePath).toBeNull()
+    expect(body.createdAt).toBe(new Date(body.createdAt).toISOString())
   })
 
   it("GET /users/me with two firms returns only the caller's own", async () => {
@@ -313,7 +324,9 @@ describe('user controller', () => {
     )
 
     expect(res.status).toBe(200)
-    const { presignedUrl, publicUrl, key } = await res.json()
+    const body = await res.json()
+    expect(UserModel.presignedUpload.safeParse(body).success).toBe(true)
+    const { presignedUrl, publicUrl, key } = body
     expect(presignedUrl).toBe('https://s3.example.com/signed')
     expect(key).toMatch(/^account\/\d+-my_photo\.png$/)
     expect(publicUrl).toMatch(new RegExp(`/api/v1/images/${key}$`))

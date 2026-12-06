@@ -49,9 +49,10 @@ export const userController = new Elysia({ prefix: '/users' })
   .get(
     '/me',
     async ({ user, db, userService }) =>
-      handleApiError(userService.getMe(user.cognitoSub, db)),
+      handleApiError(userService.getProfile(user.cognitoSub, db)),
     {
       organization: true,
+      response: { 200: UserModel.user },
       detail: {
         summary: 'Get current user',
         description: 'Retrieve the authenticated user profile',
@@ -78,6 +79,7 @@ export const userController = new Elysia({ prefix: '/users' })
     {
       query: UserModel.uploadImageQuery,
       organization: true,
+      response: { 200: UserModel.presignedUpload },
       detail: {
         summary: 'Get presigned URL for profile image upload',
         description:

@@ -19,10 +19,10 @@ export const UserModel = {
     cognitoSub: z.string(),
     email: z.email(),
     name: z.string(),
-    imagePath: z.string().optional(),
+    imagePath: z.string().nullable(),
     role: OrganizationModel.role,
-    createdAt: z.date(),
-    updatedAt: z.date()
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
   }),
   userIdParams: z.object({
     id: z.uuid()
@@ -44,6 +44,11 @@ export const UserModel = {
       (val) => (Array.isArray(val) ? val[0] : val),
       z.string().regex(/^image\//)
     )
+  }),
+  presignedUpload: z.object({
+    presignedUrl: z.url(),
+    publicUrl: z.string(),
+    key: z.string()
   })
 }
 
@@ -54,3 +59,4 @@ export type UserIdParams = z.infer<typeof UserModel.userIdParams>
 export type UpdateUserBody = z.infer<typeof UserModel.updateUserBody>
 export type ChangeRoleBody = z.infer<typeof UserModel.changeRoleBody>
 export type UploadImageQuery = z.infer<typeof UserModel.uploadImageQuery>
+export type PresignedUpload = z.infer<typeof UserModel.presignedUpload>

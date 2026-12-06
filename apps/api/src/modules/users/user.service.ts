@@ -19,6 +19,17 @@ export const memberSelect = {
   role: true
 } as const
 
+// JSON has no Date: send the ISO strings UserModel.user describes.
+const toUserResponse = <T extends { createdAt: Date; updatedAt: Date }>({
+  createdAt,
+  updatedAt,
+  ...user
+}: T) => ({
+  ...user,
+  createdAt: createdAt.toISOString(),
+  updatedAt: updatedAt.toISOString()
+})
+
 export const UserService = {
   findUser: (
     id: UserIdParams['id'],
@@ -90,5 +101,9 @@ export const UserService = {
       db.run((tx) =>
         tx.user.update({ where: { id }, data: input, select: memberSelect })
       )
-    )
+    ),
+
+  // The caller's own record in its /users/me wire shape.
+  getProfile: (cognitoSub: AuthUser['cognitoSub'], db: OrganizationDb) =>
+    UserService.getMe(cognitoSub, db).map(toUserResponse)
 } as const

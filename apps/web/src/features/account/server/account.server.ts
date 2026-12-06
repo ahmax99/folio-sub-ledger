@@ -1,4 +1,5 @@
 import type {
+  PresignedUpload,
   UpdateUserBody,
   UploadImageQuery,
   UserIdParams
@@ -29,4 +30,4 @@ export const fetchPresignedUrl = async (query: UploadImageQuery) =>
       searchParams: query,
       context: { route: '/api/v1/users/presigned-url' }
     })
-    .json<{ presignedUrl: string; publicUrl: string; key: string }>()
+    .json<PresignedUpload>()
