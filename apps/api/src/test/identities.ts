@@ -44,3 +44,19 @@ export const identities = {
 }
 
 export type Token = keyof typeof identities
+
+// Validly signed tokens with odd claims; never seeded, only sent to authPlugin.
+export const malformedIdentities = {
+  'emailless-token': {
+    sub: 'emailless-sub',
+    email_verified: true,
+    name: 'No Email'
+  },
+  'nameless-token': {
+    sub: 'nameless-sub',
+    email: 'nameless@example.com',
+    email_verified: true
+  }
+}
+
+export type MalformedToken = keyof typeof malformedIdentities
