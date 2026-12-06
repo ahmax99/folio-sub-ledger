@@ -24,7 +24,7 @@ interface NewUser {
 }
 
 // Thrown inside the accept transaction only to roll it back; it never leaves this module.
-class LostRace extends Error {}
+const lostRace = new Error('Invitation accept lost the race')
 
 // The only database path for a token holder who may have no firm. Postgres limits folio_invitee
 // to invitations, a users insert and the firm's id and name. Used only by invitation.service.ts.
@@ -103,10 +103,10 @@ export const InvitationDb = {
           }
         })
         // Another accept or a revoke won: throwing rolls back the insert.
-        if (claimed === 0) throw new LostRace()
+        if (claimed === 0) throw lostRace
         return 'accepted' as const
       }).catch((error: unknown) => {
-        if (error instanceof LostRace) return 'lost_race' as const
+        if (error === lostRace) return 'lost_race' as const
         throw error
       })
     )
