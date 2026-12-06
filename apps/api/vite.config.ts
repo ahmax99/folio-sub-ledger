@@ -31,7 +31,9 @@ export default defineConfig({
       BACKEND_PORT: '0',
       COGNITO_USERPOOL_ID: 'us-east-1_test',
       COGNITO_CLIENT_ID: 'test-client',
+      DEPLOY_ENVIRONMENT: 'local',
       FRONTEND_URL: 'http://localhost:3000',
+      METRICS_NAMESPACE: 'folio-local',
       NODE_ENV: 'production',
       S3_BUCKET_NAME: 'test-bucket',
       SENTRY_DSN: 'https://public@sentry.example.com/1'

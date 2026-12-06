@@ -212,7 +212,7 @@ module "backend" {
   ecr_repository_arn = local.ecr_backend_repository_arn
 
   memory_size                       = 512
-  timeout                           = 30
+  timeout                           = local.backend_timeout_seconds
   log_retention_days                = local.env.log_retention_days
   reserved_concurrent_executions    = local.env.reserved_concurrent_executions
   provisioned_concurrent_executions = local.provisioned_concurrent_executions
@@ -230,7 +230,9 @@ module "backend" {
     COGNITO_CLIENT_ID         = module.cognito.client_id
     COGNITO_USERPOOL_ID       = module.cognito.user_pool_id
     DATABASE_URL_SECRET_NAME  = module.database_secret.secret_name
+    DEPLOY_ENVIRONMENT        = var.environment
     FRONTEND_URL              = local.frontend_url
+    METRICS_NAMESPACE         = local.metrics_namespace
     NODE_ENV                  = "production"
     S3_BUCKET_NAME            = local.s3_uploads_bucket_name
     SENTRY_DSN                = var.backend_sentry_dsn
@@ -242,7 +244,7 @@ module "backend" {
   function_url_auth_type = "AWS_IAM"
   cors_allow_origins     = [local.frontend_url]
   cors_allow_methods     = ["*"]
-  cors_allow_headers     = ["Content-Type", "Authorization", "Accept", "X-Id-Token"]
+  cors_allow_headers     = ["accept", "authorization", "content-type", "x-id-token"] # AWS stores them lowercase; any other case shows as drift
   cors_max_age           = 86400
 
   create_alias = true
@@ -290,7 +292,9 @@ module "frontend" {
     COGNITO_DOMAIN            = module.cognito.user_pool_domain
     COGNITO_USERPOOL_ID       = module.cognito.user_pool_id
     CONTACT_TO_EMAIL          = var.contact_to_email
+    DEPLOY_ENVIRONMENT        = var.environment
     FROM_EMAIL                = var.from_email
+    METRICS_NAMESPACE         = local.metrics_namespace
     NODE_ENV                  = "production"
     RESEND_API_KEY            = var.resend_api_key
     SENTRY_DSN                = var.frontend_sentry_dsn
@@ -303,7 +307,7 @@ module "frontend" {
   function_url_auth_type = "AWS_IAM"
   cors_allow_origins     = [local.frontend_url]
   cors_allow_methods     = ["*"]
-  cors_allow_headers     = ["Content-Type", "Authorization", "Accept", "X-Id-Token"]
+  cors_allow_headers     = ["accept", "authorization", "content-type", "x-id-token"] # AWS stores them lowercase; any other case shows as drift
   cors_max_age           = 86400
 
   create_alias = true
@@ -479,17 +483,30 @@ resource "aws_s3_object" "maintenance_index" {
 
 
 # -------------------
-# Monitoring — CloudWatch alarms that gate CodeDeploy canary rollback
+# Monitoring — operator alarms (in prod the Lambda ones also gate CodeDeploy canary rollback), the service dashboard and the CloudWatch cost guard
 # -------------------
 module "monitoring" {
   source = "./modules/monitoring"
-  count  = local.env.enable_alarms ? 1 : 0
 
-  name_prefix            = local.name_prefix
-  backend_function_name  = module.backend.function_name
-  backend_alias_name     = module.backend.alias_name
-  frontend_function_name = module.frontend.function_name
-  frontend_alias_name    = module.frontend.alias_name
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  name_prefix                   = local.name_prefix
+  alarm_email                   = var.alarm_email
+  backend_function_name         = module.backend.function_name
+  backend_alias_name            = module.backend.alias_name
+  backend_timeout_seconds       = local.backend_timeout_seconds
+  frontend_function_name        = module.frontend.function_name
+  frontend_alias_name           = module.frontend.alias_name
+  cloudfront_distribution_id    = module.cloudfront.distribution_id
+  cloudfront_5xx_rate_threshold = 5
+  metrics_namespace             = local.metrics_namespace
+  environment                   = var.environment
+  aws_region                    = var.aws_region
+  budget_limit_usd              = local.env.telemetry_budget_usd
+  budget_notification_email     = var.alarm_email
 
   tags = merge(
     local.common_tags,
@@ -497,6 +514,12 @@ module "monitoring" {
       Name = "${local.name_prefix}-monitoring"
     }
   )
+}
+
+# Monitoring used to exist only where its alarms gated deploys (count = 0 or 1); prod's alarms move in place.
+moved {
+  from = module.monitoring[0]
+  to   = module.monitoring
 }
 
 # -------------------
@@ -613,7 +636,7 @@ module "codedeploy_backend" {
 
   enable_auto_rollback = true
   auto_rollback_events = ["DEPLOYMENT_FAILURE", "DEPLOYMENT_STOP_ON_ALARM"]
-  alarm_names          = local.env.enable_alarms ? module.monitoring[0].backend_alarm_names : []
+  alarm_names          = local.env.alarms_gate_deployments ? module.monitoring.backend_alarm_names : []
 
   tags = merge(
     local.common_tags,
@@ -640,7 +663,7 @@ module "codedeploy_frontend" {
 
   enable_auto_rollback = true
   auto_rollback_events = ["DEPLOYMENT_FAILURE", "DEPLOYMENT_STOP_ON_ALARM"]
-  alarm_names          = local.env.enable_alarms ? module.monitoring[0].frontend_alarm_names : []
+  alarm_names          = local.env.alarms_gate_deployments ? module.monitoring.frontend_alarm_names : []
 
   tags = merge(
     local.common_tags,

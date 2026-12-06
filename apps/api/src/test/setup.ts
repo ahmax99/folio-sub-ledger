@@ -3,6 +3,7 @@ import { errAsync, okAsync } from 'neverthrow'
 import { afterAll, beforeEach, vi } from 'vite-plus/test'
 
 import { AppError } from '@/error/lib/AppError.js'
+import { clearEmf } from '@/test/emf.js'
 import type { Token } from '@/test/identities.js'
 
 // The app's singleton logs in as the runtime role, as the deployed API does.
@@ -31,6 +32,13 @@ vi.mock('@/modules/auth/jwt.js', async () => {
   }
 })
 
+// Every test captures EMF lines instead of writing them to stdout.
+vi.mock('@/config/metrics.js', async (importOriginal) => {
+  const { withEmfCapture } = await import('@/test/emf.js')
+  return withEmfCapture(
+    await importOriginal<typeof import('@/config/metrics.js')>()
+  )
+})
 vi.mock('@/error/utils/captureError.js', () => ({ captureError: vi.fn() }))
 vi.mock('@/lib/cognito.js', () => ({
   cognitoClient: { send: vi.fn().mockResolvedValue({}) }
@@ -39,6 +47,8 @@ vi.mock('@/lib/s3.js', () => ({ s3Client: { send: vi.fn() } }))
 
 const { prisma } = await import('@shared/neon')
 const { ownerPrisma } = await import('@/test/db.js')
+
+beforeEach(clearEmf)
 
 beforeEach(async () => {
   const tables = await ownerPrisma.$queryRaw<

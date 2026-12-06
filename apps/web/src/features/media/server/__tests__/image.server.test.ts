@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { fetchMock, lastRequest, respondWith } from '@/test/http'
+import { fetchMock, lastRequest, lastRoute, respondWith } from '@/test/http'
 
 import { fetchImage, serveImage } from '../image.server'
 
@@ -18,6 +18,7 @@ describe('fetchImage', () => {
     await fetchImage('account/a.png')
 
     expect(lastRequest().url).toBe('http://api.test/images/account/a.png')
+    expect(lastRoute()).toBe('/api/v1/images/*')
   })
 })
 

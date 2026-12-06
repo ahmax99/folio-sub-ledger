@@ -181,6 +181,7 @@ Set under **Settings → Secrets and variables → Actions** (repo level) and
 | `TF_PLAN_ROLE_ARN`         | org repo output `plan_role_arn` (read-only; plans only run on dev)       |
 | `TF_VAR_root_domain`       | e.g. `ahmax99.online`                                                    |
 | `TF_VAR_contact_to_email`  | contact-form recipient                                                   |
+| `TF_VAR_alarm_email`       | operator inbox for CloudWatch alarms (confirm the two SNS emails)        |
 | `TF_VAR_from_email`        | sender address (on the root domain)                                      |
 | `AUTOMATION_APP_CLIENT_ID` | Client ID from step 5 above                                              |
 | `NEON_ORG_ID`              | the Neon organization ID (`org-…`, Neon console → Organization settings) |
@@ -490,6 +491,142 @@ stable org/Terraform output already captured, or a secret set once during
 setup. Steady-state Terraform changes flow through PRs: a PR touching
 `infra/**` gets a dev plan comment; merge applies dev; a `v*` tag
 applies prod behind the reviewer gate.
+
+## Alarms
+
+Every CloudWatch alarm emails `TF_VAR_alarm_email`. After the first apply in
+an environment, AWS sends two subscription emails, one for
+`<project>-<env>-alarms` (the main region) and one for
+`<project>-<env>-edge-alarms` (`us-east-1`, the CloudFront alarm). Confirm
+both, or no alarm reaches you.
+
+Run each query in **CloudWatch → Logs Insights**, in the main region, on the
+log group named. Each one finds the failing requests, then the `requestId` of
+one of them. To follow that request through the BFF and the API, run the
+last query with that id on both log groups.
+
+```
+fields @timestamp, requestId, level, msg
+| filter requestId = "<requestId>"
+| sort @timestamp asc
+```
+
+### backend-errors
+
+The API Lambda alias returned an invocation error: an unhandled crash, an
+init failure or a timeout. In prod it also rolls back a canary in progress.
+Log group `/aws/lambda/<project>-<env>-backend`:
+
+```
+fields @timestamp, requestId, @message
+| filter level >= 50 or @message like /Task timed out|Runtime exited|INIT_REPORT/
+| sort @timestamp desc
+| limit 50
+```
+
+### backend-throttles
+
+Lambda rejected API invocations because the function hit its reserved
+concurrency (prod: 10). Check whether traffic or duration went up first.
+Log group `/aws/lambda/<project>-<env>-backend`:
+
+```
+filter @type = "REPORT"
+| stats count(*) as invocations, max(@duration) as maxMs by bin(1m)
+| sort bin(1m) desc
+```
+
+### backend-p99-duration
+
+The API's p99 duration is above 80% of its 30 s timeout over 5 minutes, so
+requests are close to timing out. Find the slow invocations, then the routes
+they served. In production a successful API request writes no log line, only
+its EMF line, so read the routes from the EMF lines (second query).
+Log group `/aws/lambda/<project>-<env>-backend`:
+
+```
+filter @type = "REPORT" and @duration > 20000
+| fields @timestamp, @requestId, @duration, @initDuration
+| sort @duration desc
+| limit 50
+```
+
+```
+filter ispresent(`http.route`) and durationMs > 20000
+| fields @timestamp, requestId, `http.route`, `http.response.status_code`, durationMs
+| sort durationMs desc
+| limit 50
+```
+
+### frontend-errors
+
+The BFF Lambda alias returned an invocation error. In prod it also rolls
+back a canary in progress. Log group `/aws/lambda/<project>-<env>-frontend`:
+
+```
+fields @timestamp, requestId, @message
+| filter level >= 50 or @message like /Task timed out|Runtime exited|INIT_REPORT/
+| sort @timestamp desc
+| limit 50
+```
+
+### frontend-throttles
+
+Lambda rejected BFF invocations at its reserved concurrency. Users see
+CloudFront 5xx pages. Log group `/aws/lambda/<project>-<env>-frontend`:
+
+```
+filter @type = "REPORT"
+| stats count(*) as invocations, max(@duration) as maxMs by bin(1m)
+| sort bin(1m) desc
+```
+
+### cloudfront-5xx-rate
+
+More than 5% of CloudFront requests returned a 5xx over 5 minutes. The
+alarm lives in `us-east-1`. A 502 or 503 from CloudFront usually means an
+origin Lambda failed or throttled, so check the four Lambda alarms first.
+Then find the failing BFF requests. Log group
+`/aws/lambda/<project>-<env>-frontend`:
+
+```
+fields @timestamp, requestId, req.method, req.url, res.status
+| filter res.status >= 500
+| sort @timestamp desc
+| limit 50
+```
+
+CloudFront access logs are in the `<project>-<env>-logs` bucket. Their
+`x-edge-request-id` is the `x-amz-cf-id` the BFF reuses as `requestId`.
+
+### Sentry: new issue in production
+
+This rule lives in Sentry, not in Terraform. Create it once in each
+production Sentry project (backend and frontend): **Alerts → Create alert →
+Issues**, with these settings:
+
+| Setting         | Value                                        |
+| --------------- | -------------------------------------------- |
+| Environment     | `prod`                                       |
+| When            | A new issue is created                       |
+| If              | _(no filter)_                                |
+| Then            | Send a notification to the operator by email |
+| Action interval | 5 minutes                                    |
+| Name            | `New production issue`                       |
+
+The email links to the issue. Its event has `environment`, `release` and a
+trace id. Find the `requestId` in the issue's tags or breadcrumbs, then run
+the request query above.
+
+## Service metrics
+
+Both apps write one CloudWatch EMF line per request, backend call and database operation to their Lambda log group. Lambda turns the lines into metrics, so there is nothing to run or scale. What each line holds, and what it never holds, is in [`compliance/data-inventory.md`](compliance/data-inventory.md).
+
+- **Dashboard.** `<project>-<env>-service` in CloudWatch → Dashboards, in each environment's account (Terraform output `telemetry_dashboard_name`). The top rows show requests, errors, p95 latency, cold-start rate, init duration, database p95, BFF to API p95 and the `AWS/Lambda` figures. The tables below them show per-route and per-target detail.
+- **Namespace.** `<project>-<env>`, with the dimensions `service` (`api` or `bff`) and `environment` only. Route, status and firm are not dimensions, so there are no per-route alarms. If you need to be paged on one route, that is the trigger to revisit OpenTelemetry ([ADR](decisions/2026-11-28-service-metrics-through-cloudwatch-emf.md)).
+- **One request.** Every EMF line carries the `requestId` of the request it belongs to, the same id as that request's log lines in both apps. Run the request queries above with `filter requestId = "<requestId>"` to see its metrics lines next to its log lines.
+- **One firm.** The API request line carries `orgId`. In Logs Insights, on `/aws/lambda/<project>-<env>-backend`, run: ``filter orgId = '<org uuid>' and ispresent(`http.route`) | stats count() as requests, pct(durationMs, 95) as p95, sum(`http.server.request.errors`) as errors by `http.route` ``. Use it to tell one firm's slowdown from a general one. Logs keep 30 days in prod and 7 in dev. Never put `orgId` in a dashboard widget.
+- **Cost.** The Logs Insights tables scan log data each time the dashboard refreshes. Keep the default 3-hour range and do not leave auto-refresh on. AWS Budgets `<project>-<env>-telemetry` emails `TF_VAR_alarm_email` at 80 % forecast and 100 % actual of the monthly CloudWatch spend: $8 in dev and $17 in prod (`telemetry_budget_usd` in `infra/locals.tf`).
 
 ## Database credentials
 

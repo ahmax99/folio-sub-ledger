@@ -1,12 +1,14 @@
 import { openapi } from '@elysiajs/openapi'
 import { Elysia } from 'elysia'
 
+import { requestMetrics } from '@/lib/requestMetrics.js'
 import { imageController } from '@/modules/images/image.controller.js'
 import { invitationController } from '@/modules/invitations/invitation.controller.js'
 import { organizationController } from '@/modules/organizations/organization.controller.js'
 import { userController } from '@/modules/users/user.controller.js'
 
 export const routes = new Elysia({ prefix: '/api/v1' })
+  .use(requestMetrics)
   .use(
     openapi({
       documentation: {
