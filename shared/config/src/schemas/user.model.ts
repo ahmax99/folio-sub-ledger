@@ -47,7 +47,6 @@ export const UserModel = {
   }),
   presignedUpload: z.object({
     presignedUrl: z.url(),
-    publicUrl: z.string(),
     key: z.string()
   })
 }
