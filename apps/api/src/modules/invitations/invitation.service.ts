@@ -20,7 +20,7 @@ import {
   INVITATION_PENDING_LIMIT,
   INVITATION_TTL_MS
 } from '@/constants/index.js'
-import { type AppAbility, subject } from '@/lib/casl-prisma.js'
+import { subject } from '@/lib/casl-prisma.js'
 import { requireFound, requirePermission } from '@/lib/guards.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { Member } from '@/modules/auth/permission.js'
@@ -29,7 +29,7 @@ import {
   createInvitationToken,
   parseInvitationToken
 } from '@/modules/invitations/invitation.token.js'
-import type { OrganizationDb } from '@/modules/organizations/organization.db.js'
+import type { OrgContext } from '@/modules/organizations/organization.plugin.js'
 
 const listSelect = {
   id: true,
@@ -60,8 +60,7 @@ const toListItem = ({ id, email, role, createdAt, expiresAt }: InvitationRow) =>
   }) satisfies CreatedInvitation['invitation']
 
 const requireOwner = (
-  member: Member | null,
-  ability: AppAbility,
+  { member, ability }: OrgContext,
   action: 'create' | 'read' | 'delete',
   forbidden: string
 ) =>
@@ -141,171 +140,155 @@ const refuse = (
 }
 
 export const InvitationService = {
-  create: (
-    input: CreateInvitationBody,
-    member: Member | null,
-    db: OrganizationDb,
-    ability: AppAbility
-  ) =>
-    requireOwner(member, ability, 'create', 'Cannot invite members').andThen(
-      (owner) =>
-        db
-          .run(async (tx) => {
-            await InvitationDb.purgeExpiredEmails(tx)
-            // Serialises one firm's creates, so two requests can't both pass the limits.
-            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${owner.orgId}, 0))`
+  create: (input: CreateInvitationBody, ctx: OrgContext) =>
+    requireOwner(ctx, 'create', 'Cannot invite members').andThen((owner) =>
+      ctx.db
+        .run(async (tx) => {
+          await InvitationDb.purgeExpiredEmails(tx)
+          // Serialises one firm's creates, so two requests can't both pass the limits.
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${owner.orgId}, 0))`
 
-            const now = Date.now()
-            const scope = accessibleBy(ability, 'read').ofType('Invitation')
-            const sentLastHour = await tx.invitation.count({
-              where: {
-                AND: [scope, { createdAt: { gt: new Date(now - 60 * 60_000) } }]
-              }
-            })
-            // A pending invitation to the same email gets replaced, so it doesn't count against the limit.
-            const pending = await tx.invitation.count({
-              where: {
-                AND: [
-                  scope,
-                  { status: 'PENDING', expiresAt: { gt: new Date(now) } },
-                  { NOT: { email: input.email } }
-                ]
-              }
-            })
-            if (
-              sentLastHour >= INVITATION_HOURLY_LIMIT ||
-              pending >= INVITATION_PENDING_LIMIT
-            )
-              return { outcome: 'rate_limited' as const }
+          const now = Date.now()
+          const scope = accessibleBy(ctx.ability, 'read').ofType('Invitation')
+          const sentLastHour = await tx.invitation.count({
+            where: {
+              AND: [scope, { createdAt: { gt: new Date(now - 60 * 60_000) } }]
+            }
+          })
+          // A pending invitation to the same email gets replaced, so it doesn't count against the limit.
+          const pending = await tx.invitation.count({
+            where: {
+              AND: [
+                scope,
+                { status: 'PENDING', expiresAt: { gt: new Date(now) } },
+                { NOT: { email: input.email } }
+              ]
+            }
+          })
+          if (
+            sentLastHour >= INVITATION_HOURLY_LIMIT ||
+            pending >= INVITATION_PENDING_LIMIT
+          )
+            return { outcome: 'rate_limited' as const }
 
-            // RLS hides other firms, so their members fall through like unknown emails.
-            const existingMember = await tx.user.findFirst({
-              where: {
-                AND: [
-                  accessibleBy(ability).ofType('User'),
-                  { email: { equals: input.email, mode: 'insensitive' } }
-                ]
-              },
-              select: { id: true }
-            })
-            if (existingMember) return { outcome: 'member' as const }
+          // RLS hides other firms, so their members fall through like unknown emails.
+          const existingMember = await tx.user.findFirst({
+            where: {
+              AND: [
+                accessibleBy(ctx.ability).ofType('User'),
+                { email: { equals: input.email, mode: 'insensitive' } }
+              ]
+            },
+            select: { id: true }
+          })
+          if (existingMember) return { outcome: 'member' as const }
 
-            const replaced = await tx.invitation.findFirst({
-              where: {
-                AND: [
-                  accessibleBy(ability, 'update').ofType('Invitation'),
-                  { status: 'PENDING', email: input.email }
-                ]
-              },
-              select: { id: true, role: true }
-            })
-            if (replaced)
-              await tx.invitation.update({
-                where: { id: replaced.id },
-                data: {
-                  status: 'REPLACED',
-                  revokedAt: new Date(now),
-                  revokedByMemberId: owner.id,
-                  email: null
-                }
-              })
-
-            const { token, tokenHash } = createInvitationToken(owner.orgId)
-            const invitation = await tx.invitation.create({
+          const replaced = await tx.invitation.findFirst({
+            where: {
+              AND: [
+                accessibleBy(ctx.ability, 'update').ofType('Invitation'),
+                { status: 'PENDING', email: input.email }
+              ]
+            },
+            select: { id: true, role: true }
+          })
+          if (replaced)
+            await tx.invitation.update({
+              where: { id: replaced.id },
               data: {
-                orgId: owner.orgId,
-                email: input.email,
-                role: input.role,
-                tokenHash,
-                expiresAt: new Date(now + INVITATION_TTL_MS),
-                invitedByMemberId: owner.id
-              },
-              select: listSelect
-            })
-            const { name } = await tx.organization.findUniqueOrThrow({
-              where: { id: owner.orgId },
-              select: { name: true }
+                status: 'REPLACED',
+                revokedAt: new Date(now),
+                revokedByMemberId: owner.id,
+                email: null
+              }
             })
 
-            return {
-              outcome: 'created' as const,
-              replaced,
-              created: {
-                invitation: toListItem(invitation),
-                token,
-                organizationName: name
-              } satisfies CreatedInvitation
-            }
+          const { token, tokenHash } = createInvitationToken(owner.orgId)
+          const invitation = await tx.invitation.create({
+            data: {
+              orgId: owner.orgId,
+              email: input.email,
+              role: input.role,
+              tokenHash,
+              expiresAt: new Date(now + INVITATION_TTL_MS),
+              invitedByMemberId: owner.id
+            },
+            select: listSelect
           })
-          .andThen((result) => {
-            switch (result.outcome) {
-              case 'rate_limited':
-                return errAsync(
-                  new AppError(
-                    'RATE_LIMIT_EXCEEDED',
-                    'Your firm has sent too many invitations. Try again later.'
-                  )
-                )
-              case 'member':
-                return errAsync(
-                  new AppError(
-                    'CONFLICT',
-                    'This person is already a member of your firm'
-                  )
-                )
-              default:
-                if (result.replaced)
-                  logEvent('Invitation replaced', owner, result.replaced)
-                logEvent('Invitation created', owner, result.created.invitation)
+          const { name } = await tx.organization.findUniqueOrThrow({
+            where: { id: owner.orgId },
+            select: { name: true }
+          })
 
-                return okAsync<CreatedInvitation, AppError>(result.created)
-            }
-          })
+          return {
+            outcome: 'created' as const,
+            replaced,
+            created: {
+              invitation: toListItem(invitation),
+              token,
+              organizationName: name
+            } satisfies CreatedInvitation
+          }
+        })
+        .andThen((result) => {
+          switch (result.outcome) {
+            case 'rate_limited':
+              return errAsync(
+                new AppError(
+                  'RATE_LIMIT_EXCEEDED',
+                  'Your firm has sent too many invitations. Try again later.'
+                )
+              )
+            case 'member':
+              return errAsync(
+                new AppError(
+                  'CONFLICT',
+                  'This person is already a member of your firm'
+                )
+              )
+            default:
+              if (result.replaced)
+                logEvent('Invitation replaced', owner, result.replaced)
+              logEvent('Invitation created', owner, result.created.invitation)
+
+              return okAsync<CreatedInvitation, AppError>(result.created)
+          }
+        })
     ),
 
-  listPending: (
-    member: Member | null,
-    db: OrganizationDb,
-    ability: AppAbility
-  ) =>
-    requireOwner(member, ability, 'read', 'Cannot list invitations').andThen(
-      () =>
-        db
-          .run(async (tx) => {
-            await InvitationDb.purgeExpiredEmails(tx)
+  listPending: (ctx: OrgContext) =>
+    requireOwner(ctx, 'read', 'Cannot list invitations').andThen(() =>
+      ctx.db
+        .run(async (tx) => {
+          await InvitationDb.purgeExpiredEmails(tx)
 
-            return tx.invitation.findMany({
-              where: {
-                AND: [
-                  accessibleBy(ability, 'read').ofType('Invitation'),
-                  { status: 'PENDING', expiresAt: { gt: new Date() } }
-                ]
-              },
-              select: listSelect,
-              orderBy: { createdAt: 'desc' },
-              // create() never lets a firm exceed this many pending invitations.
-              take: INVITATION_PENDING_LIMIT
-            })
+          return tx.invitation.findMany({
+            where: {
+              AND: [
+                accessibleBy(ctx.ability, 'read').ofType('Invitation'),
+                { status: 'PENDING', expiresAt: { gt: new Date() } }
+              ]
+            },
+            select: listSelect,
+            orderBy: { createdAt: 'desc' },
+            // create() never lets a firm exceed this many pending invitations.
+            take: INVITATION_PENDING_LIMIT
           })
-          .map((rows): InvitationList => rows.map(toListItem))
+        })
+        .map((rows): InvitationList => rows.map(toListItem))
     ),
 
-  revoke: (
-    id: InvitationIdParams['id'],
-    member: Member | null,
-    db: OrganizationDb,
-    ability: AppAbility
-  ) =>
-    requireOwner(member, ability, 'delete', 'Cannot revoke invitations')
+  revoke: (id: InvitationIdParams['id'], ctx: OrgContext) =>
+    requireOwner(ctx, 'delete', 'Cannot revoke invitations')
       .andThen((owner) =>
         requireFound(
-          db.run(async (tx) => {
+          ctx.db.run(async (tx) => {
             await InvitationDb.purgeExpiredEmails(tx)
 
             return tx.invitation.findFirst({
               where: {
                 AND: [
-                  accessibleBy(ability, 'delete').ofType('Invitation'),
+                  accessibleBy(ctx.ability, 'delete').ofType('Invitation'),
                   { id, status: 'PENDING' }
                 ]
               }
@@ -314,13 +297,13 @@ export const InvitationService = {
           'Invitation not found'
         ).andThen((invitation) =>
           requirePermission(
-            ability.can('delete', subject('Invitation', invitation)),
+            ctx.ability.can('delete', subject('Invitation', invitation)),
             'Cannot revoke this invitation'
           ).map(() => ({ owner, invitation }))
         )
       )
       .andThen(({ owner, invitation }) =>
-        db
+        ctx.db
           .run((tx) =>
             tx.invitation.updateMany({
               where: { id: invitation.id, status: 'PENDING' },

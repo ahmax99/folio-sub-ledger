@@ -2,10 +2,21 @@ import { Elysia } from 'elysia'
 
 import { addMemberToRequestContext } from '@/config/requestContext.js'
 import { handleApiError } from '@/error/utils/handleApiError.js'
+import type { AppAbility } from '@/lib/casl-prisma.js'
 import { authPlugin } from '@/modules/auth/auth.plugin.js'
-import { getUserPermissions } from '@/modules/auth/permission.js'
-import { organizationDb } from '@/modules/organizations/organization.db.js'
+import { getUserPermissions, type Member } from '@/modules/auth/permission.js'
+import {
+  type OrganizationDb,
+  organizationDb
+} from '@/modules/organizations/organization.db.js'
 import { OrganizationService } from '@/modules/organizations/organization.service.js'
+
+// What an organization-scoped route knows about its caller; services take it whole.
+export interface OrgContext {
+  member: Member | null
+  ability: AppAbility
+  db: OrganizationDb
+}
 
 export const organizationPlugin = new Elysia({ name: 'organization-plugin' })
   .use(authPlugin)
@@ -19,11 +30,13 @@ export const organizationPlugin = new Elysia({ name: 'organization-plugin' })
       if (member) addMemberToRequestContext(member)
 
       return {
-        member,
-        ability: getUserPermissions(member),
-        db: organizationDb(
-          member ? { orgId: member.orgId } : { cognitoSub: user.cognitoSub }
-        )
+        org: {
+          member,
+          ability: getUserPermissions(member),
+          db: organizationDb(
+            member ? { orgId: member.orgId } : { cognitoSub: user.cognitoSub }
+          )
+        } satisfies OrgContext
       }
     }
   })

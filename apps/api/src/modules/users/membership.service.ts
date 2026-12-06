@@ -14,10 +14,8 @@ import { errAsync, okAsync } from 'neverthrow'
 import { env } from '@/config/env.js'
 import { logger } from '@/config/logger.js'
 import { catchAsyncError } from '@/error/utils/catchError.js'
-import type { AppAbility } from '@/lib/casl-prisma.js'
 import { cognitoClient } from '@/lib/cognito.js'
-import type { Member } from '@/modules/auth/permission.js'
-import type { OrganizationDb } from '@/modules/organizations/organization.db.js'
+import type { OrgContext } from '@/modules/organizations/organization.plugin.js'
 import {
   type AccessChange,
   logAccessChange
@@ -61,10 +59,9 @@ export const MembershipService = {
   changeRole: (
     id: UserIdParams['id'],
     { role }: ChangeRoleBody,
-    actor: Member | null,
-    db: OrganizationDb,
-    ability: AppAbility
+    ctx: OrgContext
   ) => {
+    const { member: actor, db, ability } = ctx
     const log: Log = (outcome, oldRole = null) =>
       logAccessChange({
         action: 'role_change',
@@ -76,7 +73,7 @@ export const MembershipService = {
         outcome
       })
 
-    return UserService.findUser(id, db, ability, 'manage')
+    return UserService.findUser(id, 'manage', ctx)
       .andThen(({ orgId }) =>
         db.run(async (tx): Promise<Guarded<MemberListItem>> => {
           await lockOrganization(tx, orgId)
@@ -108,12 +105,8 @@ export const MembershipService = {
   },
 
   // Also serves "Delete my account". The row goes first, so access ends even if the Cognito delete fails.
-  remove: (
-    id: UserIdParams['id'],
-    actor: Member | null,
-    db: OrganizationDb,
-    ability: AppAbility
-  ) => {
+  remove: (id: UserIdParams['id'], ctx: OrgContext) => {
+    const { member: actor, db, ability } = ctx
     const log: Log = (outcome, oldRole = null) =>
       logAccessChange({
         action: 'remove',
@@ -125,7 +118,7 @@ export const MembershipService = {
         outcome
       })
 
-    return UserService.findUser(id, db, ability, 'delete')
+    return UserService.findUser(id, 'delete', ctx)
       .andThen(({ orgId }) =>
         db.run(
           async (

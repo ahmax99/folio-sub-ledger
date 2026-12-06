@@ -8,10 +8,11 @@ import {
 import { errAsync, okAsync } from 'neverthrow'
 
 import { MEMBER_LIST_LIMIT } from '@/constants/index.js'
-import { type AppAbility, subject } from '@/lib/casl-prisma.js'
+import { subject } from '@/lib/casl-prisma.js'
 import { requireFound, requirePermission } from '@/lib/guards.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { OrganizationDb } from '@/modules/organizations/organization.db.js'
+import type { OrgContext } from '@/modules/organizations/organization.plugin.js'
 import { UploadService } from '@/modules/upload/upload.service.js'
 
 export const memberSelect = {
@@ -24,9 +25,8 @@ export const memberSelect = {
 export const UserService = {
   findUser: (
     id: UserIdParams['id'],
-    db: OrganizationDb,
-    ability: AppAbility,
-    action: 'read' | 'update' | 'delete' | 'manage'
+    action: 'read' | 'update' | 'delete' | 'manage',
+    { db, ability }: OrgContext
   ) =>
     requireFound(
       db.run((tx) =>
@@ -42,7 +42,7 @@ export const UserService = {
       ).map(() => user)
     ),
 
-  listMembers: (db: OrganizationDb, ability: AppAbility) =>
+  listMembers: ({ db, ability }: OrgContext) =>
     requirePermission(ability.can('read', 'User'), 'Cannot list users')
       .andThen(() =>
         db.run((tx) =>
@@ -66,10 +66,13 @@ export const UserService = {
           : okAsync(members)
       ),
 
-  getById: (id: UserIdParams['id'], db: OrganizationDb, ability: AppAbility) =>
-    UserService.findUser(id, db, ability, 'read').map(
-      ({ id, name, email, role }) => ({ id, name, email, role })
-    ),
+  getById: (id: UserIdParams['id'], ctx: OrgContext) =>
+    UserService.findUser(id, 'read', ctx).map(({ id, name, email, role }) => ({
+      id,
+      name,
+      email,
+      role
+    })),
 
   getMe: (cognitoSub: AuthUser['cognitoSub'], db: OrganizationDb) =>
     requireFound(
@@ -82,14 +85,9 @@ export const UserService = {
       'User not found'
     ),
 
-  update: (
-    id: UserIdParams['id'],
-    input: UpdateUserBody,
-    db: OrganizationDb,
-    ability: AppAbility
-  ) =>
-    UserService.findUser(id, db, ability, 'update').andThen(() =>
-      db.run((tx) =>
+  update: (id: UserIdParams['id'], input: UpdateUserBody, ctx: OrgContext) =>
+    UserService.findUser(id, 'update', ctx).andThen(() =>
+      ctx.db.run((tx) =>
         tx.user.update({ where: { id }, data: input, select: memberSelect })
       )
     ),
@@ -107,8 +105,7 @@ export const UserService = {
   getAvatarUploadUrl: (
     cognitoSub: AuthUser['cognitoSub'],
     { filename, contentType }: UploadImageQuery,
-    db: OrganizationDb,
-    ability: AppAbility
+    { db, ability }: OrgContext
   ) =>
     UserService.getMe(cognitoSub, db)
       .andThen((self) =>
