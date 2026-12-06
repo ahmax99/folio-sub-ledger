@@ -5,7 +5,7 @@ import type { Member } from '@/modules/auth/permission.js'
 
 // No email or name field: the access-change record carries ids and roles only.
 export interface AccessChange {
-  action: 'role_change' | 'remove'
+  action: 'role_change' | 'remove' | 'provision'
   actorMemberId: string | null
   targetMemberId: string
   orgId: string | null

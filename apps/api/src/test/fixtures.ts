@@ -105,3 +105,15 @@ export const seedInvitation = async (
 
   return { invitation, token, tokenHash }
 }
+
+// The access-change audit entries a test captured from a `logger.info` spy.
+export const accessLines = (info: { mock: { calls: unknown[][] } }) =>
+  info.mock.calls
+    .map(([line]) => line)
+    .filter(
+      (line): line is Record<string, unknown> =>
+        typeof line === 'object' &&
+        line !== null &&
+        'msg' in line &&
+        line.msg === 'Member access changed'
+    )
