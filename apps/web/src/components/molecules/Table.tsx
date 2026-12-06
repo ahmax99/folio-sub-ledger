@@ -1,6 +1,6 @@
 import { cn } from '@/utils/mergeClass'
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+const Table = ({ className, ...props }: React.ComponentProps<'table'>) => {
   return (
     <div
       className="relative w-full overflow-x-auto"
@@ -15,7 +15,10 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
   )
 }
 
-function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
+const TableHeader = ({
+  className,
+  ...props
+}: React.ComponentProps<'thead'>) => {
   return (
     <thead
       className={cn('[&_tr]:border-b', className)}
@@ -25,7 +28,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
   )
 }
 
-function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
+const TableBody = ({ className, ...props }: React.ComponentProps<'tbody'>) => {
   return (
     <tbody
       className={cn('[&_tr:last-child]:border-0', className)}
@@ -35,7 +38,7 @@ function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
   )
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
+const TableRow = ({ className, ...props }: React.ComponentProps<'tr'>) => {
   return (
     <tr
       className={cn('h-10 border-b', className)}
@@ -45,7 +48,7 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
   )
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
+const TableHead = ({ className, ...props }: React.ComponentProps<'th'>) => {
   return (
     <th
       className={cn(
@@ -58,7 +61,7 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   )
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
+const TableCell = ({ className, ...props }: React.ComponentProps<'td'>) => {
   return (
     <td
       className={cn('px-3 align-middle text-sm', className)}

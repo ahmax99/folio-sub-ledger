@@ -5,11 +5,11 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/utils/mergeClass'
 
-function Tabs({
+const Tabs = ({
   className,
   orientation = 'horizontal',
   ...props
-}: Readonly<TabsPrimitive.Root.Props>) {
+}: Readonly<TabsPrimitive.Root.Props>) => {
   return (
     <TabsPrimitive.Root
       className={cn(
@@ -38,11 +38,13 @@ const tabsListVariants = cva(
   }
 )
 
-function TabsList({
+const TabsList = ({
   className,
   variant = 'default',
   ...props
-}: Readonly<TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>>) {
+}: Readonly<
+  TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>
+>) => {
   return (
     <TabsPrimitive.List
       className={cn(tabsListVariants({ variant }), className)}
@@ -53,10 +55,10 @@ function TabsList({
   )
 }
 
-function TabsTrigger({
+const TabsTrigger = ({
   className,
   ...props
-}: Readonly<TabsPrimitive.Tab.Props>) {
+}: Readonly<TabsPrimitive.Tab.Props>) => {
   return (
     <TabsPrimitive.Tab
       className={cn(
@@ -72,10 +74,10 @@ function TabsTrigger({
   )
 }
 
-function TabsContent({
+const TabsContent = ({
   className,
   ...props
-}: Readonly<TabsPrimitive.Panel.Props>) {
+}: Readonly<TabsPrimitive.Panel.Props>) => {
   return (
     <TabsPrimitive.Panel
       className={cn('flex-1 text-sm outline-none', className)}

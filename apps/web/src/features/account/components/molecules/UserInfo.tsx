@@ -8,7 +8,7 @@ interface UserInfoProps {
   user: User
 }
 
-export function UserInfo({ user }: Readonly<UserInfoProps>) {
+export const UserInfo = ({ user }: Readonly<UserInfoProps>) => {
   const imageUrl = user.imagePath ? toImageUrl(user.imagePath) : undefined
 
   return (

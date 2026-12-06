@@ -4,13 +4,13 @@ import { Avatar as AvatarPrimitive } from '@base-ui/react/avatar'
 
 import { cn } from '@/utils/mergeClass'
 
-function Avatar({
+const Avatar = ({
   className,
   size = 'default',
   ...props
 }: AvatarPrimitive.Root.Props & {
   size?: 'default' | 'sm' | 'lg'
-}) {
+}) => {
   return (
     <AvatarPrimitive.Root
       className={cn(
@@ -24,10 +24,10 @@ function Avatar({
   )
 }
 
-function AvatarImage({
+const AvatarImage = ({
   className,
   ...props
-}: Readonly<AvatarPrimitive.Image.Props>) {
+}: Readonly<AvatarPrimitive.Image.Props>) => {
   return (
     <AvatarPrimitive.Image
       className={cn(
@@ -40,10 +40,10 @@ function AvatarImage({
   )
 }
 
-function AvatarFallback({
+const AvatarFallback = ({
   className,
   ...props
-}: Readonly<AvatarPrimitive.Fallback.Props>) {
+}: Readonly<AvatarPrimitive.Fallback.Props>) => {
   return (
     <AvatarPrimitive.Fallback
       className={cn(

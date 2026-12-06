@@ -6,30 +6,32 @@ import { cn } from '@/utils/mergeClass'
 
 import { Button } from '../atoms/Button'
 
-function AlertDialog({ ...props }: Readonly<AlertDialogPrimitive.Root.Props>) {
+const AlertDialog = ({
+  ...props
+}: Readonly<AlertDialogPrimitive.Root.Props>) => {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
-function AlertDialogTrigger({
+const AlertDialogTrigger = ({
   ...props
-}: Readonly<AlertDialogPrimitive.Trigger.Props>) {
+}: Readonly<AlertDialogPrimitive.Trigger.Props>) => {
   return (
     <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
   )
 }
 
-function AlertDialogPortal({
+const AlertDialogPortal = ({
   ...props
-}: Readonly<AlertDialogPrimitive.Portal.Props>) {
+}: Readonly<AlertDialogPrimitive.Portal.Props>) => {
   return (
     <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
   )
 }
 
-function AlertDialogOverlay({
+const AlertDialogOverlay = ({
   className,
   ...props
-}: Readonly<AlertDialogPrimitive.Backdrop.Props>) {
+}: Readonly<AlertDialogPrimitive.Backdrop.Props>) => {
   return (
     <AlertDialogPrimitive.Backdrop
       className={cn(
@@ -42,13 +44,13 @@ function AlertDialogOverlay({
   )
 }
 
-function AlertDialogContent({
+const AlertDialogContent = ({
   className,
   size = 'default',
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: 'default' | 'sm'
-}) {
+}) => {
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -65,10 +67,10 @@ function AlertDialogContent({
   )
 }
 
-function AlertDialogHeader({
+const AlertDialogHeader = ({
   className,
   ...props
-}: React.ComponentProps<'div'>) {
+}: React.ComponentProps<'div'>) => {
   return (
     <div
       className={cn(
@@ -81,10 +83,10 @@ function AlertDialogHeader({
   )
 }
 
-function AlertDialogFooter({
+const AlertDialogFooter = ({
   className,
   ...props
-}: React.ComponentProps<'div'>) {
+}: React.ComponentProps<'div'>) => {
   return (
     <div
       className={cn(
@@ -97,10 +99,10 @@ function AlertDialogFooter({
   )
 }
 
-function AlertDialogTitle({
+const AlertDialogTitle = ({
   className,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) => {
   return (
     <AlertDialogPrimitive.Title
       className={cn(
@@ -113,10 +115,10 @@ function AlertDialogTitle({
   )
 }
 
-function AlertDialogDescription({
+const AlertDialogDescription = ({
   className,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) => {
   return (
     <AlertDialogPrimitive.Description
       className={cn(
@@ -129,10 +131,10 @@ function AlertDialogDescription({
   )
 }
 
-function AlertDialogAction({
+const AlertDialogAction = ({
   className,
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button>) => {
   return (
     <Button
       className={cn(className)}
@@ -142,13 +144,13 @@ function AlertDialogAction({
   )
 }
 
-function AlertDialogCancel({
+const AlertDialogCancel = ({
   className,
   variant = 'outline',
   size = 'default',
   ...props
 }: AlertDialogPrimitive.Close.Props &
-  Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
+  Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) => {
   return (
     <AlertDialogPrimitive.Close
       className={cn(className)}

@@ -64,7 +64,9 @@ export default defineConfig({
       correctness: 'error'
     },
     rules: {
-      'typescript/no-explicit-any': 'error'
+      'typescript/no-explicit-any': 'error',
+      // conventions.md: `const` arrow functions, not `function` declarations.
+      'eslint/func-style': ['error', 'expression']
     },
     ignorePatterns: [
       '**/routeTree.gen.ts',

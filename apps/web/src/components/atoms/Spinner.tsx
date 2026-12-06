@@ -2,10 +2,10 @@ import { Loader2Icon } from 'lucide-react'
 
 import { cn } from '@/utils/mergeClass'
 
-function Spinner({
+const Spinner = ({
   className,
   ...props
-}: Readonly<React.ComponentProps<'svg'>>) {
+}: Readonly<React.ComponentProps<'svg'>>) => {
   return (
     <Loader2Icon
       aria-label="Loading"

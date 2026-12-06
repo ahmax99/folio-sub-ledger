@@ -17,11 +17,11 @@ const TooltipOpenContext = createContext<Dispatch<SetStateAction<boolean>>>(
   () => {}
 )
 
-function Tooltip({
+const Tooltip = ({
   ...props
 }: Readonly<
   Omit<TooltipPrimitive.Root.Props, 'open' | 'defaultOpen' | 'onOpenChange'>
->) {
+>) => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -38,11 +38,11 @@ function Tooltip({
 
 const TAP_POINTERS = new Set(['touch', 'pen'])
 
-function TooltipTrigger({
+const TooltipTrigger = ({
   onPointerDown,
   onClick,
   ...props
-}: Readonly<TooltipPrimitive.Trigger.Props>) {
+}: Readonly<TooltipPrimitive.Trigger.Props>) => {
   const setOpen = use(TooltipOpenContext)
   // The click event's own pointerType isn't reliable across browsers.
   const pointerType = useRef('')
@@ -66,7 +66,7 @@ function TooltipTrigger({
   )
 }
 
-function TooltipContent({
+const TooltipContent = ({
   className,
   side = 'top',
   sideOffset = 4,
@@ -80,7 +80,7 @@ function TooltipContent({
       TooltipPrimitive.Positioner.Props,
       'align' | 'alignOffset' | 'collisionPadding' | 'side' | 'sideOffset'
     >
->) {
+>) => {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Positioner

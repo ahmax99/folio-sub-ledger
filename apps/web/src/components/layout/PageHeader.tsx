@@ -21,7 +21,7 @@ interface PageHeaderProps {
   showSignIn?: boolean
 }
 
-function PageHeader({ user, showSignIn = true }: Readonly<PageHeaderProps>) {
+const PageHeader = ({ user, showSignIn = true }: Readonly<PageHeaderProps>) => {
   const navItems = [{ name: 'Contact', href: PUBLIC_ROUTES.CONTACT_US }]
 
   return (
