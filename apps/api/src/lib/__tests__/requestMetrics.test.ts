@@ -33,24 +33,31 @@ describe('requestMetrics', () => {
     expect(captureEmf().raw().join()).not.toContain(owner.id)
   })
 
-  it('emits exactly one line per declared route, named by its template', async () => {
-    await seedOwner()
-    const declared = routes.routes.filter(({ method }) => method !== 'ALL')
+  // One real request per declared route, each about 0.5 s against the CI database: the time grows with every new route.
+  it(
+    'emits exactly one line per declared route, named by its template',
+    {
+      timeout: 30_000
+    },
+    async () => {
+      await seedOwner()
+      const declared = routes.routes.filter(({ method }) => method !== 'ALL')
 
-    for (const [index, { method, path }] of declared.entries()) {
-      const url = path.replace(/:\w+/g, uuidv7()).replace('*', 'photo.png')
-      await call(method, url, 'test-token')
-      await lines(index + 1)
+      for (const [index, { method, path }] of declared.entries()) {
+        const url = path.replace(/:\w+/g, uuidv7()).replace('*', 'photo.png')
+        await call(method, url, 'test-token')
+        await lines(index + 1)
+      }
+
+      const emitted = captureEmf().requests()
+      expect(emitted.map((line) => line['http.route'])).toEqual(
+        declared.map(({ path }) => path)
+      )
+      expect(
+        new Set(emitted.map((line) => line['http.route'])).size
+      ).toBeLessThanOrEqual(declared.length + 1)
     }
-
-    const emitted = captureEmf().requests()
-    expect(emitted.map((line) => line['http.route'])).toEqual(
-      declared.map(({ path }) => path)
-    )
-    expect(
-      new Set(emitted.map((line) => line['http.route'])).size
-    ).toBeLessThanOrEqual(declared.length + 1)
-  })
+  )
 
   it('records the placeholder and status 404 for an undeclared path', async () => {
     await call('GET', '/api/v1/nothing-here', 'test-token')
