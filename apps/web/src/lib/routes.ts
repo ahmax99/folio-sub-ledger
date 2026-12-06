@@ -15,3 +15,10 @@ export const PUBLIC_ROUTES = {
 export const PUBLIC_AUTH_ROUTES = {
   LOGIN: '/auth/login'
 } as const
+
+// Paths on the Cognito managed-login domain.
+export const COGNITO_ROUTES = {
+  // Takes the same parameters as /oauth2/authorize.
+  SIGN_UP: '/signup',
+  LOGOUT: '/logout'
+} as const

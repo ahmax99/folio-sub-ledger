@@ -8,9 +8,8 @@ import { env } from '@/config/env.server'
 import { logger } from '@/config/logger.server'
 import { catchAsyncError } from '@/features/error/utils/catchError'
 import { clearInvitationToken } from '@/features/invitations/server/invitationCookie.server'
-import { PROTECTED_ROUTES, PUBLIC_ROUTES } from '@/lib/routes'
+import { COGNITO_ROUTES, PROTECTED_ROUTES, PUBLIC_ROUTES } from '@/lib/routes'
 
-import { COGNITO_PATHS } from '../constants/cognito'
 import type { CallbackParams, PKCEData } from '../schemas/auth.schema'
 import { generateNonce, generatePKCE, generateState } from '../utils/pkce'
 import { safeRelativePath } from '../utils/redirect'
@@ -82,7 +81,7 @@ export const handleLogin = async (
   }
 
   const authUrl = buildAuthorizationUrl(config, parameters)
-  if (signUp) authUrl.pathname = COGNITO_PATHS.signUp
+  if (signUp) authUrl.pathname = COGNITO_ROUTES.SIGN_UP
 
   log.info({ callbackUrl }, 'Login initiated')
 
@@ -175,7 +174,7 @@ export const handleLogout = async () => {
   log.info('User logged out')
 
   const logoutUrl = new URL(
-    COGNITO_PATHS.logout,
+    COGNITO_ROUTES.LOGOUT,
     `https://${env.COGNITO_DOMAIN}.auth.${env.AWS_REGION}.amazoncognito.com`
   )
 
