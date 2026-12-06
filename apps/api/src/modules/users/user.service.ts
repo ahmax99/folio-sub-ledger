@@ -90,5 +90,15 @@ export const UserService = {
       db.run((tx) =>
         tx.user.update({ where: { id }, data: input, select: memberSelect })
       )
+    ),
+
+  // JSON has no Date: send the ISO strings UserModel.user describes.
+  getProfile: (cognitoSub: AuthUser['cognitoSub'], db: OrganizationDb) =>
+    UserService.getMe(cognitoSub, db).map(
+      ({ createdAt, updatedAt, ...user }) => ({
+        ...user,
+        createdAt: createdAt.toISOString(),
+        updatedAt: updatedAt.toISOString()
+      })
     )
 } as const

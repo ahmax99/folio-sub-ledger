@@ -7,7 +7,8 @@ export const testUser: User = {
   cognitoSub: 'sub-1',
   email: 'jane@example.com',
   name: 'Jane',
+  imagePath: null,
   role: 'OWNER',
-  createdAt: new Date('2026-01-01'),
-  updatedAt: new Date('2026-01-01')
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z'
 }
