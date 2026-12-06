@@ -1,6 +1,6 @@
 import pino from 'pino'
 import { v7 as uuidv7 } from 'uuid'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import { app } from '@/app.js'
 import { logger } from '@/config/logger.js'
