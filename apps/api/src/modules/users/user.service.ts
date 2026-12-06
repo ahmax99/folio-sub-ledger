@@ -1,6 +1,7 @@
 import { accessibleBy } from '@casl/prisma'
 import {
   type UpdateUserBody,
+  type UploadImageQuery,
   type UserIdParams,
   AppError
 } from '@shared/config'
@@ -11,6 +12,7 @@ import { type AppAbility, subject } from '@/lib/casl-prisma.js'
 import { requireFound, requirePermission } from '@/lib/guards.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { OrganizationDb } from '@/modules/organizations/organization.db.js'
+import { UploadService } from '@/modules/upload/upload.service.js'
 
 export const memberSelect = {
   id: true,
@@ -100,5 +102,22 @@ export const UserService = {
         createdAt: createdAt.toISOString(),
         updatedAt: updatedAt.toISOString()
       })
-    )
+    ),
+
+  getAvatarUploadUrl: (
+    cognitoSub: AuthUser['cognitoSub'],
+    { filename, contentType }: UploadImageQuery,
+    db: OrganizationDb,
+    ability: AppAbility
+  ) =>
+    UserService.getMe(cognitoSub, db)
+      .andThen((self) =>
+        requirePermission(
+          ability.can('update', subject('User', self)),
+          'Cannot upload files'
+        )
+      )
+      .andThen(() =>
+        UploadService.getPresignedUrl('account', filename, contentType)
+      )
 } as const

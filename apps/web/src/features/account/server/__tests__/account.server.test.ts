@@ -39,11 +39,11 @@ describe('account server api', () => {
   })
 
   it('requests a presigned upload URL', async () => {
-    respondWith({ presignedUrl: 'p', publicUrl: 'u', key: 'k' })
+    respondWith({ presignedUrl: 'p', key: 'k' })
 
     expect(
       await fetchPresignedUrl({ filename: 'a.png', contentType: 'image/png' })
-    ).toEqual({ presignedUrl: 'p', publicUrl: 'u', key: 'k' })
+    ).toEqual({ presignedUrl: 'p', key: 'k' })
     expect(lastRequest().url).toBe(
       'http://api.test/users/presigned-url?filename=a.png&contentType=image%2Fpng'
     )

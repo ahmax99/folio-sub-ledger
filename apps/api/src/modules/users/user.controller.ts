@@ -1,4 +1,3 @@
-import { subject } from '@casl/ability'
 import { fromTypes, openapi } from '@elysiajs/openapi'
 import { UserModel } from '@shared/config'
 import { Elysia } from 'elysia'
@@ -62,19 +61,9 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .get(
     '/presigned-url',
-    async ({ request, query, user, db, ability, userService, uploadService }) =>
+    async ({ query, user, db, ability, userService }) =>
       handleApiError(
-        userService
-          .getMe(user.cognitoSub, db)
-          .andThen((self) =>
-            uploadService.getPresignedUrl(
-              'account',
-              request,
-              query.filename,
-              query.contentType,
-              ability.can('update', subject('User', self))
-            )
-          )
+        userService.getAvatarUploadUrl(user.cognitoSub, query, db, ability)
       ),
     {
       query: UserModel.uploadImageQuery,
