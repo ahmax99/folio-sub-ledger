@@ -118,6 +118,7 @@ const findUsable = (token: string) =>
             : invitation.expiresAt <= new Date()
               ? 'expired'
               : null
+
       return { orgId, tokenHash, invitation, reason }
     })
   )
@@ -135,6 +136,7 @@ const refuse = (
     at: new Date().toISOString()
   })
   const [code, message] = REFUSALS[reason]
+
   return errAsync<never, AppError>(new AppError(code, message))
 }
 
@@ -224,6 +226,7 @@ export const InvitationService = {
               where: { id: owner.orgId },
               select: { name: true }
             })
+
             return {
               outcome: 'created' as const,
               replaced,
@@ -254,6 +257,7 @@ export const InvitationService = {
                 if (result.replaced)
                   logEvent('Invitation replaced', owner, result.replaced)
                 logEvent('Invitation created', owner, result.created.invitation)
+
                 return okAsync<CreatedInvitation, AppError>(result.created)
             }
           })
@@ -269,6 +273,7 @@ export const InvitationService = {
         db
           .run(async (tx) => {
             await InvitationDb.purgeExpiredEmails(tx)
+
             return tx.invitation.findMany({
               where: {
                 AND: [
@@ -296,6 +301,7 @@ export const InvitationService = {
         authorizeResource(
           db.run(async (tx) => {
             await InvitationDb.purgeExpiredEmails(tx)
+
             return tx.invitation.findFirst({
               where: {
                 AND: [
@@ -331,6 +337,7 @@ export const InvitationService = {
             if (count === 0)
               return errAsync(new AppError('NOT_FOUND', 'Invitation not found'))
             logEvent('Invitation revoked', owner, invitation)
+
             return okAsync<void, AppError>(undefined)
           })
       ),
@@ -363,6 +370,7 @@ export const InvitationService = {
           return refuse('email_mismatch', user.cognitoSub, invitation)
 
         const role = invitableRole(invitation.role)
+
         return InvitationDb.accept({
           orgId,
           invitationId: invitation.id,
@@ -386,6 +394,7 @@ export const InvitationService = {
             invitedBy: invitation.invitedByMemberId,
             at: new Date().toISOString()
           })
+
           return okAsync<AcceptedInvitation, AppError>({ orgId, role })
         })
       })

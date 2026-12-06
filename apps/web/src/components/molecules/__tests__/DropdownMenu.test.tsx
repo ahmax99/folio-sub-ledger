@@ -30,6 +30,7 @@ const renderMenu = (onValueChange = vi.fn(), onRemove = vi.fn()) => {
       </DropdownMenuContent>
     </DropdownMenu>
   )
+
   return { user: userEvent.setup(), onValueChange, onRemove }
 }
 

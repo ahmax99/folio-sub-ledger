@@ -24,6 +24,7 @@ const stubS3Upload = (status: number) => {
   })
   const s3Upload = vi.fn().mockResolvedValue(new Response(null, { status }))
   vi.stubGlobal('fetch', s3Upload)
+
   return s3Upload
 }
 

@@ -16,11 +16,13 @@ export const createInvitationToken = (orgId: string) => {
   const secret = Buffer.from(getRandomValues(new Uint8Array(32))).toString(
     'base64url'
   )
+
   return { token: `${orgId}.${secret}`, tokenHash: hash(secret) }
 }
 
 export const parseInvitationToken = (token: string) => {
   const [orgId, secret, ...rest] = token.split('.')
+
   return rest.length === 0 &&
     orgId !== undefined &&
     z.uuid().safeParse(orgId).success &&

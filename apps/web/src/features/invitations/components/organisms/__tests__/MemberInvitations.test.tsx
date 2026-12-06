@@ -23,6 +23,7 @@ vi.mock('../../../invitations.functions', () => ({
 
 const renderAs = (role: 'OWNER' | 'ANALYST' | 'REVIEWER') => {
   vi.mocked(fetchInvitations).mockResolvedValue([invitation(1)])
+
   return renderWithProviders(
     <AbilityProvider rules={getUserPermissions(memberOf(role)).rules}>
       {/* A route match supplies this boundary in the app. */}

@@ -13,6 +13,7 @@ const asApp = <T>(
     await tx.$executeRawUnsafe('SET LOCAL ROLE folio_app')
     if (orgId)
       await tx.$executeRaw`SELECT set_config('app.org_id', ${orgId}, true)`
+
     return query(tx)
   })
 

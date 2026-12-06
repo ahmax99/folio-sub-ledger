@@ -68,6 +68,7 @@ const scrubValue = (value: unknown): unknown => {
         SKIPPED_KEYS.has(key) ? entry : scrubValue(entry)
       ])
     )
+
   return value
 }
 
@@ -87,6 +88,7 @@ export const scrubEvent = <T extends ScrubbableEvent>(event: T) => {
   if (!request) return scrubbed
 
   const { headers, cookies: _cookies, data: _data, ...requestRest } = request
+
   return {
     ...scrubbed,
     request: {

@@ -35,6 +35,7 @@ const createPrismaClient = () => {
       ? { ...parseIntoClientConfig(DATABASE_URL), password: passwordProvider }
       : { connectionString: DATABASE_URL }
   )
+
   return new PrismaClient({ adapter })
 }
 
@@ -48,6 +49,7 @@ const getPrismaClient = () => {
 export const prisma = new Proxy({} as PrismaClient, {
   get: (_, prop) => {
     const client = getPrismaClient()
+
     return client[prop as keyof PrismaClient]
   }
 })

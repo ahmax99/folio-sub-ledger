@@ -19,6 +19,7 @@ export const testClient = ky.create({
   fetch: (input, init) => {
     const request = new Request(input, init)
     requests.push(request.clone())
+
     return fetchMock(request)
   }
 })

@@ -22,6 +22,7 @@ vi.mock('../../../invitations.functions', () => ({
 
 const renderList = (invitations: InvitationListItem[]) => {
   vi.mocked(fetchInvitations).mockResolvedValue(invitations)
+
   return renderWithProviders(
     // A route match supplies this boundary in the app.
     <Suspense fallback={null}>

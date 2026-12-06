@@ -21,6 +21,7 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (request: Request) => {
       headersSentToBackend = new Headers(request.headers)
+
       return Response.json({ ok: true })
     })
   )
@@ -32,6 +33,7 @@ const handleIncoming = (headers: Record<string, string> = {}) =>
     async () => {
       logger.info('Rendering settings')
       await serverApiClient.get('users/me').json()
+
       return new Response('ok')
     }
   )

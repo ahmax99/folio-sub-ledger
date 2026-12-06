@@ -27,6 +27,7 @@ export const authPlugin = new Elysia({ name: 'auth' })
 
         if (!token) {
           set.headers['WWW-Authenticate'] = 'Bearer realm="api"'
+
           return status(401, { error: { message: 'Authentication required' } })
         }
 
@@ -36,6 +37,7 @@ export const authPlugin = new Elysia({ name: 'auth' })
           return status(401, { error: { message: 'Invalid or expired token' } })
 
         const payload = result.value
+
         return {
           user: {
             cognitoSub: payload.sub,

@@ -6,6 +6,7 @@ import { identities, type Token } from '@/test/identities.js'
 
 const userOf = (token: Token) => {
   const { sub, email, name } = identities[token]
+
   return { cognitoSub: sub, email, name }
 }
 
@@ -101,5 +102,6 @@ export const seedInvitation = async (
       tokenHash
     }
   })
+
   return { invitation, token, tokenHash }
 }

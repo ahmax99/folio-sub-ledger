@@ -30,6 +30,7 @@ const sha256 = (value: string) =>
 
 const findByToken = (token: string) => {
   const { orgId, tokenHash } = parseInvitationToken(token)._unsafeUnwrap()
+
   return InvitationDb.findByTokenHash(orgId, tokenHash)
 }
 

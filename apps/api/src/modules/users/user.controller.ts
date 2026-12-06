@@ -17,6 +17,7 @@ export const userController = new Elysia({ prefix: '/users' })
     '/',
     async ({ db, ability, userService, set }) => {
       set.headers['cache-control'] = 'private, no-store'
+
       return handleApiError(userService.listMembers(db, ability))
     },
     {

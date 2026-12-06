@@ -15,6 +15,7 @@ import {
 
 vi.mock('@/lib/serverApiClient.server', async () => {
   const { testClient } = await import('@/test/http')
+
   return { serverAuthApiClient: testClient }
 })
 

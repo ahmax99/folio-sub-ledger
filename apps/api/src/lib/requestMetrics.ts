@@ -26,6 +26,7 @@ const statusOf = (responseValue: unknown, status: unknown) => {
   if (typeof status === 'number') return status
   if (typeof status === 'string' && status in StatusMap)
     return StatusMap[status as keyof typeof StatusMap]
+
   return 200
 }
 
@@ -51,6 +52,7 @@ const errorClassOf = (
   if (error instanceof AppError) return error.code
   const code = CODE_BY_STATUS.get(status)
   if (code && status < 500) return code
+
   return status >= 500 ? 'unhandled' : undefined
 }
 
@@ -93,6 +95,7 @@ export const requestMetrics = new Elysia({ name: 'request-metrics' })
     '/*',
     ({ request }) => {
       unmatched.add(request)
+
       return new Response('NOT_FOUND', { status: 404 })
     },
     { detail: { hide: true } }

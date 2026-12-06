@@ -52,6 +52,7 @@ const firm = [owner, analyst, reviewer]
 // Reads the list through the members query, as the page does, so a refetch re-renders it.
 const Page = ({ currentUserId }: { currentUserId: string }) => {
   const { data } = useQuery(membersQueryOptions)
+
   return data ? (
     <ManagedMemberList
       currentUserId={currentUserId}
@@ -71,6 +72,7 @@ const renderAs = async (caller: Members[number], lists: Members[] = [firm]) => {
     </AbilityProvider>
   )
   await screen.findByRole('table')
+
   return rendered
 }
 
@@ -80,6 +82,7 @@ const rowOf = (name: string) => {
     .getAllByRole('row', { hidden: true })
     .find((candidate) => within(candidate).queryByText(name))
   if (!row) throw new Error(`No row for ${name}`)
+
   return row
 }
 
@@ -88,6 +91,7 @@ const openMenu = async (
   name: string
 ) => {
   await user.click(screen.getByRole('button', { name: `Actions for ${name}` }))
+
   return screen.findByRole('menu')
 }
 
@@ -100,6 +104,7 @@ const chooseRole = async (
   await user.click(
     screen.getByRole('menuitemradio', { name: new RegExp(`^${label}`) })
   )
+
   return screen.findByRole('alertdialog')
 }
 

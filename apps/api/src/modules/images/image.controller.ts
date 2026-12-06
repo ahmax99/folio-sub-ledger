@@ -36,6 +36,7 @@ export const imageController = new Elysia({ prefix: '/images' })
 
       if (!imagePath) {
         set.status = 400
+
         return { error: 'Image path is required' }
       }
 

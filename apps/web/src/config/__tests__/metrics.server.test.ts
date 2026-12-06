@@ -8,11 +8,13 @@ const sink = () => {
   const { emitMetrics: emit } = createEmitter({
     write: (line: string) => lines.push(line)
   })
+
   return { emit, lines }
 }
 
 const freshMetrics = async () => {
   vi.resetModules()
+
   return import('@/config/metrics.server')
 }
 
@@ -70,6 +72,7 @@ describe('cold start', () => {
     }
     emitRequest(line)
     emitRequest(line)
+
     return lines.map((text) => JSON.parse(text)['faas.coldstart'])
   }
 

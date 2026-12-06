@@ -35,6 +35,7 @@ beforeAll(() => {
     transport: () => ({
       send: async (envelope) => {
         envelopes.push(envelope)
+
         return {}
       },
       flush: async () => true

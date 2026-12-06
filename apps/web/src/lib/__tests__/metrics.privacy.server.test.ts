@@ -77,6 +77,7 @@ const callMiddleware = (
     }),
     next: async () => {
       if (outcome instanceof Error) throw outcome
+
       return { response: outcome }
     }
   })

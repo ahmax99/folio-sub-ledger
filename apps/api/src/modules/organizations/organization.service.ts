@@ -44,6 +44,7 @@ export const OrganizationService = {
         })
         if (count) return organization
         await tx.organization.delete({ where: { id: orgId } })
+
         return null
       })
       .mapErr(() => new AppError('INTERNAL_ERROR', 'Firm setup failed'))

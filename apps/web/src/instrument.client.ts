@@ -10,6 +10,7 @@ import {
 fetch('/api/config')
   .then((response) => {
     if (!response.ok) throw new Error(`/api/config ${response.status}`)
+
     return response.json()
   })
   .then(({ sentry }: { sentry: SentryRuntimeConfig }) => {

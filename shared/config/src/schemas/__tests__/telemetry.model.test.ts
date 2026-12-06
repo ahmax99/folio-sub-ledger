@@ -20,6 +20,7 @@ const service = ({
     provisioned,
     currentRequestId: () => requestId
   })
+
   return { ...metrics, lines }
 }
 

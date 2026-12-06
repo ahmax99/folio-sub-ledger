@@ -29,6 +29,7 @@ export const Route = createFileRoute('/_main/invitations/accept')({
       title: 'Invitation',
       description: 'Join your firm on Folio'
     })
+
     return {
       ...metadata,
       meta: [...metadata.meta, { name: 'referrer', content: 'no-referrer' }]

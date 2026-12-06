@@ -16,6 +16,7 @@ vi.mock('@/features/error/utils/captureError', () => ({
 // The node project runs with NODE_ENV=production, whose JSX runtime has no jsxDEV.
 vi.mock('react/jsx-dev-runtime', async () => {
   const runtime = await import('react/jsx-runtime')
+
   return { ...runtime, jsxDEV: runtime.jsx }
 })
 
@@ -31,6 +32,7 @@ const deliver = async () => {
     token
   })
   const [message] = send.mock.lastCall!
+
   return { result, message, html: await render(message.react) }
 }
 

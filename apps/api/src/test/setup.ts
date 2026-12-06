@@ -10,6 +10,7 @@ import type { Token } from '@/test/identities.js'
 vi.mock('@shared/neon', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@shared/neon')>()
   const { runtimeDatabaseUrl } = await import('@/test/runtimeRole.js')
+
   return {
     ...actual,
     prisma: new actual.PrismaClient({
@@ -22,9 +23,11 @@ vi.mock('@shared/neon', async (importOriginal) => {
 
 vi.mock('@/modules/auth/jwt.js', async () => {
   const { identities } = await import('@/test/identities.js')
+
   return {
     verifyToken: (token: string) => {
       const identity = identities[token as Token]
+
       return identity
         ? okAsync(identity)
         : errAsync(new AppError('UNAUTHORIZED', 'Invalid or expired token'))
@@ -35,6 +38,7 @@ vi.mock('@/modules/auth/jwt.js', async () => {
 // Every test captures EMF lines instead of writing them to stdout.
 vi.mock('@/config/metrics.js', async (importOriginal) => {
   const { withEmfCapture } = await import('@/test/emf.js')
+
   return withEmfCapture(
     await importOriginal<typeof import('@/config/metrics.js')>()
   )

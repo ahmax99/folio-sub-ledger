@@ -20,6 +20,7 @@ const renderWithError = async () => {
   })
   act(() => errorStore.actions.setError(error))
   await screen.findByText('Database unavailable')
+
   return rendered
 }
 

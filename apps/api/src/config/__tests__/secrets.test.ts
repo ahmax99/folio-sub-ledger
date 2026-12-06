@@ -40,6 +40,7 @@ const loadSecrets = async () => {
   const [[provider]] = setDatabasePasswordProvider.mock.calls as [
     [() => Promise<string>]
   ]
+
   return provider
 }
 

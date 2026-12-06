@@ -22,6 +22,7 @@ const fetchSecretValue = async (secretName: string) => {
       : null)
 
   if (!secretValue) throw new Error(`Secret ${secretName} has no value`)
+
   return secretValue
 }
 
@@ -34,6 +35,7 @@ const readRuntimeSecret = async (secretName: string) => {
 
   // The cached password stays valid until the next rotation, so a failed refresh (reported to Sentry) must not fail the connection.
   const stale = cached.secret
+
   return (await catchAsyncError(refreshRuntimeSecret(secretName))).unwrapOr(
     stale
   )
@@ -51,6 +53,7 @@ const refreshRuntimeSecret = async (secretName: string) => {
     )
 
   cached = { secret: parsed.data, readAt: Date.now() }
+
   return parsed.data
 }
 

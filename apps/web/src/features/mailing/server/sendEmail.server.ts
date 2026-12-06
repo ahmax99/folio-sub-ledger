@@ -16,6 +16,7 @@ interface SendEmailParams {
 
 const unwrapResendResponse = ({ data, error }: CreateEmailResponse) => {
   if (error) throw new AppError('INTERNAL_ERROR', error.message)
+
   return data
 }
 

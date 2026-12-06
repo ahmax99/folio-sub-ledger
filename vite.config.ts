@@ -60,12 +60,14 @@ export default defineConfig({
   },
   lint: {
     plugins: ['typescript', 'react', 'unicorn'],
+    jsPlugins: ['./lint/folio-plugin.js'],
     categories: {
       correctness: 'error'
     },
     rules: {
       'typescript/no-explicit-any': 'error',
-      'eslint/func-style': ['error', 'expression']
+      'eslint/func-style': ['error', 'expression'],
+      'folio/padding-before-return': 'error'
     },
     ignorePatterns: [
       '**/routeTree.gen.ts',

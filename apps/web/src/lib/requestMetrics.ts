@@ -16,6 +16,7 @@ const routeOf = (
 ) => {
   if (handlerType === 'serverFn') return serverFnName ?? ROUTE_PLACEHOLDER
   if (serverRoutes.has(pathname)) return pathname
+
   return pathname.startsWith('/api/') ? ROUTE_PLACEHOLDER : PAGE_ROUTE
 }
 
@@ -31,6 +32,7 @@ export const requestMetricsMiddleware = createMiddleware({
   try {
     const result = await next()
     status = result.response.status
+
     return result
   } finally {
     emitRequest({
@@ -48,5 +50,6 @@ export const serverFnNameMiddleware = createMiddleware({
   type: 'function'
 }).server(({ next, serverFnMeta }) => {
   noteServerFn(serverFnMeta.name)
+
   return next()
 })

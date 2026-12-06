@@ -30,6 +30,7 @@ export const errorHandler = new Elysia({ name: 'error-handler' })
         path,
         method: request.method
       })
+
       return withRequestId(error.toResponse())
     }
 
@@ -38,5 +39,6 @@ export const errorHandler = new Elysia({ name: 'error-handler' })
 
     const appError = mapToAppError(error)
     captureError(appError)
+
     return withRequestId(appError.toResponse())
   })

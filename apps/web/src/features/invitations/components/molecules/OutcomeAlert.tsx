@@ -13,6 +13,7 @@ export const OutcomeAlert = ({
 }: Readonly<{ outcome: InviteOutcome }>) => {
   if (outcome.status === 'sent') {
     const { email, role, expiresAt } = outcome.invitation
+
     return (
       <Alert role="status">
         <CircleCheckIcon aria-hidden="true" />
@@ -27,6 +28,7 @@ export const OutcomeAlert = ({
   }
   if (outcome.reason === 'already_member') return null
   const { title, description } = INVITE_REFUSAL_ALERTS[outcome.reason]
+
   return (
     <Alert role="alert" variant="destructive">
       <TriangleAlertIcon aria-hidden="true" />

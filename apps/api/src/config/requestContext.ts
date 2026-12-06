@@ -47,6 +47,7 @@ const contextFor = (request: Request) => {
     requestId: incoming.success ? incoming.data : randomUUID()
   }
   contextByRequest.set(request, context)
+
   return context
 }
 
@@ -68,5 +69,6 @@ export const requestContextPlugin = new Elysia({ name: 'request-context' })
 export const withRequestId = (response: Response) => {
   const { requestId } = currentRequestContext()
   if (requestId) response.headers.set(REQUEST_ID_HEADER, requestId)
+
   return response
 }

@@ -32,6 +32,7 @@ export const organizationDb = (scope: OrganizationScope) => ({
               set_config('role', 'folio_app', true),
               set_config('app.org_id', ${'orgId' in scope ? scope.orgId : ''}, true),
               set_config('app.cognito_sub', ${'cognitoSub' in scope ? scope.cognitoSub : ''}, true)`
+
             // A query-only extension keeps the model API, but Prisma types the extended client as a distinct type.
             return query(tx as Prisma.TransactionClient)
           },

@@ -8,6 +8,7 @@ import { mapToAppError } from '../mapToAppError'
 
 const httpError = async (body: unknown, status: number) => {
   respondWith(body, status)
+
   return testClient.get('resource').catch((error: unknown) => error)
 }
 

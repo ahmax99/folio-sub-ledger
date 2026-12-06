@@ -22,6 +22,7 @@ export const setupOrganization = async (data: SetupOrganizationBody) =>
 export const listMembers = async () => {
   // The member list is personal data: during SSR this marks the HTML that embeds it, otherwise the RPC response.
   setResponseHeader('Cache-Control', 'private, no-store')
+
   return serverAuthApiClient
     .get('users', { context: { route: '/api/v1/users/' } })
     .json<MemberList>()

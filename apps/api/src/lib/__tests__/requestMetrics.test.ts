@@ -109,6 +109,7 @@ describe('requestMetrics', () => {
       'a forbidden caller': async () => {
         const { addAnalyst } = await import('@/test/fixtures.js')
         await addAnalyst(owner.orgId)
+
         return call('PUT', `/api/v1/users/${owner.id}`, 'analyst-token', {
           name: 'Renamed'
         })

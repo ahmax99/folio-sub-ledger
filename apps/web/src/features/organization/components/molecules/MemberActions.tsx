@@ -34,6 +34,7 @@ export const MemberActions = ({
   onRemove: (trigger: React.RefObject<HTMLElement | null>) => void
 }>) => {
   const triggerRef = useRef<HTMLButtonElement>(null)
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

@@ -30,6 +30,7 @@ const setup = async () => {
   let actions: ReturnType<typeof useMemberActions> | undefined
   const Harness = () => {
     actions = useMemberActions({ currentUserId: SELF })
+
     return null
   }
   const rendered = await renderWithProviders(<Harness />)
@@ -38,6 +39,7 @@ const setup = async () => {
     act(async () => {
       await Promise.resolve(fn(actions!)).catch(() => undefined)
     })
+
   return { ...rendered, invalidate, run }
 }
 

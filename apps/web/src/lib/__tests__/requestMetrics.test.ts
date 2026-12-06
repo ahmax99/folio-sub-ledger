@@ -32,9 +32,11 @@ const inRequest = async <T>(
     new Request('http://app.test/', { headers }),
     async () => {
       result = await work()
+
       return new Response(null)
     }
   )
+
   return result as T
 }
 
@@ -54,6 +56,7 @@ const call = async ({
         next: async () => ({ result: 'ok' })
       })
     if (outcome instanceof Error) throw outcome
+
     return { response: outcome }
   })
 
@@ -74,6 +77,7 @@ const call = async ({
 const only = () => {
   const lines = captureEmf().requests()
   expect(lines).toHaveLength(1)
+
   return lines[0]!
 }
 
@@ -103,9 +107,11 @@ describe('requestMetricsMiddleware', () => {
             serverFnMeta: { id: '2', name: 'inner', filename: 'x.ts' },
             next: async () => ({ result: 'ok' })
           })
+
           return { result: 'ok' }
         }
       })
+
       return { response: new Response(null) }
     })
 

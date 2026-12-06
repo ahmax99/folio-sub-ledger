@@ -27,5 +27,6 @@ export const authorizeResource = <TRecord>(
   ).andThen((record) => {
     if (record === null) return err(new AppError('NOT_FOUND', notFound))
     if (!can(record)) return err(new AppError('FORBIDDEN', forbidden))
+
     return ok(record)
   })

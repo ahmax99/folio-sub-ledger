@@ -14,6 +14,7 @@ const requestIdFor = (request: Request) => {
   const cloudFrontId = RequestModel.requestId.safeParse(
     request.headers.get('x-amz-cf-id')
   )
+
   return cloudFrontId.success ? cloudFrontId.data : randomUUID()
 }
 
@@ -21,6 +22,7 @@ const requestIdFor = (request: Request) => {
 // A new object, because pino's mixin merge writes the log object's fields into what the mixin returns.
 export const currentRequestContext = (): { requestId?: string } => {
   const context = storage.getStore()
+
   return context ? { requestId: context.requestId } : {}
 }
 
@@ -46,6 +48,7 @@ export const withRequestContext = async (
   // A copy, because some responses (Response.redirect) have immutable headers.
   const headers = new Headers(response.headers)
   headers.set(REQUEST_ID_HEADER, requestId)
+
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

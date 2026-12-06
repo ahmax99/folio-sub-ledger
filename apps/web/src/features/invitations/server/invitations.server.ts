@@ -64,6 +64,7 @@ export const inviteMember = async (
   const refusal = findErrorCode(INVITE_REFUSAL_CODES, response.status)
   if (refusal) {
     const body = ErrorModel.errorBody.safeParse(await response.json())
+
     return {
       status: 'refused',
       reason: INVITE_REFUSALS[refusal],
@@ -93,12 +94,14 @@ export const inviteMember = async (
         { invitationId: invitation.id },
         'Unsent invitation could not be revoked'
       )
+
     return {
       status: 'refused',
       reason: 'email_not_sent',
       message: 'We could not send the invitation email. Try again.'
     }
   }
+
   // Only the list item: the token never reaches the browser.
   return { status: 'sent', invitation }
 }
@@ -106,6 +109,7 @@ export const inviteMember = async (
 export const listInvitations = async () => {
   // Invitee emails are personal data, like the member list.
   setResponseHeader('Cache-Control', 'private, no-store')
+
   return serverAuthApiClient.get('invitations').json<InvitationList>()
 }
 
@@ -116,22 +120,26 @@ const lookup = async (token: string) => {
   })
   if (response.status === 404) {
     await clearInvitationToken()
+
     return null
   }
   if (!response.ok)
     throw new AppError('INTERNAL_ERROR', 'We could not open the invitation')
+
   return response.json<InvitationLanding>()
 }
 
 export const openInvitation = async ({ token }: { token: string }) => {
   noReferrer()
   await saveInvitationToken(token)
+
   return lookup(token)
 }
 
 export const lookupInvitation = async () => {
   noReferrer()
   const token = await readInvitationToken()
+
   return token ? lookup(token) : null
 }
 
@@ -151,6 +159,7 @@ export const acceptInvitation = async (): Promise<AcceptOutcome> => {
   })
   if (response.ok) {
     await clearInvitationToken()
+
     return {
       status: 'accepted',
       ...(await response.json<AcceptedInvitation>())
@@ -164,6 +173,7 @@ export const acceptInvitation = async (): Promise<AcceptOutcome> => {
   if (code === 'NOT_FOUND') await clearInvitationToken()
   // Expected refusals render on the landing screen, not as a toast or a Sentry event.
   const body = ErrorModel.errorBody.safeParse(await response.json())
+
   return {
     status: 'refused',
     code,

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 const loadSigningHook = async (nodeEnv: 'development' | 'production') => {
   vi.resetModules()
   vi.stubEnv('NODE_ENV', nodeEnv)
+
   return (await import('../sig4.server')).signingHook
 }
 
