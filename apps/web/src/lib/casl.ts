@@ -1,7 +1,6 @@
 import type { MongoAbility } from '@casl/ability'
+import type { PermissionAction, PermissionSubject } from '@shared/config'
 
-type Action = 'create' | 'read' | 'update' | 'delete' | 'manage'
+type AppSubjects = 'all' | PermissionSubject | { id: string }
 
-type AppSubjects = 'all' | 'User' | { id: string }
-
-export type AppAbility = MongoAbility<[Action, AppSubjects]>
+export type AppAbility = MongoAbility<[PermissionAction, AppSubjects]>

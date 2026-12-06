@@ -27,4 +27,35 @@ describe('getUserPermissions', () => {
     expect(ability.can('delete', subject('User', colleague))).toBe(true)
     expect(ability.can('delete', subject('User', stranger))).toBe(false)
   })
+
+  it("lets a member read their own firm's Organization", () => {
+    const ability = getUserPermissions({ ...self, role: 'ANALYST' })
+
+    expect(ability.can('read', 'Organization')).toBe(true)
+    expect(ability.can('read', subject('Organization', { id: 'o1' }))).toBe(
+      true
+    )
+  })
+
+  it("does not let a member read or update another firm's Organization", () => {
+    const ability = getUserPermissions({ ...self, role: 'ANALYST' })
+
+    expect(ability.can('read', subject('Organization', { id: 'o2' }))).toBe(
+      false
+    )
+    expect(ability.can('update', subject('Organization', { id: 'o1' }))).toBe(
+      false
+    )
+  })
+
+  it("lets an owner update their own firm's Organization only", () => {
+    const ability = getUserPermissions({ ...self, role: 'OWNER' })
+
+    expect(ability.can('update', subject('Organization', { id: 'o1' }))).toBe(
+      true
+    )
+    expect(ability.can('update', subject('Organization', { id: 'o2' }))).toBe(
+      false
+    )
+  })
 })

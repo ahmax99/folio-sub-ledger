@@ -34,7 +34,7 @@ Routes are aggregated in `src/routes/index.ts` under prefix `/api/v1`; OpenAPI/S
 
 - `authPlugin` (`src/modules/auth/auth.plugin.ts`) exposes an `auth: true` route macro. It reads a Bearer token, **falling back to the `X-Id-Token` header** (SSR/Lambda calls put the SigV4 signature in `Authorization`). It verifies the Cognito JWT (`jose`) and resolves `user: AuthUser` (`cognitoSub`, `email`, `name`). Cognito groups play no part in authorization.
 - `organizationPlugin` (`src/modules/organizations/organization.plugin.ts`) exposes the `organization: true` macro, which implies `auth: true` and also resolves `org`, an `OrgContext` of the caller's `member` record (`id`, `orgId`, `role`, or `null` before firm setup), its `ability`, and `db`, a database handle bound to the caller's organization. Controllers pass `org` to a service whole, as its last argument (`UserService.update(id, body, org)`); a service that needs only `db` takes just `db`. Routes that touch organization data use it instead of `auth: true`.
-- Authorization is **CASL + Prisma**. `getUserPermissions(member)` (`src/modules/auth/permission.ts`) builds an `AppAbility` from the member's `orgId` and `role`. Services receive the ability and enforce it two ways: `accessibleBy(ability).ofType('<Model>')` in `where` clauses for list queries, and `ability.can('update', subject('User', user))` for single-resource checks. Unauthenticated callers get no permissions.
+- Authorization is **CASL + Prisma**. `getUserPermissions(member)` (`src/modules/auth/permission.ts`) builds an `AppAbility` from `memberRules(member)` in `@shared/config`, the one rule set both apps use. Services receive the ability and enforce it two ways: `accessibleBy(ability).ofType('<Model>')` in `where` clauses for list queries, and `ability.can('update', subject('User', user))` for single-resource checks. Unauthenticated callers get no permissions.
 
 **Organization isolation** (one shared schema; each firm is an organization). CASL is the primary gate and Postgres RLS is the safety net:
 
@@ -101,19 +101,19 @@ Four invariants hold that design together. Each exists because the alternative b
 
 Where each concern lives:
 
-| Concern                           | File                                                                                |
-| --------------------------------- | ----------------------------------------------------------------------------------- |
-| Session/PKCE schemas              | `features/auth/schemas/auth.schema.ts`                                              |
-| Cookie & iron-session config      | `features/auth/constants/cookie.ts`, `features/auth/server/sessionConfig.server.ts` |
-| Session cookie accessors          | `features/auth/server/session.server.ts`                                            |
-| Login / callback / logout logic   | `features/auth/server/auth.server.ts`                                               |
-| Refresh-token → ID-token exchange | `features/auth/server/token.server.ts`                                              |
-| PKCE generators                   | `features/auth/utils/pkce.ts`                                                       |
-| Route handlers                    | `routes/api/auth/{login,callback,logout}.ts`                                        |
-| BFF → backend clients             | `lib/serverApiClient.server.ts`                                                     |
-| Edge route guard                  | `features/auth/middleware/routeGuard.ts`                                            |
-| Backend JWT verification          | `apps/api/src/modules/auth/auth.plugin.ts`                                          |
-| CASL permissions                  | `modules/auth/permission.ts` (both apps)                                            |
+| Concern                           | File                                                                                                      |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Session/PKCE schemas              | `features/auth/schemas/auth.schema.ts`                                                                    |
+| Cookie & iron-session config      | `features/auth/constants/cookie.ts`, `features/auth/server/sessionConfig.server.ts`                       |
+| Session cookie accessors          | `features/auth/server/session.server.ts`                                                                  |
+| Login / callback / logout logic   | `features/auth/server/auth.server.ts`                                                                     |
+| Refresh-token → ID-token exchange | `features/auth/server/token.server.ts`                                                                    |
+| PKCE generators                   | `features/auth/utils/pkce.ts`                                                                             |
+| Route handlers                    | `routes/api/auth/{login,callback,logout}.ts`                                                              |
+| BFF → backend clients             | `lib/serverApiClient.server.ts`                                                                           |
+| Edge route guard                  | `features/auth/middleware/routeGuard.ts`                                                                  |
+| Backend JWT verification          | `apps/api/src/modules/auth/auth.plugin.ts`                                                                |
+| CASL permissions                  | rules: `@shared/config` `permissions/memberRules.ts`; abilities: `modules/auth/permission.ts` (both apps) |
 
 Authorization mirrors the backend with CASL (`@casl/react`, `src/lib/casl.ts`, `PermissionProvider`).
 
