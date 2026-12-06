@@ -23,11 +23,12 @@ interface MemberListProps {
   firmName: string
 }
 
-const OwnerMemberList = ({
+export const ManagedMemberList = ({
   members,
   currentUserId,
   firmName
 }: Readonly<MemberListProps>) => {
+  const canManage = useAbility<AppAbility>().can('manage', 'User')
   const { changeRole, removeMember } = useMemberActions({ currentUserId })
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [open, setOpen] = useState(false)
@@ -39,6 +40,9 @@ const OwnerMemberList = ({
   const close = () => setOpen(false)
   const roleTarget = dialog?.kind === 'role' ? dialog : null
   const removeTarget = dialog?.kind === 'remove' ? dialog.member : null
+
+  if (!canManage)
+    return <MemberList currentUserId={currentUserId} members={members} />
 
   return (
     <>
@@ -83,10 +87,3 @@ const OwnerMemberList = ({
     </>
   )
 }
-
-export const ManagedMemberList = (props: Readonly<MemberListProps>) =>
-  useAbility<AppAbility>().can('manage', 'User') ? (
-    <OwnerMemberList {...props} />
-  ) : (
-    <MemberList currentUserId={props.currentUserId} members={props.members} />
-  )
