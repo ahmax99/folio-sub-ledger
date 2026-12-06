@@ -5,7 +5,7 @@ import { renderWithProviders } from '@/test/render'
 
 import { AccountManagement } from '../AccountManagement'
 
-vi.mock('../../account.functions', () => ({
+vi.mock('../../../account.functions', () => ({
   updateUser: vi.fn(),
   deleteUser: vi.fn(),
   fetchPresignedUrl: vi.fn()

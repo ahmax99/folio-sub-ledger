@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { LoginError } from '@/features/auth/components/LoginError'
+import { LoginError } from '@/features/auth/components/molecules/LoginError'
 import { AuthModel } from '@/features/auth/schemas/auth.schema'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
 

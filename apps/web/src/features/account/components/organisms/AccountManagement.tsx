@@ -15,7 +15,7 @@ import {
 } from '@/components/molecules'
 import { PROTECTED_ROUTES } from '@/lib/routes'
 
-import type { AccountTab } from '../schemas/accountSearch.schema'
+import type { AccountTab } from '../../schemas/accountSearch.schema'
 
 import { DeleteAccountButton } from './DeleteAccountButton'
 

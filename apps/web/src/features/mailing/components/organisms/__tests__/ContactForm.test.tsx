@@ -6,10 +6,10 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { renderWithProviders } from '@/test/render'
 
-import { sendContactEmail } from '../../mailing.functions'
+import { sendContactEmail } from '../../../mailing.functions'
 import { ContactForm } from '../ContactForm'
 
-vi.mock('../../mailing.functions', () => ({
+vi.mock('../../../mailing.functions', () => ({
   sendContactEmail: vi.fn(),
   submitContactForm: { url: '/_serverFn/contact' }
 }))

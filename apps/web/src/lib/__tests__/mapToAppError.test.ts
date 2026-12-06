@@ -1,9 +1,9 @@
 import { createMongoAbility, ForbiddenError } from '@casl/ability'
 import { describe, expect, it } from 'vite-plus/test'
 
+import { AppError } from '@/features/error/lib/AppError'
 import { respondWith, testClient } from '@/test/http'
 
-import { AppError } from '../AppError'
 import { mapToAppError } from '../mapToAppError'
 
 const httpError = async (body: unknown, status: number) => {

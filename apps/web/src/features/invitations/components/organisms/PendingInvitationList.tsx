@@ -24,9 +24,9 @@ import {
 import { MemberEmail } from '@/features/organization/components/molecules/MemberEmail'
 import { ROLE_LABELS } from '@/features/organization/constants/role'
 
-import { useInvitationActions } from '../hooks/useInvitationActions'
-import { invitationsQueryOptions } from '../lib/queries'
-import { formatInvitationDate } from '../utils/formatInvitationDate'
+import { useInvitationActions } from '../../hooks/useInvitationActions'
+import { invitationsQueryOptions } from '../../lib/queries'
+import { formatInvitationDate } from '../../utils/formatInvitationDate'
 
 const HEADING_ID = 'pending-heading'
 

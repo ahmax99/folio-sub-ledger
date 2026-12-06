@@ -8,11 +8,11 @@ import { AppError } from '@/features/error/lib/AppError'
 import { ROLE_LABELS } from '@/features/organization/constants/role'
 import { useAppForm } from '@/lib/form'
 
-import { INVITE_REFUSAL_ALERTS } from '../constants/invitationCopy'
-import { INVITABLE_ROLE_OPTIONS } from '../constants/roles'
-import { useInvitationActions } from '../hooks/useInvitationActions'
-import type { InviteOutcome } from '../schemas/invitation.schema'
-import { formatInvitationDate } from '../utils/formatInvitationDate'
+import { INVITE_REFUSAL_ALERTS } from '../../constants/invitationCopy'
+import { INVITABLE_ROLE_OPTIONS } from '../../constants/roles'
+import { useInvitationActions } from '../../hooks/useInvitationActions'
+import type { InviteOutcome } from '../../schemas/invitation.schema'
+import { formatInvitationDate } from '../../utils/formatInvitationDate'
 
 const OutcomeAlert = ({ outcome }: Readonly<{ outcome: InviteOutcome }>) => {
   if (outcome.status === 'sent') {

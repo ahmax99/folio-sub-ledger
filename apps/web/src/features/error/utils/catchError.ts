@@ -1,6 +1,6 @@
 import { Result, ResultAsync } from 'neverthrow'
 
-import { mapToAppError } from '../lib/mapToAppError'
+import { mapToAppError } from '@/lib/mapToAppError'
 
 import { captureError } from './captureError'
 

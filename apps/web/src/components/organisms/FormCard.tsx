@@ -4,8 +4,8 @@ import { useEffect } from 'react'
 
 import { ResultAsync } from 'neverthrow'
 
-import { mapToAppError } from '@/features/error/lib/mapToAppError'
 import { useFormContext } from '@/lib/formContext'
+import { mapToAppError } from '@/lib/mapToAppError'
 import { cn } from '@/utils/mergeClass'
 
 import { Button } from '../atoms/Button'

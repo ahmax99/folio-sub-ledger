@@ -3,12 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { renderWithProviders } from '@/test/render'
 
-import { inviteMember } from '../../invitations.functions'
+import { inviteMember } from '../../../invitations.functions'
 import { InviteMemberForm } from '../InviteMemberForm'
 
 import { invitation } from './fixtures'
 
-vi.mock('../../invitations.functions', () => ({
+vi.mock('../../../invitations.functions', () => ({
   fetchInvitations: vi.fn(),
   inviteMember: vi.fn(),
   revokeInvitation: vi.fn()

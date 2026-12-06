@@ -18,10 +18,10 @@ import type { SessionState } from '@/features/auth/lib/access'
 import { ROLE_LABELS } from '@/features/organization/constants/role'
 import { PUBLIC_ROUTES } from '@/lib/routes'
 
-import { ACCEPT_REFUSAL_TITLES } from '../constants/invitationCopy'
-import { useAcceptInvitation } from '../hooks/useAcceptInvitation'
-import type { AcceptOutcome } from '../schemas/invitation.schema'
-import { formatInvitationDate } from '../utils/formatInvitationDate'
+import { ACCEPT_REFUSAL_TITLES } from '../../constants/invitationCopy'
+import { useAcceptInvitation } from '../../hooks/useAcceptInvitation'
+import type { AcceptOutcome } from '../../schemas/invitation.schema'
+import { formatInvitationDate } from '../../utils/formatInvitationDate'
 
 type Refusal = Extract<AcceptOutcome, { status: 'refused' }>
 

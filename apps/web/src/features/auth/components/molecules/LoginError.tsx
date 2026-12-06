@@ -6,7 +6,7 @@ import { PUBLIC_ROUTES } from '@/lib/routes'
 import {
   DEFAULT_LOGIN_ERROR_MESSAGE,
   LOGIN_ERROR_MESSAGES
-} from '../constants/loginError'
+} from '../../constants/loginError'
 
 interface LoginErrorProps {
   error: string

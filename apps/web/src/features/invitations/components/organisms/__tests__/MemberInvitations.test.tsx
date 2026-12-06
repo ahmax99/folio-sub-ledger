@@ -7,12 +7,15 @@ import { getUserPermissions } from '@/features/auth/lib/permission'
 import { AbilityProvider } from '@/features/auth/providers/PermissionProvider'
 import { renderWithProviders } from '@/test/render'
 
-import { fetchInvitations, revokeInvitation } from '../../invitations.functions'
+import {
+  fetchInvitations,
+  revokeInvitation
+} from '../../../invitations.functions'
 import { MemberInvitations } from '../MemberInvitations'
 
 import { invitation, memberOf } from './fixtures'
 
-vi.mock('../../invitations.functions', () => ({
+vi.mock('../../../invitations.functions', () => ({
   fetchInvitations: vi.fn(),
   inviteMember: vi.fn(),
   revokeInvitation: vi.fn()

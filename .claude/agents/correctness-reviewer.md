@@ -45,7 +45,7 @@ Same as `security-reviewer`: `DIFF_BASE`, optional `SCOPE`, optional `PLAN_PATH`
 - Each backend module is a full triad: `*.plugin.ts` (decorates the service onto context) + `*.controller.ts` (routes) + `*.service.ts` (logic).
 - Backend imports use explicit `.js` extensions (ESM) even from `.ts` sources.
 - Shared request/response schemas live in `@shared/config` (`*.model.ts`), not inside an app.
-- Frontend features mark the boundary by suffix: `<name>.functions.ts` (server functions, `.validator(...)` on every input), `server/*.server.ts` (server-only), everything else isomorphic; no `client/` folder; atomic-design component folders are respected.
+- Frontend features mark the boundary by suffix: `<name>.functions.ts` (server functions, `.validator(...)` on every input), `server/*.server.ts` (server-only), everything else isomorphic; no `client/` folder; atomic-design component folders are respected in `src/components/` and `features/<name>/components/`, with no upward imports (`architecture.md` **Component system**).
 - Named exports only, no default exports (except framework entries that require one, e.g. `src/server.ts`; routes export a named `Route`).
 - **ADRs (`docs/decisions/`):** the diff follows every Accepted ADR it touches, unless it adds a superseding ADR. A significant decision the plan's **Architecture Decisions** section links to an ADR has that ADR file in the diff. A new or changed ADR uses `docs/decisions/template.md`, keeps an agent-written one at `Proposed`, and its **Compliance** section names a check that exists. A superseded ADR and its replacement name each other.
 

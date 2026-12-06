@@ -2,7 +2,7 @@
 
 import { ActionButton } from '@/components/organisms'
 
-import { useAccountActions } from '../hooks/useAccountActions'
+import { useAccountActions } from '../../hooks/useAccountActions'
 
 export const DeleteAccountButton = () => {
   const { deleteAccount } = useAccountActions()

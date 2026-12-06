@@ -2,11 +2,11 @@ import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 
 import { Skeleton } from '@/components/atoms'
 import { Logo } from '@/components/molecules/Logo'
-import { LogoutButton } from '@/features/auth/components/LogoutButton'
+import { LogoutButton } from '@/features/auth/components/atoms/LogoutButton'
 import { SETUP_REDIRECTS } from '@/features/auth/lib/access'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
-import { OrganizationSetupForm } from '@/features/organization/components/OrganizationSetupForm'
+import { OrganizationSetupForm } from '@/features/organization/components/organisms/OrganizationSetupForm'
 import { PUBLIC_ROUTES } from '@/lib/routes'
 
 const SetupPage = () => (

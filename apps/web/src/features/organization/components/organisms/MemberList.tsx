@@ -1,7 +1,8 @@
 import type { MemberListItem } from '@shared/config'
 
-import { MemberRow } from '../molecules/MemberRow'
 import { MemberTable } from '../molecules/MemberTable'
+
+import { MemberRow } from './MemberRow'
 
 export const MemberList = ({
   members,

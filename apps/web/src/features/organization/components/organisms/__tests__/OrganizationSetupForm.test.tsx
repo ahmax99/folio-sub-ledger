@@ -4,10 +4,12 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { AppError } from '@/features/error/lib/AppError'
 import { renderWithProviders } from '@/test/render'
 
-import { setupOrganization } from '../../organization.functions'
+import { setupOrganization } from '../../../organization.functions'
 import { OrganizationSetupForm } from '../OrganizationSetupForm'
 
-vi.mock('../../organization.functions', () => ({ setupOrganization: vi.fn() }))
+vi.mock('../../../organization.functions', () => ({
+  setupOrganization: vi.fn()
+}))
 
 describe('OrganizationSetupForm', () => {
   it('creates the firm and goes to the firm home', async () => {

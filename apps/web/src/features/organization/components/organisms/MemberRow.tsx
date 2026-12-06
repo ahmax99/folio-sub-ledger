@@ -10,8 +10,7 @@ import {
 
 import { ROLE_LABELS } from '../../constants/role'
 import { getInitials } from '../../utils/initials'
-
-import { MemberEmail } from './MemberEmail'
+import { MemberEmail } from '../molecules/MemberEmail'
 
 export const MemberRow = ({
   member,

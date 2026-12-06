@@ -1,6 +1,6 @@
 import type { MemberListItem, Role } from '@shared/config'
 
-import { mapToAppError } from '@/features/error/lib/mapToAppError'
+import { mapToAppError } from '@/lib/mapToAppError'
 
 import { blockingText } from '../../constants/memberCopy'
 import { ROLE_LABELS } from '../../constants/role'

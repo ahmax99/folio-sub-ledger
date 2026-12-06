@@ -1,6 +1,6 @@
 import { MEMBER_MESSAGES, type MemberListItem } from '@shared/config'
 
-import { mapToAppError } from '@/features/error/lib/mapToAppError'
+import { mapToAppError } from '@/lib/mapToAppError'
 
 import {
   blockingText,

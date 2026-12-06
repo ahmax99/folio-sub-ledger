@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { logout } from '@/features/auth/auth.functions'
 import { renderWithProviders } from '@/test/render'
 
-import { deleteUser } from '../../account.functions'
+import { deleteUser } from '../../../account.functions'
 import { DeleteAccountButton } from '../DeleteAccountButton'
 
-vi.mock('../../account.functions', () => ({
+vi.mock('../../../account.functions', () => ({
   updateUser: vi.fn(),
   deleteUser: vi.fn(),
   fetchPresignedUrl: vi.fn()

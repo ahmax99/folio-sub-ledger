@@ -2,7 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
-import { InvitationLanding } from '@/features/invitations/components/InvitationLanding'
+import { InvitationLanding } from '@/features/invitations/components/organisms/InvitationLanding'
 import { loadInvitationLanding } from '@/features/invitations/lib/landing'
 import { invitationLandingQueryOptions } from '@/features/invitations/lib/queries'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { Skeleton } from '@/components/atoms'
 import { PageTemplate } from '@/components/layout'
-import { AccountForm } from '@/features/account/components/AccountForm'
+import { AccountForm } from '@/features/account/components/organisms/AccountForm'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
 import { PROTECTED_ROUTES } from '@/lib/routes'
 

@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { testUser } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
-import { fetchPresignedUrl, updateUser } from '../../account.functions'
+import { fetchPresignedUrl, updateUser } from '../../../account.functions'
 import { AccountForm } from '../AccountForm'
 
-vi.mock('../../account.functions', () => ({
+vi.mock('../../../account.functions', () => ({
   updateUser: vi.fn(),
   deleteUser: vi.fn(),
   fetchPresignedUrl: vi.fn()

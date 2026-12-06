@@ -2,7 +2,7 @@ import { OrganizationModel, type SetupOrganizationBody } from '@shared/config'
 
 import { useAppForm } from '@/lib/form'
 
-import { useOrganizationActions } from '../hooks/useOrganizationActions'
+import { useOrganizationActions } from '../../hooks/useOrganizationActions'
 
 const OrganizationSetupForm = () => {
   const { createOrganization } = useOrganizationActions()

@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { renderWithProviders } from '@/test/render'
 
-import { acceptInvitation } from '../../invitations.functions'
+import { acceptInvitation } from '../../../invitations.functions'
 import { InvitationLanding } from '../InvitationLanding'
 
-vi.mock('../../invitations.functions', () => ({
+vi.mock('../../../invitations.functions', () => ({
   acceptInvitation: vi.fn()
 }))
 

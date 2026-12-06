@@ -4,11 +4,11 @@ import type { User } from '@shared/config'
 
 import { useAppForm } from '@/lib/form'
 
-import { useAccountActions } from '../hooks/useAccountActions'
+import { useAccountActions } from '../../hooks/useAccountActions'
 import {
   AccountFormModel,
   type UpdateProfileSchema
-} from '../schemas/accountForm.schema'
+} from '../../schemas/accountForm.schema'
 
 export const AccountForm = ({ user }: Readonly<{ user: User }>) => {
   const { updateProfile } = useAccountActions()

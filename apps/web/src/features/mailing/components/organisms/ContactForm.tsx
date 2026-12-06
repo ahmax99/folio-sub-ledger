@@ -8,9 +8,9 @@ import {
 
 import { useAppForm } from '@/lib/form'
 
-import { useContactActions } from '../hooks/useContactActions'
-import { submitContactForm } from '../mailing.functions'
-import { contactFormOptions } from '../schemas/contactForm.schema'
+import { useContactActions } from '../../hooks/useContactActions'
+import { submitContactForm } from '../../mailing.functions'
+import { contactFormOptions } from '../../schemas/contactForm.schema'
 
 interface ContactFormProps {
   serverState: Awaited<ReturnType<typeof getFormData>>

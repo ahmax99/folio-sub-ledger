@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import type { User } from '@shared/config'
 import { User as UserIcon } from 'lucide-react'
 
-import { LogoutButton } from '@/features/auth/components/LogoutButton'
+import { LogoutButton } from '@/features/auth/components/atoms/LogoutButton'
 import { ROLE_LABELS } from '@/features/organization/constants/role'
 import {
   PROTECTED_ROUTES,

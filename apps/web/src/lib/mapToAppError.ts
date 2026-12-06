@@ -2,7 +2,7 @@ import { ForbiddenError } from '@casl/ability'
 import { ERROR_DEFINITIONS, ErrorModel, type ErrorCode } from '@shared/config'
 import { HTTPError } from 'ky'
 
-import { AppError } from './AppError'
+import { AppError } from '@/features/error/lib/AppError'
 
 const STATUS_TO_CODE = Object.fromEntries(
   Object.entries(ERROR_DEFINITIONS).map(([code, { status }]) => [status, code])
