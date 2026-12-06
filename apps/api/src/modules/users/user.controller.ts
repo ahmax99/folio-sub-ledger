@@ -14,10 +14,10 @@ export const userController = new Elysia({ prefix: '/users' })
   .use(openapi({ references: fromTypes() }))
   .get(
     '/',
-    async ({ db, ability, userService, set }) => {
+    async ({ org, userService, set }) => {
       set.headers['cache-control'] = 'private, no-store'
 
-      return handleApiError(userService.listMembers(db, ability))
+      return handleApiError(userService.listMembers(org))
     },
     {
       organization: true,
@@ -32,8 +32,8 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .get(
     '/:id',
-    async ({ params, db, ability, userService }) =>
-      handleApiError(userService.getById(params.id, db, ability)),
+    async ({ params, org, userService }) =>
+      handleApiError(userService.getById(params.id, org)),
     {
       params: UserModel.userIdParams,
       organization: true,
@@ -47,8 +47,8 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .get(
     '/me',
-    async ({ user, db, userService }) =>
-      handleApiError(userService.getProfile(user.cognitoSub, db)),
+    async ({ user, org, userService }) =>
+      handleApiError(userService.getProfile(user.cognitoSub, org.db)),
     {
       organization: true,
       response: { 200: UserModel.user },
@@ -61,9 +61,9 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .get(
     '/presigned-url',
-    async ({ query, user, db, ability, userService }) =>
+    async ({ query, user, org, userService }) =>
       handleApiError(
-        userService.getAvatarUploadUrl(user.cognitoSub, query, db, ability)
+        userService.getAvatarUploadUrl(user.cognitoSub, query, org)
       ),
     {
       query: UserModel.uploadImageQuery,
@@ -79,8 +79,8 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .put(
     '/:id',
-    async ({ params, body, db, ability, userService }) =>
-      handleApiError(userService.update(params.id, body, db, ability)),
+    async ({ params, body, org, userService }) =>
+      handleApiError(userService.update(params.id, body, org)),
     {
       params: UserModel.userIdParams,
       body: UserModel.updateUserBody,
@@ -95,10 +95,8 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .patch(
     '/:id/role',
-    async ({ params, body, member, db, ability, membershipService }) =>
-      handleApiError(
-        membershipService.changeRole(params.id, body, member, db, ability)
-      ),
+    async ({ params, body, org, membershipService }) =>
+      handleApiError(membershipService.changeRole(params.id, body, org)),
     {
       params: UserModel.userIdParams,
       body: UserModel.changeRoleBody,
@@ -114,8 +112,8 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .delete(
     '/:id',
-    async ({ params, member, db, ability, membershipService }) =>
-      handleApiError(membershipService.remove(params.id, member, db, ability)),
+    async ({ params, org, membershipService }) =>
+      handleApiError(membershipService.remove(params.id, org)),
     {
       params: UserModel.userIdParams,
       organization: true,
