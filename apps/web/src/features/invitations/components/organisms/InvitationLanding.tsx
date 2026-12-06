@@ -5,105 +5,20 @@ import {
 
 import { Button } from '@/components/atoms'
 import { buttonVariants } from '@/components/atoms/Button.variants'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-  LoadingSwap
-} from '@/components/molecules'
+import { LoadingSwap } from '@/components/molecules'
 import type { SessionState } from '@/features/auth/lib/access'
-import { ROLE_LABELS } from '@/features/organization/constants/role'
 import { PUBLIC_ROUTES } from '@/lib/routes'
 
-import { ACCEPT_REFUSAL_TITLES } from '../../constants/invitationCopy'
 import { useAcceptInvitation } from '../../hooks/useAcceptInvitation'
-import type { AcceptOutcome } from '../../schemas/invitation.schema'
-import { formatInvitationDate } from '../../utils/formatInvitationDate'
+import { InvitationDetails } from '../molecules/InvitationDetails'
+import { LandingCard } from '../molecules/LandingCard'
 
-type Refusal = Extract<AcceptOutcome, { status: 'refused' }>
+import { RefusalCard } from './RefusalCard'
 
 const SIGN_IN_HREF = `/api/auth/login?${new URLSearchParams({
   callbackUrl: PUBLIC_ROUTES.INVITATION_ACCEPT
 })}`
 const SIGN_UP_HREF = `${SIGN_IN_HREF}&screen=signup`
-
-const LandingCard = ({
-  title,
-  description,
-  children,
-  actions,
-  focusTitle = false
-}: Readonly<{
-  title: string
-  description?: React.ReactNode
-  children?: React.ReactNode
-  actions: React.ReactNode
-  focusTitle?: boolean
-}>) => (
-  <div className="flex justify-center px-4 pt-6 sm:pt-24">
-    <Card className="w-full max-w-md shadow-2xs">
-      <CardHeader>
-        <CardTitle
-          aria-level={1}
-          className="text-xl font-medium outline-none"
-          ref={focusTitle ? (title) => title?.focus() : undefined}
-          role="heading"
-          tabIndex={focusTitle ? -1 : undefined}
-        >
-          {title}
-        </CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-      </CardHeader>
-      {children && <CardContent>{children}</CardContent>}
-      <CardFooter className="flex flex-col gap-2 [&>*]:w-full">
-        {actions}
-      </CardFooter>
-    </Card>
-  </div>
-)
-
-const InvitationDetails = ({ landing }: Readonly<{ landing: Landing }>) => (
-  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-    <dt className="text-muted-foreground">Firm</dt>
-    <dd className="min-w-0 break-words">{landing.organizationName}</dd>
-    <dt className="text-muted-foreground">Role</dt>
-    <dd>{ROLE_LABELS[landing.role]}</dd>
-    <dt className="text-muted-foreground">Expires</dt>
-    <dd className="font-mono">{formatInvitationDate(landing.expiresAt)}</dd>
-  </dl>
-)
-
-// focusTitle: the refusal replaced the card after an action, so screen readers must hear it.
-const RefusalCard = ({
-  refusal,
-  focusTitle
-}: Readonly<{ refusal: Refusal; focusTitle?: boolean }>) => (
-  <LandingCard
-    actions={
-      refusal.code === 'FORBIDDEN' ? (
-        <a
-          className={buttonVariants({ variant: 'outline' })}
-          href="/api/auth/logout"
-        >
-          Log out and switch account
-        </a>
-      ) : (
-        <a
-          className={buttonVariants({ variant: 'outline' })}
-          href={PUBLIC_ROUTES.HOME}
-        >
-          Go to Folio
-        </a>
-      )
-    }
-    description={refusal.message}
-    focusTitle={focusTitle}
-    title={ACCEPT_REFUSAL_TITLES[refusal.code]}
-  />
-)
 
 export const InvitationLanding = ({
   landing,
