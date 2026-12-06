@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 
-import type { MemberList as Members, Role } from '@shared/config'
+import { type MemberList as Members, type Role, AppError } from '@shared/config'
 import { MEMBER_MESSAGES } from '@shared/config'
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { getUserPermissions } from '@/features/auth/lib/permission'
 import { AbilityProvider } from '@/features/auth/providers/PermissionProvider'
-import { AppError } from '@/features/error/lib/AppError'
 import { renderWithProviders } from '@/test/render'
 
 import { membersQueryOptions } from '../../../lib/queries'

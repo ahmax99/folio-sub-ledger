@@ -1,7 +1,7 @@
 import { createMongoAbility, ForbiddenError } from '@casl/ability'
+import { AppError } from '@shared/config'
 import { describe, expect, it } from 'vite-plus/test'
 
-import { AppError } from '@/features/error/lib/AppError'
 import { respondWith, testClient } from '@/test/http'
 
 import { mapToAppError } from '../mapToAppError'

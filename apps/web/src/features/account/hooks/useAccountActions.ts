@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 
+import { AppError } from '@shared/config'
 import { toast } from 'sonner'
 
 import { logout } from '@/features/auth/auth.functions'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
-import { AppError } from '@/features/error/lib/AppError'
 import { PROTECTED_ROUTES } from '@/lib/routes'
 
 import { deleteUser, fetchPresignedUrl, updateUser } from '../account.functions'

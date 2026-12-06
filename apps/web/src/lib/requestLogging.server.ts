@@ -1,4 +1,4 @@
-import type { ErrorBody } from '@shared/config'
+import { toErrorResponse } from '@shared/config'
 import type { Logger } from 'pino'
 
 import { logger } from '@/config/logger.server'
@@ -44,11 +44,8 @@ export const withRequestLogging =
           },
           'Request failed'
         )
-        const body: ErrorBody = {
-          error: { message: error.message, fields: error.fields }
-        }
 
-        return Response.json(body, { status: error.status })
+        return toErrorResponse(error)
       }
     )
   }

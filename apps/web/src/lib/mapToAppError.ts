@@ -1,25 +1,16 @@
 import { ForbiddenError } from '@casl/ability'
-import { ERROR_DEFINITIONS, ErrorModel, type ErrorCode } from '@shared/config'
+import {
+  ERROR_DEFINITIONS,
+  ErrorModel,
+  type ErrorCode,
+  AppError,
+  stringifyUnknownError
+} from '@shared/config'
 import { HTTPError } from 'ky'
-
-import { AppError } from '@/features/error/lib/AppError'
 
 const STATUS_TO_CODE = Object.fromEntries(
   Object.entries(ERROR_DEFINITIONS).map(([code, { status }]) => [status, code])
 ) as Partial<Record<number, ErrorCode>>
-
-const stringifyUnknownError = (error: unknown) => {
-  switch (typeof error) {
-    case 'string':
-      return error
-    case 'object':
-      if (error === null) return 'null'
-
-      return JSON.stringify(error)
-    default:
-      return String(error)
-  }
-}
 
 const fromHttpError = (error: HTTPError) => {
   const body = ErrorModel.errorBody.safeParse(error.data)

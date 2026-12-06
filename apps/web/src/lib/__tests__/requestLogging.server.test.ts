@@ -1,6 +1,5 @@
+import { AppError } from '@shared/config'
 import { describe, expect, it, vi } from 'vite-plus/test'
-
-import { AppError } from '@/features/error/lib/AppError'
 
 import {
   logAfterResponse,

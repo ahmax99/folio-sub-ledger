@@ -1,7 +1,7 @@
+import { AppError } from '@shared/config'
 import { errAsync, okAsync } from 'neverthrow'
 import { describe, expect, it } from 'vite-plus/test'
 
-import { AppError } from '../AppError'
 import { handleApiError } from '../handleApiError'
 
 describe('handleApiError', () => {

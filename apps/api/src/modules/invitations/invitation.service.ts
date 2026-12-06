@@ -7,7 +7,8 @@ import {
   INVITATION_MESSAGES,
   type InvitationIdParams,
   type InvitationLanding,
-  type InvitationList
+  type InvitationList,
+  AppError
 } from '@shared/config'
 import type { Role } from '@shared/neon'
 import { errAsync, okAsync } from 'neverthrow'
@@ -19,7 +20,6 @@ import {
   INVITATION_PENDING_LIMIT,
   INVITATION_TTL_MS
 } from '@/constants/index.js'
-import { AppError } from '@/error/lib/AppError.js'
 import { authorizeResource } from '@/lib/authorizeResource.js'
 import { type AppAbility, subject } from '@/lib/casl-prisma.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'

@@ -1,9 +1,9 @@
 import { setResponseHeader } from '@tanstack/react-start/server'
 
+import { AppError } from '@shared/config'
 import { errAsync, okAsync } from 'neverthrow'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-import { AppError } from '@/features/error/lib/AppError'
 import { deliverInvitationEmail } from '@/features/mailing/server/invitationEmail.server'
 import { fetchMock, lastRequest, respondWith } from '@/test/http'
 

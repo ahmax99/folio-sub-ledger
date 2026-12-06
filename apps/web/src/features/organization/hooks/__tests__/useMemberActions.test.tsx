@@ -1,10 +1,10 @@
+import { AppError } from '@shared/config'
 import { act, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { logout } from '@/features/auth/auth.functions'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
-import { AppError } from '@/features/error/lib/AppError'
 import { renderWithProviders } from '@/test/render'
 
 import { membersQueryOptions } from '../../lib/queries'

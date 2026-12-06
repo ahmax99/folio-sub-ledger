@@ -1,10 +1,8 @@
 import { createHash, getRandomValues, timingSafeEqual } from 'node:crypto'
 
-import { INVITATION_MESSAGES } from '@shared/config'
+import { INVITATION_MESSAGES, AppError } from '@shared/config'
 import { err, ok } from 'neverthrow'
 import { z } from 'zod'
-
-import { AppError } from '@/error/lib/AppError.js'
 
 const SECRET = /^[A-Za-z0-9_-]{43}$/
 

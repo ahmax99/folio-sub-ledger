@@ -1,9 +1,9 @@
+import type { AppError } from '@shared/config'
 import { errAsync } from 'neverthrow'
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { app } from '@/app.js'
-import type { AppError } from '@/error/lib/AppError.js'
 import { OrganizationService } from '@/modules/organizations/organization.service.js'
 import { routes } from '@/routes/index.js'
 import { captureEmf } from '@/test/emf.js'

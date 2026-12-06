@@ -3,13 +3,13 @@ import {
   ERROR_DEFINITIONS,
   type ErrorClass,
   type ErrorCode,
-  ROUTE_PLACEHOLDER
+  ROUTE_PLACEHOLDER,
+  AppError
 } from '@shared/config'
 import { Elysia, StatusMap } from 'elysia'
 
 import { emitRequest } from '@/config/metrics.js'
 import { requestContextOf } from '@/config/requestContext.js'
-import { AppError } from '@/error/lib/AppError.js'
 
 const startedAt = new WeakMap<Request, number>()
 const finalStatus = new WeakMap<Request, number>()

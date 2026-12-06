@@ -10,11 +10,11 @@ import {
   INVITATION_MESSAGES,
   type InvitationIdParams,
   type InvitationLanding,
-  type InvitationList
+  type InvitationList,
+  AppError
 } from '@shared/config'
 
 import { logger } from '@/config/logger.server'
-import { AppError } from '@/features/error/lib/AppError'
 import { catchAsyncError } from '@/features/error/utils/catchError'
 import { deliverInvitationEmail } from '@/features/mailing/server/invitationEmail.server'
 import {

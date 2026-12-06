@@ -1,8 +1,8 @@
 import { GetObjectCommand } from '@aws-sdk/client-s3'
+import { AppError } from '@shared/config'
 import { err, ok } from 'neverthrow'
 
 import { env } from '@/config/env.js'
-import { AppError } from '@/error/lib/AppError.js'
 import { catchAsyncError } from '@/error/utils/catchError.js'
 import { s3Client } from '@/lib/s3.js'
 

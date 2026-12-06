@@ -4,9 +4,9 @@ import {
 } from '@tanstack/react-form-start'
 import { createServerFn } from '@tanstack/react-start'
 
+import { AppError } from '@shared/config'
 import { ResultAsync } from 'neverthrow'
 
-import { AppError } from '@/features/error/lib/AppError'
 import { handleApiError } from '@/features/error/lib/handleApiError'
 import { redirectResponse } from '@/lib/redirectResponse'
 import { PUBLIC_ROUTES } from '@/lib/routes'

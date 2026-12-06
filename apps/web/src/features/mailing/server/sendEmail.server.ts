@@ -1,7 +1,7 @@
+import { AppError } from '@shared/config'
 import { type CreateEmailResponse, Resend } from 'resend'
 
 import { env } from '@/config/env.server'
-import { AppError } from '@/features/error/lib/AppError'
 import { catchAsyncError } from '@/features/error/utils/catchError'
 
 import type { EmailUser } from '../schemas/email.schema'
