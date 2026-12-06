@@ -2,17 +2,14 @@ import { MEMBER_MESSAGES, type MemberListItem } from '@shared/config'
 
 import { mapToAppError } from '@/features/error/lib/mapToAppError'
 
+import {
+  blockingText,
+  PARTIAL_REMOVAL_NOTICE
+} from '../../constants/memberCopy'
 import { ROLE_LABELS } from '../../constants/role'
 import type { useMemberActions } from '../../hooks/useMemberActions'
 
-import {
-  blockingText,
-  MemberDialog,
-  type MemberDialogProps
-} from './MemberDialog'
-
-const PARTIAL_NOTICE =
-  'We couldn’t delete their Folio sign-in account. They can still sign in, but they will only see firm setup, never your data. We’ve logged it so it can be cleaned up.'
+import { MemberDialog, type MemberDialogProps } from './MemberDialog'
 
 export const RemoveMemberDialog = ({
   member,
@@ -40,7 +37,7 @@ export const RemoveMemberDialog = ({
   if (error === MEMBER_MESSAGES.partialRemoval)
     return (
       <MemberDialog
-        callout={{ tone: 'pending', text: PARTIAL_NOTICE }}
+        callout={{ tone: 'pending', text: PARTIAL_REMOVAL_NOTICE }}
         description="They no longer have access to your firm’s data."
         onClose={onClose}
         open={open}

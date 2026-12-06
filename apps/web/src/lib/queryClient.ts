@@ -9,12 +9,6 @@ import { mapToAppError } from '@/features/error/lib/mapToAppError'
 import { showError } from '@/features/error/lib/showError'
 import { captureError } from '@/features/error/utils/captureError'
 
-declare module '@tanstack/react-query' {
-  interface Register {
-    mutationMeta: { inlineError?: boolean }
-  }
-}
-
 const reportError = (error: unknown, { show = true } = {}) => {
   const appError = mapToAppError(error)
   captureError(appError)

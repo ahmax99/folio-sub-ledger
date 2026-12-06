@@ -1,7 +1,5 @@
 import { useRef } from 'react'
 
-import { MEMBER_MESSAGES } from '@shared/config'
-
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,12 +13,6 @@ import {
 } from '@/components/molecules'
 
 import { DialogCallout, DialogSummary } from '../molecules/DialogSummary'
-
-// The API's last-Owner message is generic; the board's copy names the firm.
-export const blockingText = (message: string, firmName: string) =>
-  message === MEMBER_MESSAGES.lastOwner
-    ? `${firmName} must keep at least one Owner. Make another member an Owner first.`
-    : message
 
 export interface MemberDialogProps {
   open: boolean

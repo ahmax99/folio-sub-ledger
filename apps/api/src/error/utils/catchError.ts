@@ -29,10 +29,5 @@ export const mapToAppError = (error: unknown) => {
   }
 }
 
-export const catchAsyncError = <T>(
-  promise: Promise<T>,
-  context?: Record<string, string>
-) =>
-  ResultAsync.fromPromise(promise, mapToAppError).orTee(
-    context ? (error) => captureError(error, context) : captureError
-  )
+export const catchAsyncError = <T>(promise: Promise<T>) =>
+  ResultAsync.fromPromise(promise, mapToAppError).orTee(captureError)

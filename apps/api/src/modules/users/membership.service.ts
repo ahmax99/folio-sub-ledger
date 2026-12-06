@@ -11,6 +11,7 @@ import type { Prisma } from '@shared/neon'
 import { errAsync, okAsync } from 'neverthrow'
 
 import { env } from '@/config/env.js'
+import { logger } from '@/config/logger.js'
 import { AppError } from '@/error/lib/AppError.js'
 import { catchAsyncError } from '@/error/utils/catchError.js'
 import type { AppAbility } from '@/lib/casl-prisma.js'
@@ -27,25 +28,6 @@ type Log = (outcome: AccessChange['outcome'], oldRole?: Role | null) => void
 
 // The BFF gives up after 10 s: answer before it, so a slow Cognito still ends as a logged partial removal.
 const IDENTITY_DELETE_TIMEOUT_MS = 4000
-
-// The race covers waits the abort signal can't reach, such as resolving AWS credentials.
-const deleteIdentity = (cognitoSub: string) => {
-  const abortSignal = AbortSignal.timeout(IDENTITY_DELETE_TIMEOUT_MS)
-  return Promise.race([
-    cognitoClient.send(
-      new AdminDeleteUserCommand({
-        UserPoolId: env.COGNITO_USERPOOL_ID,
-        Username: cognitoSub
-      }),
-      { abortSignal }
-    ),
-    new Promise<never>((_, reject) =>
-      abortSignal.addEventListener('abort', () => reject(abortSignal.reason), {
-        once: true
-      })
-    )
-  ])
-}
 
 // Lock before counting Owners, so two concurrent writes can't both see "another Owner remains".
 const lockOrganization = (tx: Prisma.TransactionClient, orgId: string) =>
@@ -167,19 +149,39 @@ export const MembershipService = {
       )
       .orTee((error) => log(error.code))
       .andThen((outcome) => settle(outcome, log))
-      .andThen(({ oldRole, value: { cognitoSub, ...member } }) =>
-        catchAsyncError(deleteIdentity(cognitoSub), { cognitoSub })
+      .andThen(({ oldRole, value: { cognitoSub, ...member } }) => {
+        const abortSignal = AbortSignal.timeout(IDENTITY_DELETE_TIMEOUT_MS)
+        // The race also covers waits the signal can't reach, such as resolving AWS credentials.
+        const deleted = Promise.race([
+          cognitoClient.send(
+            new AdminDeleteUserCommand({
+              UserPoolId: env.COGNITO_USERPOOL_ID,
+              Username: cognitoSub
+            }),
+            { abortSignal }
+          ),
+          new Promise<never>((_, reject) =>
+            abortSignal.addEventListener(
+              'abort',
+              () => reject(abortSignal.reason),
+              { once: true }
+            )
+          )
+        ])
+        return catchAsyncError(deleted)
           .map(() => {
             log('SUCCESS', oldRole)
             return member
           })
           .mapErr(() => {
             log('IDENTITY_DELETE_FAILED', oldRole)
+            // The row is gone, so this line is the only record of which identity to clean up.
+            logger.error({ msg: 'Identity delete failed', cognitoSub })
             return new AppError(
               'INTERNAL_ERROR',
               MEMBER_MESSAGES.partialRemoval
             )
           })
-      )
+      })
   }
 } as const

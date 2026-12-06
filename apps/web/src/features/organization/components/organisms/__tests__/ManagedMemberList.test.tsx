@@ -211,7 +211,7 @@ describe('ManagedMemberList', () => {
   })
 
   it('after a confirmed removal the row is gone', async () => {
-    vi.mocked(removeMember).mockResolvedValue(undefined)
+    vi.mocked(removeMember).mockResolvedValue(analyst)
     const { user } = await renderAs(owner, [firm, [owner, reviewer]])
 
     await openMenu(user, 'Sam Lee')

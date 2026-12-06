@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type RefObject, useState } from 'react'
 
 import { useAbility } from '@casl/react'
 import type { MemberListItem, Role } from '@shared/config'
@@ -12,30 +12,33 @@ import { MemberActions } from './MemberActions'
 import { MemberList } from './MemberList'
 import { RemoveMemberDialog } from './RemoveMemberDialog'
 
+type Dialog = {
+  member: MemberListItem
+  trigger: RefObject<HTMLElement | null>
+} & ({ kind: 'role'; role: Role } | { kind: 'remove' })
+
 interface MemberListProps {
   members: MemberListItem[]
   currentUserId: string
   firmName: string
 }
 
-// The dialogs live here, not in the row, so a notice survives its row leaving the list.
 const OwnerMemberList = ({
   members,
   currentUserId,
   firmName
 }: Readonly<MemberListProps>) => {
   const { changeRole, removeMember } = useMemberActions({ currentUserId })
-  const [roleTarget, setRoleTarget] = useState<{
-    member: MemberListItem
-    role: Role
-  } | null>(null)
-  const [removeTarget, setRemoveTarget] = useState<MemberListItem | null>(null)
-  // Targets outlive the open flag so a closing dialog keeps its content and Base UI can return focus.
-  const [openDialog, setOpenDialog] = useState<'role' | 'remove' | null>(null)
-  const [returnFocus, setReturnFocus] =
-    useState<React.RefObject<HTMLElement | null> | null>(null)
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [open, setOpen] = useState(false)
   const ownerCount = members.filter(({ role }) => role === 'OWNER').length
-  const close = () => setOpenDialog(null)
+  const show = (next: Dialog) => {
+    setDialog(next)
+    setOpen(true)
+  }
+  const close = () => setOpen(false)
+  const roleTarget = dialog?.kind === 'role' ? dialog : null
+  const removeTarget = dialog?.kind === 'remove' ? dialog.member : null
 
   return (
     <>
@@ -48,15 +51,11 @@ const OwnerMemberList = ({
             member={member}
             onChangeRole={(role, trigger) => {
               changeRole.reset()
-              setReturnFocus(trigger)
-              setRoleTarget({ member, role })
-              setOpenDialog('role')
+              show({ kind: 'role', member, role, trigger })
             }}
             onRemove={(trigger) => {
               removeMember.reset()
-              setReturnFocus(trigger)
-              setRemoveTarget(member)
-              setOpenDialog('remove')
+              show({ kind: 'remove', member, trigger })
             }}
           />
         )}
@@ -66,9 +65,9 @@ const OwnerMemberList = ({
         isCaller={roleTarget?.member.id === currentUserId}
         mutation={changeRole}
         onClose={close}
-        open={openDialog === 'role'}
+        open={open && !!roleTarget}
         ownerCount={ownerCount}
-        returnFocus={returnFocus}
+        returnFocus={dialog?.trigger ?? null}
         target={roleTarget}
       />
       <RemoveMemberDialog
@@ -77,9 +76,9 @@ const OwnerMemberList = ({
         member={removeTarget}
         mutation={removeMember}
         onClose={close}
-        open={openDialog === 'remove'}
+        open={open && !!removeTarget}
         ownerCount={ownerCount}
-        returnFocus={returnFocus}
+        returnFocus={dialog?.trigger ?? null}
       />
     </>
   )

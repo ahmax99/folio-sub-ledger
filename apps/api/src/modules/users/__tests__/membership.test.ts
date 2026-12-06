@@ -373,6 +373,7 @@ describe('DELETE /users/:id', () => {
     const analyst = await addAnalyst(owner.orgId)
     cognitoSend.mockRejectedValueOnce(new Error('boom'))
     const info = vi.spyOn(logger, 'info')
+    const error = vi.spyOn(logger, 'error')
 
     const res = await remove(analyst.id)
 
@@ -383,10 +384,15 @@ describe('DELETE /users/:id', () => {
     expect(
       await ownerPrisma.user.findUnique({ where: { id: analyst.id } })
     ).toBeNull()
-    expect(captureError).toHaveBeenCalledWith(expect.any(Error), {
+    expect(captureError).toHaveBeenCalledWith(expect.any(Error))
+    expect(error).toHaveBeenCalledWith({
+      msg: 'Identity delete failed',
       cognitoSub: analyst.cognitoSub
     })
-    const reported = JSON.stringify(vi.mocked(captureError).mock.calls)
+    const reported = JSON.stringify([
+      vi.mocked(captureError).mock.calls,
+      error.mock.calls
+    ])
     expect(reported).not.toContain('@example.com')
     expect(reported).not.toContain('Analyst User')
     expect(accessLines(info)).toEqual([

@@ -2,10 +2,11 @@ import type { MemberListItem, Role } from '@shared/config'
 
 import { mapToAppError } from '@/features/error/lib/mapToAppError'
 
+import { blockingText } from '../../constants/memberCopy'
 import { ROLE_LABELS } from '../../constants/role'
 import type { useMemberActions } from '../../hooks/useMemberActions'
 
-import { blockingText, MemberDialog } from './MemberDialog'
+import { MemberDialog } from './MemberDialog'
 
 const withArticle = (label: string) =>
   `${/^[AEIOU]/.test(label) ? 'an' : 'a'} ${label}`
@@ -31,13 +32,9 @@ export const ChangeRoleDialog = ({
 }>) => {
   if (!target) return null
   const { member, role } = target
-  const from = ROLE_LABELS[member.role]
   const to = ROLE_LABELS[role]
-  const losesOwner = member.role === 'OWNER' && role !== 'OWNER'
   // Demoting yourself from Owner locks you out of this page, so it reads as destructive.
-  const selfDemotion = isCaller && losesOwner
-  const ownersAfter =
-    ownerCount - (losesOwner ? 1 : 0) + (role === 'OWNER' ? 1 : 0)
+  const selfDemotion = isCaller && member.role === 'OWNER' && role !== 'OWNER'
   const error = mutation.error && mapToAppError(mutation.error).message
 
   return (
@@ -64,10 +61,10 @@ export const ChangeRoleDialog = ({
       open={open}
       returnFocus={returnFocus}
       rows={[
-        { label: 'Current role', value: from },
+        { label: 'Current role', value: ROLE_LABELS[member.role] },
         { label: 'New role', value: to },
         ...(selfDemotion
-          ? [{ label: 'Owners after this change', value: ownersAfter }]
+          ? [{ label: 'Owners after this change', value: ownerCount - 1 }]
           : [])
       ]}
       title={

@@ -28,6 +28,5 @@ export const changeMemberRole = async (
     .patch(`users/${id}/role`, { json: data })
     .json<MemberListItem>()
 
-export const removeMember = async (id: UserIdParams['id']) => {
-  await serverAuthApiClient.delete(`users/${id}`)
-}
+export const removeMember = async (id: UserIdParams['id']) =>
+  serverAuthApiClient.delete(`users/${id}`).json<MemberListItem>()

@@ -88,7 +88,7 @@ describe('useMemberActions', () => {
   })
 
   it('removeMember on the caller signs them out', async () => {
-    vi.mocked(removeMember).mockResolvedValue(undefined)
+    vi.mocked(removeMember).mockResolvedValue({ ...other, role: 'OWNER' })
     vi.mocked(logout).mockResolvedValue({ logoutUrl: 'https://auth.test/out' })
     const assign = vi.fn()
     vi.stubGlobal('location', { assign })
