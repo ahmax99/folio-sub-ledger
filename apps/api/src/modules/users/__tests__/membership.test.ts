@@ -7,6 +7,7 @@ import { cognitoClient } from '@/lib/cognito.js'
 import { userController } from '@/modules/users/user.controller.js'
 import { ownerPrisma } from '@/test/db.js'
 import {
+  accessLines,
   addAnalyst,
   addOwner,
   addReviewer,
@@ -28,17 +29,6 @@ const roleOf = async (id: string) =>
 
 const ownerCount = (orgId: string) =>
   ownerPrisma.user.count({ where: { orgId, role: 'OWNER' } })
-
-const accessLines = (info: { mock: { calls: unknown[][] } }) =>
-  info.mock.calls
-    .map(([line]) => line)
-    .filter(
-      (line): line is Record<string, unknown> =>
-        typeof line === 'object' &&
-        line !== null &&
-        'msg' in line &&
-        line.msg === 'Member access changed'
-    )
 
 // vi.mocked only reads the mock's calls; send is never invoked unbound.
 // oxlint-disable-next-line typescript/unbound-method

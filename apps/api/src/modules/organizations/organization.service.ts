@@ -2,10 +2,10 @@ import { type SetupOrganizationBody, AppError } from '@shared/config'
 import { errAsync, okAsync } from 'neverthrow'
 import { v7 as uuidv7 } from 'uuid'
 
-import { logger } from '@/config/logger.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { Member } from '@/modules/auth/permission.js'
 import { organizationDb } from '@/modules/organizations/organization.db.js'
+import { accessLogger } from '@/modules/users/accessLog.js'
 
 type Identity = Pick<AuthUser, 'cognitoSub' | 'email' | 'name'>
 
@@ -20,16 +20,20 @@ export const OrganizationService = {
       })
     ),
 
-  findOrganization: ({ orgId }: Member) =>
-    organizationDb({ orgId }).run((tx) =>
-      tx.organization.findUnique({ where: { id: orgId }, select })
-    ),
+  // A caller with no member has no firm yet.
+  findOrganizationOf: (member: Member | null) =>
+    member
+      ? organizationDb({ orgId: member.orgId }).run((tx) =>
+          tx.organization.findUnique({ where: { id: member.orgId }, select })
+        )
+      : okAsync(null),
 
   createOrganization: (
     { cognitoSub, email, name }: Identity,
     { name: organizationName }: SetupOrganizationBody
   ) => {
     const orgId = uuidv7()
+    const memberId = uuidv7()
 
     return organizationDb({ orgId })
       .run(async (tx) => {
@@ -38,7 +42,7 @@ export const OrganizationService = {
           select
         })
         const { count } = await tx.user.createMany({
-          data: { cognitoSub, email, name, role: 'OWNER', orgId },
+          data: { id: memberId, cognitoSub, email, name, role: 'OWNER', orgId },
           skipDuplicates: true
         })
         if (count) return organization
@@ -49,20 +53,17 @@ export const OrganizationService = {
       .mapErr(() => new AppError('INTERNAL_ERROR', 'Firm setup failed'))
       .andThen((organization) =>
         organization
-          ? okAsync(organization).andTee(({ id }) =>
-              logger.info({
-                msg: 'Access provisioned',
-                actor: cognitoSub,
-                orgId: id,
-                role: 'OWNER',
-                at: new Date().toISOString()
-              })
+          ? okAsync(organization).andTee(() =>
+              accessLogger(
+                'provision',
+                memberId,
+                { id: memberId, orgId, role: 'OWNER' },
+                'OWNER'
+              )('SUCCESS')
             )
           : OrganizationService.findMember(cognitoSub)
               .andThen((member) =>
-                member
-                  ? OrganizationService.findOrganization(member)
-                  : okAsync(null)
+                OrganizationService.findOrganizationOf(member)
               )
               .andThen((existing) =>
                 existing
@@ -79,10 +80,7 @@ export const OrganizationService = {
     member: Member | null,
     input: SetupOrganizationBody
   ) =>
-    (member
-      ? OrganizationService.findOrganization(member)
-      : okAsync(null)
-    ).andThen((existing) =>
+    OrganizationService.findOrganizationOf(member).andThen((existing) =>
       existing
         ? okAsync(existing)
         : OrganizationService.createOrganization(identity, input)

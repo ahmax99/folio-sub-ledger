@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { logger } from '@/config/logger.js'
 import { organizationController } from '@/modules/organizations/organization.controller.js'
 import { ownerPrisma } from '@/test/db.js'
-import { send } from '@/test/fixtures.js'
+import { accessLines, send } from '@/test/fixtures.js'
 import type { Token } from '@/test/identities.js'
 
 const setupOrganization = (body: unknown, token: Token = 'test-token') =>
@@ -130,21 +130,37 @@ describe('organization controller', () => {
     expect(await ownerPrisma.organization.count()).toBe(0)
   })
 
-  it('logs one access-provisioning line without the email or firm name', async () => {
+  it('writes one access-change entry for firm setup, with the new Owner as actor and target and without the email or firm name', async () => {
     const info = vi.spyOn(logger, 'info')
 
     await setupOrganization({ name: 'Acme CPA' })
 
     const org = await ownerPrisma.organization.findFirstOrThrow()
-    const lines = info.mock.calls.filter(([entry]) =>
-      JSON.stringify(entry).includes('Access provisioned')
-    )
-    expect(lines).toHaveLength(1)
-    const logged = JSON.stringify(lines[0])
-    expect(logged).toContain('test-sub')
-    expect(logged).toContain(org.id)
-    expect(logged).toContain('OWNER')
+    const user = await ownerPrisma.user.findFirstOrThrow()
+    const lines = accessLines(info)
+    expect(lines).toEqual([
+      expect.objectContaining({
+        action: 'provision',
+        actorMemberId: user.id,
+        targetMemberId: user.id,
+        orgId: org.id,
+        oldRole: null,
+        newRole: 'OWNER',
+        outcome: 'SUCCESS',
+        at: expect.any(String)
+      })
+    ])
+    const logged = JSON.stringify(lines)
     expect(logged).not.toContain('test@example.com')
     expect(logged).not.toContain('Acme CPA')
+  })
+
+  it('writes no access-change entry when a second call returns the existing firm', async () => {
+    await setupOrganization({ name: 'Acme CPA' })
+    const info = vi.spyOn(logger, 'info')
+
+    await setupOrganization({ name: 'Acme CPA' })
+
+    expect(accessLines(info)).toHaveLength(0)
   })
 })
