@@ -19,7 +19,7 @@ Design runs alongside the build, not as a separate phase. R0 sets up the foundat
 
 ## R0 · Design foundations
 
-- Status: now (runs alongside R1; it needs no code)
+- Status: now (runs alongside R1; it needs no code). PRODUCT.md and DESIGN.md are done; personas and the Penpot library remain.
 - Outcome: Folio has its own product context, design tokens, Penpot library and personas, so every later screen is designed from the same base.
 - Depends on: none
 - Rough size: 1 to 2 weekends
@@ -31,7 +31,7 @@ Design runs alongside the build, not as a separate phase. R0 sets up the foundat
 ## R1 · Foundation: tests, CI checks, tenancy and observability
 
 - Status: now
-- Outcome: A firm signs up and its data is provably isolated from every other firm, and every production error and alarm reaches a human with enough context to trace it.
+- Outcome: A firm signs up, invites its members and manages their roles, one sign-in can reach several firms, each firm's data is provably isolated from every other firm, and every production error and alarm reaches a human with enough context to trace it.
 - Depends on: none
 - Rough size: 6 to 8 weekends
 - Scope:
@@ -43,6 +43,8 @@ Design runs alongside the build, not as a separate phase. R0 sets up the foundat
   - Sentry initialised in the API, BFF server and browser with `environment` and `release`, web source maps uploaded per release, and scrubbing of auth headers, request bodies, wallet addresses and emails (moved from R7)
   - One request id and Sentry trace carried from the BFF through to the API, on every log line in both apps
   - Lambda and CloudFront alarms that notify a human through SNS, a Sentry alert for new production issues, and a runbook entry per alarm
+  - Owner invites members by email and changes or removes their roles, never leaving a firm without an Owner (done: #70, #71)
+  - One sign-in reaches several firms, with one active firm per request (#109; ADR `2026-12-05-several-firms-per-user.md`)
   - Design: signup, firm creation, member invites and role management screens
 
 ## R2 · Data in
@@ -128,6 +130,5 @@ Design runs alongside the build, not as a separate phase. R0 sets up the foundat
 ## Decisions needed before an item starts
 
 - **Before R2:** FIFO lot pooling per portfolio+asset or per wallet/account, MVP jurisdiction (US only or also UK), and the default fee policy. These shape the data model.
-- **Before R1's permissions story:** whether Owners also get Analyst abilities.
 - **Before R3:** `unknown` vs `unclassified` as the no-evidence label.
 - **Before R7:** data residency (US only or EU too) and the audit target (SOC 2 and/or SOC 1).
