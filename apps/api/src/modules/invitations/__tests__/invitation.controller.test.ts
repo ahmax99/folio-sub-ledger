@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { logger } from '@/config/logger.js'
 import { invitationController } from '@/modules/invitations/invitation.controller.js'
-import { invitationTokenDb } from '@/modules/invitations/invitation.db.js'
+import { InvitationDb } from '@/modules/invitations/invitation.db.js'
 import { parseInvitationToken } from '@/modules/invitations/invitation.token.js'
 import { ownerPrisma } from '@/test/db.js'
 import {
@@ -30,7 +30,7 @@ const sha256 = (value: string) =>
 
 const findByToken = (token: string) => {
   const { orgId, tokenHash } = parseInvitationToken(token)._unsafeUnwrap()
-  return invitationTokenDb(orgId).findByTokenHash(tokenHash)
+  return InvitationDb.findByTokenHash(orgId, tokenHash)
 }
 
 describe('POST /invitations', () => {

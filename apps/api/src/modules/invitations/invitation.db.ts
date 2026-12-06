@@ -3,17 +3,6 @@ import { type Prisma, prisma } from '@shared/neon'
 import { catchAsyncError } from '@/error/utils/catchError.js'
 import { hashesMatch } from '@/modules/invitations/invitation.token.js'
 
-// Retention: an invitee email lives only while its invitation can still be accepted.
-export const purgeExpiredEmails = (tx: Prisma.TransactionClient) =>
-  tx.invitation.updateMany({
-    where: {
-      status: 'PENDING',
-      expiresAt: { lte: new Date() },
-      email: { not: null }
-    },
-    data: { email: null }
-  })
-
 const select = {
   id: true,
   orgId: true,
@@ -37,6 +26,8 @@ interface NewUser {
 // Thrown inside the accept transaction only to roll it back; it never leaves this module.
 class LostRace extends Error {}
 
+// The only database path for a token holder who may have no firm. Postgres limits folio_invitee
+// to invitations, a users insert and the firm's id and name. Used only by invitation.service.ts.
 const asTokenHolder = <T>(
   orgId: string,
   query: (tx: Prisma.TransactionClient) => Promise<T>
@@ -51,14 +42,20 @@ const asTokenHolder = <T>(
     { maxWait: 10_000 }
   )
 
-/**
- * The only database path for a caller who holds an invitation token but may have no firm.
- * It runs as folio_invitee, which Postgres limits to invitations, a users insert and the
- * firm's id and name, and it hands out no transaction. Import it only from invitation.service.ts.
- */
-export const invitationTokenDb = (orgId: string) => ({
+export const InvitationDb = {
+  // Retention: an invitee email lives only while its invitation can still be accepted.
+  purgeExpiredEmails: (tx: Prisma.TransactionClient) =>
+    tx.invitation.updateMany({
+      where: {
+        status: 'PENDING',
+        expiresAt: { lte: new Date() },
+        email: { not: null }
+      },
+      data: { email: null }
+    }),
+
   // Read-only: the public lookup must not cost a write; callers reject expired rows themselves.
-  findByTokenHash: (tokenHash: string) =>
+  findByTokenHash: (orgId: string, tokenHash: string) =>
     catchAsyncError(
       asTokenHolder(orgId, (tx) =>
         tx.invitation.findUnique({ where: { tokenHash }, select })
@@ -71,17 +68,19 @@ export const invitationTokenDb = (orgId: string) => ({
 
   /** Returns 'accepted', 'already_member' (nothing written) or 'lost_race' (rolled back). */
   accept: ({
+    orgId,
     invitationId,
     tokenHash,
     newUser
   }: {
+    orgId: string
     invitationId: string
     tokenHash: string
     newUser: NewUser
   }) =>
     catchAsyncError(
       asTokenHolder(orgId, async (tx) => {
-        await purgeExpiredEmails(tx)
+        await InvitationDb.purgeExpiredEmails(tx)
         const { count: inserted } = await tx.user.createMany({
           data: { ...newUser, orgId },
           skipDuplicates: true
@@ -111,4 +110,4 @@ export const invitationTokenDb = (orgId: string) => ({
         throw error
       })
     )
-})
+}

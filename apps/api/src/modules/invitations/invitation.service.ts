@@ -23,10 +23,7 @@ import { authorizeResource } from '@/lib/authorizeResource.js'
 import { type AppAbility, subject } from '@/lib/casl-prisma.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { Member } from '@/modules/auth/permission.js'
-import {
-  invitationTokenDb,
-  purgeExpiredEmails
-} from '@/modules/invitations/invitation.db.js'
+import { InvitationDb } from '@/modules/invitations/invitation.db.js'
 import {
   createInvitationToken,
   INVITATION_NOT_FOUND,
@@ -117,20 +114,18 @@ const REFUSALS = {
 
 const findUsable = (token: string) =>
   parseInvitationToken(token).asyncAndThen(({ orgId, tokenHash }) =>
-    invitationTokenDb(orgId)
-      .findByTokenHash(tokenHash)
-      .map((invitation) => {
-        const reason: RefusalReason | null = !invitation
-          ? 'not_found'
-          : invitation.status === 'ACCEPTED'
-            ? 'used'
-            : invitation.status !== 'PENDING'
-              ? 'revoked'
-              : invitation.expiresAt <= new Date()
-                ? 'expired'
-                : null
-        return { orgId, tokenHash, invitation, reason }
-      })
+    InvitationDb.findByTokenHash(orgId, tokenHash).map((invitation) => {
+      const reason: RefusalReason | null = !invitation
+        ? 'not_found'
+        : invitation.status === 'ACCEPTED'
+          ? 'used'
+          : invitation.status !== 'PENDING'
+            ? 'revoked'
+            : invitation.expiresAt <= new Date()
+              ? 'expired'
+              : null
+      return { orgId, tokenHash, invitation, reason }
+    })
   )
 
 const refuse = (
@@ -258,7 +253,7 @@ export const InvitationService = {
       (owner) =>
         db
           .run(async (tx) => {
-            await purgeExpiredEmails(tx)
+            await InvitationDb.purgeExpiredEmails(tx)
             // Serialises one firm's creates, so two requests can't both pass the limits.
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${owner.orgId}, 0))`
             if (await overLimits(tx, ability, input.email))
@@ -311,7 +306,7 @@ export const InvitationService = {
       () =>
         db
           .run(async (tx) => {
-            await purgeExpiredEmails(tx)
+            await InvitationDb.purgeExpiredEmails(tx)
             return tx.invitation.findMany({
               where: {
                 AND: [
@@ -338,7 +333,7 @@ export const InvitationService = {
       .andThen((owner) =>
         authorizeResource(
           db.run(async (tx) => {
-            await purgeExpiredEmails(tx)
+            await InvitationDb.purgeExpiredEmails(tx)
             return tx.invitation.findFirst({
               where: {
                 AND: [
@@ -406,31 +401,30 @@ export const InvitationService = {
           return refuse('email_mismatch', user.cognitoSub, invitation)
 
         const role = invitableRole(invitation.role)
-        return invitationTokenDb(orgId)
-          .accept({
+        return InvitationDb.accept({
+          orgId,
+          invitationId: invitation.id,
+          tokenHash,
+          newUser: {
+            id: uuidv7(),
+            cognitoSub: user.cognitoSub,
+            email,
+            name: user.name,
+            role
+          }
+        }).andThen((outcome) => {
+          if (outcome !== 'accepted')
+            return refuse(outcome, user.cognitoSub, invitation)
+          logger.info({
+            msg: 'Access provisioned',
+            actor: user.cognitoSub,
+            orgId,
+            role,
             invitationId: invitation.id,
-            tokenHash,
-            newUser: {
-              id: uuidv7(),
-              cognitoSub: user.cognitoSub,
-              email,
-              name: user.name,
-              role
-            }
+            invitedBy: invitation.invitedByMemberId,
+            at: new Date().toISOString()
           })
-          .andThen((outcome) => {
-            if (outcome !== 'accepted')
-              return refuse(outcome, user.cognitoSub, invitation)
-            logger.info({
-              msg: 'Access provisioned',
-              actor: user.cognitoSub,
-              orgId,
-              role,
-              invitationId: invitation.id,
-              invitedBy: invitation.invitedByMemberId,
-              at: new Date().toISOString()
-            })
-            return okAsync<AcceptedInvitation, AppError>({ orgId, role })
-          })
+          return okAsync<AcceptedInvitation, AppError>({ orgId, role })
+        })
       })
 } as const

@@ -2,7 +2,7 @@ import { prisma } from '@shared/neon'
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it } from 'vite-plus/test'
 
-import { invitationTokenDb } from '@/modules/invitations/invitation.db.js'
+import { InvitationDb } from '@/modules/invitations/invitation.db.js'
 import { ownerPrisma } from '@/test/db.js'
 import { seedInvitation, seedOwner } from '@/test/fixtures.js'
 
@@ -60,12 +60,12 @@ describe('folio_invitee', () => {
   })
 })
 
-describe('invitationTokenDb', () => {
+describe('InvitationDb', () => {
   it('finds the invitation and its firm name by token hash', async () => {
     const { orgId } = await seedOwner('test-token', 'Firm A')
     const { invitation, tokenHash } = await seedInvitation(orgId)
 
-    const found = await invitationTokenDb(orgId).findByTokenHash(tokenHash)
+    const found = await InvitationDb.findByTokenHash(orgId, tokenHash)
 
     expect(found._unsafeUnwrap()).toMatchObject({
       id: invitation.id,
@@ -82,7 +82,7 @@ describe('invitationTokenDb', () => {
     const b = await seedOwner('other-token', 'Firm B')
     const { tokenHash } = await seedInvitation(b.orgId)
 
-    const found = await invitationTokenDb(a.orgId).findByTokenHash(tokenHash)
+    const found = await InvitationDb.findByTokenHash(a.orgId, tokenHash)
 
     expect(found._unsafeUnwrap()).toBeNull()
   })
@@ -92,7 +92,8 @@ describe('invitationTokenDb', () => {
     const { invitation, tokenHash } = await seedInvitation(orgId)
     const user = newUser()
 
-    const result = await invitationTokenDb(orgId).accept({
+    const result = await InvitationDb.accept({
+      orgId: orgId,
       invitationId: invitation.id,
       tokenHash,
       newUser: user
@@ -119,7 +120,8 @@ describe('invitationTokenDb', () => {
       email: 'test@example.com'
     })
 
-    const result = await invitationTokenDb(orgId).accept({
+    const result = await InvitationDb.accept({
+      orgId: orgId,
       invitationId: invitation.id,
       tokenHash,
       newUser: { ...newUser(), cognitoSub: 'test-sub' }
@@ -140,7 +142,8 @@ describe('invitationTokenDb', () => {
     })
     const user = newUser()
 
-    const result = await invitationTokenDb(orgId).accept({
+    const result = await InvitationDb.accept({
+      orgId: orgId,
       invitationId: invitation.id,
       tokenHash,
       newUser: user
@@ -156,7 +159,7 @@ describe('invitationTokenDb', () => {
       expiresAt: new Date(Date.now() - 60_000)
     })
 
-    await invitationTokenDb(orgId).findByTokenHash(expired.tokenHash)
+    await InvitationDb.findByTokenHash(orgId, expired.tokenHash)
 
     const row = await ownerPrisma.invitation.findUniqueOrThrow({
       where: { id: expired.invitation.id }
@@ -176,7 +179,8 @@ describe('invitationTokenDb', () => {
     const expiredB = await seedInvitation(b.orgId, { expiresAt: past })
     const accepted = await seedInvitation(a.orgId)
 
-    await invitationTokenDb(a.orgId).accept({
+    await InvitationDb.accept({
+      orgId: a.orgId,
       invitationId: accepted.invitation.id,
       tokenHash: accepted.tokenHash,
       newUser: newUser()
