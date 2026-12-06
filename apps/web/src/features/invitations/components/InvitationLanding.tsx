@@ -15,6 +15,10 @@ import type { SessionState } from '@/features/auth/lib/access'
 import { ROLE_LABELS } from '@/features/organization/constants/role'
 import { PUBLIC_ROUTES } from '@/lib/routes'
 
+import {
+  ACCEPT_REFUSAL_TITLES,
+  INVALID_INVITATION_MESSAGE
+} from '../constants/invitationCopy'
 import { useAcceptInvitation } from '../hooks/useAcceptInvitation'
 import type { AcceptOutcome } from '../schemas/invitation.schema'
 import { formatInvitationDate } from '../utils/formatInvitationDate'
@@ -25,15 +29,6 @@ const SIGN_IN_HREF = `/api/auth/login?${new URLSearchParams({
   callbackUrl: PUBLIC_ROUTES.INVITATION_ACCEPT
 })}`
 const SIGN_UP_HREF = `${SIGN_IN_HREF}&screen=signup`
-
-const REFUSAL_TITLES: Record<Refusal['code'], string> = {
-  NOT_FOUND: "This invitation can't be used",
-  FORBIDDEN: "You can't accept this invitation with this account",
-  CONFLICT: "You're already a member"
-}
-
-const UNAVAILABLE =
-  'This invitation is not valid. Ask the firm to send a new one.'
 
 const LandingCard = ({
   title,
@@ -106,7 +101,7 @@ const RefusalCard = ({
     }
     description={refusal.message}
     focusTitle={focusTitle}
-    title={REFUSAL_TITLES[refusal.code]}
+    title={ACCEPT_REFUSAL_TITLES[refusal.code]}
   />
 )
 
@@ -122,7 +117,11 @@ export const InvitationLanding = ({
   if (!landing)
     return (
       <RefusalCard
-        refusal={{ status: 'refused', code: 'NOT_FOUND', message: UNAVAILABLE }}
+        refusal={{
+          status: 'refused',
+          code: 'NOT_FOUND',
+          message: INVALID_INVITATION_MESSAGE
+        }}
       />
     )
 

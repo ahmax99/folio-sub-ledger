@@ -8,22 +8,11 @@ import { AppError } from '@/features/error/lib/AppError'
 import { ROLE_LABELS } from '@/features/organization/constants/role'
 import { useAppForm } from '@/lib/form'
 
+import { INVITE_REFUSAL_ALERTS } from '../constants/invitationCopy'
 import { INVITABLE_ROLE_OPTIONS } from '../constants/roles'
 import { useInvitationActions } from '../hooks/useInvitationActions'
 import type { InviteOutcome } from '../schemas/invitation.schema'
 import { formatInvitationDate } from '../utils/formatInvitationDate'
-
-const REFUSAL_ALERTS = {
-  limit_reached: {
-    title: 'Invitation limit reached',
-    description:
-      'Your firm can send 20 invitations an hour and have 100 pending at once. Revoke unused invitations or try again later.'
-  },
-  email_not_sent: {
-    title: 'Invitation not sent',
-    description: 'We could not send the invitation email. Try again.'
-  }
-}
 
 const OutcomeAlert = ({ outcome }: Readonly<{ outcome: InviteOutcome }>) => {
   if (outcome.status === 'sent') {
@@ -41,7 +30,7 @@ const OutcomeAlert = ({ outcome }: Readonly<{ outcome: InviteOutcome }>) => {
     )
   }
   if (outcome.reason === 'already_member') return null
-  const { title, description } = REFUSAL_ALERTS[outcome.reason]
+  const { title, description } = INVITE_REFUSAL_ALERTS[outcome.reason]
   return (
     <Alert role="alert" variant="destructive">
       <TriangleAlertIcon aria-hidden="true" />
