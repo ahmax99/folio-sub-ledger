@@ -100,7 +100,6 @@ describe('InvitationLanding', () => {
     expect(
       screen.getByRole('link', { name: 'Log out and switch account' })
     ).toBeDefined()
-    // Moving focus makes screen readers announce the refusal.
     expect(document.activeElement).toBe(
       screen.getByRole('heading', {
         name: "You can't accept this invitation with this account"

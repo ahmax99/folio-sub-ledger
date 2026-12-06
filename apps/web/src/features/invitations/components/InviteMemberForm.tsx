@@ -65,7 +65,6 @@ export const InviteMemberForm = () => {
       )
       setOutcome(result)
       if (result.status === 'sent') formApi.reset()
-      // form.Form puts these fields on the matching input.
       else if (result.reason === 'already_member')
         throw new AppError('CONFLICT', result.message, {
           email: result.message

@@ -9,7 +9,6 @@ import { catchAsyncError } from '@/features/error/utils/catchError'
 
 const MainLayout = () => {
   const { user } = Route.useRouteContext()
-  // The invitation page signs in with a callback back to the invitation.
   const isInvitation = useMatch({
     from: '/_main/invitations/accept',
     shouldThrow: false

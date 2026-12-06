@@ -14,7 +14,6 @@ export const useAcceptInvitation = () => {
     mutationFn: () => acceptInvitation(),
     onSuccess: async (outcome) => {
       if (outcome.status !== 'accepted') return
-      // The caller now has a firm, so the cached session is stale.
       await queryClient.invalidateQueries({
         queryKey: sessionQueryOptions.queryKey
       })

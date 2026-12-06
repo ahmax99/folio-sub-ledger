@@ -18,7 +18,6 @@ const OwnerInvitations = () => {
   )
 }
 
-// Only an Owner manages members; everyone else sees the plain member list.
 export const MemberInvitations = () => (
   <Can I="manage" a="User">
     <OwnerInvitations />

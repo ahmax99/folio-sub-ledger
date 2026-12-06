@@ -115,7 +115,6 @@ const REFUSALS = {
   lost_race: ['NOT_FOUND', INVITATION_NOT_FOUND]
 } as const satisfies Record<RefusalReason, readonly [AppError['code'], string]>
 
-// Every invalid-token outcome maps to one reason; unknown, used, revoked and expired look the same to the caller.
 const findUsable = (token: string) =>
   parseInvitationToken(token).asyncAndThen(({ orgId, tokenHash }) =>
     invitationTokenDb(orgId)
