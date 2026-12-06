@@ -11,6 +11,7 @@ export const ERROR_DEFINITIONS = {
   },
   UNAUTHORIZED: { status: 401, message: 'Authentication required' },
   BAD_REQUEST: { status: 400, message: 'Bad request' },
+  CONFLICT: { status: 409, message: 'Conflict' },
   RATE_LIMIT_EXCEEDED: {
     status: 429,
     message: 'Rate limit exceeded. Please try again later.'
@@ -19,3 +20,9 @@ export const ERROR_DEFINITIONS = {
 } satisfies Record<string, ErrorDefinition>
 
 export type ErrorCode = keyof typeof ERROR_DEFINITIONS
+
+// The code among `codes` whose HTTP status is `status`, if any.
+export const findErrorCode = <C extends ErrorCode>(
+  codes: readonly C[],
+  status: number
+) => codes.find((code) => ERROR_DEFINITIONS[code].status === status)

@@ -34,6 +34,27 @@ describe('row-level security', () => {
     expect(orgs).toEqual([{ id: a.orgId }])
   })
 
+  it('returns only the current firm invitations to folio_app', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    await ownerPrisma.invitation.createMany({
+      data: [a, b].map(({ orgId }) => ({
+        orgId,
+        email: `invitee@${orgId}.example.com`,
+        role: 'ANALYST' as const,
+        tokenHash: `hash-${orgId}`,
+        expiresAt: new Date(Date.now() + 60_000)
+      }))
+    })
+
+    const rows = await asApp(
+      a.orgId,
+      (tx) => tx.$queryRaw<{ org_id: string }[]>`SELECT org_id FROM invitations`
+    )
+
+    expect(rows).toEqual([{ org_id: a.orgId }])
+  })
+
   it('returns no rows to folio_app when app.org_id is unset', async () => {
     await seedOwner('test-token', 'Firm A')
 

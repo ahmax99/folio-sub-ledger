@@ -7,7 +7,8 @@ import {
 import { env } from '@/config/env.server'
 import { logger } from '@/config/logger.server'
 import { catchAsyncError } from '@/features/error/utils/catchError'
-import { PROTECTED_ROUTES, PUBLIC_ROUTES } from '@/lib/routes'
+import { clearInvitationToken } from '@/features/invitations/server/invitationCookie.server'
+import { COGNITO_ROUTES, PROTECTED_ROUTES, PUBLIC_ROUTES } from '@/lib/routes'
 
 import type { CallbackParams, PKCEData } from '../schemas/auth.schema'
 import { generateNonce, generatePKCE, generateState } from '../utils/pkce'
@@ -53,7 +54,10 @@ const getValidTokenData = (
   return { claims, idToken: tokens.id_token }
 }
 
-export const handleLogin = async (callbackUrl?: string) => {
+export const handleLogin = async (
+  callbackUrl?: string,
+  { signUp = false }: { signUp?: boolean } = {}
+) => {
   const { codeVerifier, codeChallenge } = await generatePKCE()
   const state = generateState()
   const nonce = generateNonce()
@@ -77,6 +81,7 @@ export const handleLogin = async (callbackUrl?: string) => {
   }
 
   const authUrl = buildAuthorizationUrl(config, parameters)
+  if (signUp) authUrl.pathname = COGNITO_ROUTES.SIGN_UP
 
   log.info({ callbackUrl }, 'Login initiated')
 
@@ -137,10 +142,15 @@ export const handleCallback = async (
 
   log.info({ userId: claims.sub }, 'User authenticated successfully')
 
+  // An invitee joins a firm by accepting, so firm setup must not intercept them.
+  const isInvitee =
+    pkce.callbackUrl?.split('?')[0] === PUBLIC_ROUTES.INVITATION_ACCEPT
+
   return {
-    redirectUrl: user
-      ? (pkce.callbackUrl ?? PUBLIC_ROUTES.HOME)
-      : PROTECTED_ROUTES.ORGANIZATION_SETUP
+    redirectUrl:
+      user || isInvitee
+        ? (pkce.callbackUrl ?? PUBLIC_ROUTES.HOME)
+        : PROTECTED_ROUTES.ORGANIZATION_SETUP
   }
 }
 
@@ -154,12 +164,18 @@ export const handleLogout = async () => {
     )
   }
 
-  await Promise.all([destroySession(), destroyPKCESession()])
+  // A pending invitation must not carry over to whoever uses this browser next.
+  await Promise.all([
+    destroySession(),
+    destroyPKCESession(),
+    clearInvitationToken()
+  ])
 
   log.info('User logged out')
 
   const logoutUrl = new URL(
-    `https://${env.COGNITO_DOMAIN}.auth.${env.AWS_REGION}.amazoncognito.com/logout`
+    COGNITO_ROUTES.LOGOUT,
+    `https://${env.COGNITO_DOMAIN}.auth.${env.AWS_REGION}.amazoncognito.com`
   )
 
   logoutUrl.searchParams.set('client_id', env.COGNITO_CLIENT_ID)

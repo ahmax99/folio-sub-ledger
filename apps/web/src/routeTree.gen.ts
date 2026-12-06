@@ -21,6 +21,7 @@ import { Route as AuthorizedAccountIndexRouteImport } from './routes/_authorized
 import { Route as AuthorizedAccountEditRouteImport } from './routes/_authorized/account/edit'
 import { Route as AuthorizedOrganizationIndexRouteImport } from './routes/_authorized/organization/index'
 import { Route as AuthorizedOrganizationMembersRouteImport } from './routes/_authorized/organization/members'
+import { Route as MainInvitationsAcceptRouteImport } from './routes/_main/invitations/accept'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
@@ -85,6 +86,11 @@ const AuthorizedOrganizationMembersRoute =
     path: '/organization/members',
     getParentRoute: () => AuthorizedRoute,
   } as any)
+const MainInvitationsAcceptRoute = MainInvitationsAcceptRouteImport.update({
+  id: '/invitations/accept',
+  path: '/invitations/accept',
+  getParentRoute: () => MainRoute,
+} as any)
 const ApiAuthCallbackRoute = ApiAuthCallbackRouteImport.update({
   id: '/api/auth/callback',
   path: '/api/auth/callback',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/auth/login': typeof AuthLoginRoute
   '/account/edit': typeof AuthorizedAccountEditRoute
   '/organization/members': typeof AuthorizedOrganizationMembersRoute
+  '/invitations/accept': typeof MainInvitationsAcceptRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/auth/login': typeof AuthLoginRoute
   '/account/edit': typeof AuthorizedAccountEditRoute
   '/organization/members': typeof AuthorizedOrganizationMembersRoute
+  '/invitations/accept': typeof MainInvitationsAcceptRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/_main/': typeof MainIndexRoute
   '/_authorized/account/edit': typeof AuthorizedAccountEditRoute
   '/_authorized/organization/members': typeof AuthorizedOrganizationMembersRoute
+  '/_main/invitations/accept': typeof MainInvitationsAcceptRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/account/edit'
     | '/organization/members'
+    | '/invitations/accept'
     | '/api/auth/callback'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/account/edit'
     | '/organization/members'
+    | '/invitations/accept'
     | '/api/auth/callback'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/_main/'
     | '/_authorized/account/edit'
     | '/_authorized/organization/members'
+    | '/_main/invitations/accept'
     | '/api/auth/callback'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -297,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthorizedOrganizationMembersRouteImport
       parentRoute: typeof AuthorizedRoute
     }
+    '/_main/invitations/accept': {
+      id: '/_main/invitations/accept'
+      path: '/invitations/accept'
+      fullPath: '/invitations/accept'
+      preLoaderRoute: typeof MainInvitationsAcceptRouteImport
+      parentRoute: typeof MainRoute
+    }
     '/api/auth/callback': {
       id: '/api/auth/callback'
       path: '/api/auth/callback'
@@ -342,11 +361,13 @@ const AuthorizedRouteWithChildren = AuthorizedRoute._addFileChildren(
 interface MainRouteChildren {
   MainContactRoute: typeof MainContactRoute
   MainIndexRoute: typeof MainIndexRoute
+  MainInvitationsAcceptRoute: typeof MainInvitationsAcceptRoute
 }
 
 const MainRouteChildren: MainRouteChildren = {
   MainContactRoute: MainContactRoute,
   MainIndexRoute: MainIndexRoute,
+  MainInvitationsAcceptRoute: MainInvitationsAcceptRoute,
 }
 
 const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)

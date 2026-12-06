@@ -86,13 +86,18 @@ const FormCard = ({
 )
 
 const FormSubmitButton = ({
+  className,
   children
-}: Readonly<{ children: React.ReactNode }>) => {
+}: Readonly<{ className?: string; children: React.ReactNode }>) => {
   const form = useFormContext()
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
 
   return (
-    <Button className="w-full" disabled={isSubmitting} type="submit">
+    <Button
+      className={cn('w-full', className)}
+      disabled={isSubmitting}
+      type="submit"
+    >
       <LoadingSwap isLoading={isSubmitting}>{children}</LoadingSwap>
     </Button>
   )

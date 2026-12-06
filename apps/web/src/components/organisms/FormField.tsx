@@ -4,6 +4,14 @@ import { useEffect, useRef } from 'react'
 import { useFieldContext } from '@/lib/formContext'
 
 import { Input } from '../atoms/Input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemText,
+  SelectTrigger,
+  SelectValue
+} from '../atoms/Select'
 import { Textarea } from '../atoms/Textarea'
 
 import {
@@ -115,6 +123,59 @@ const FormTextarea = ({
   )
 }
 
+interface SelectOption {
+  value: string
+  label: string
+  description?: string
+}
+
+const FormSelect = ({
+  label,
+  options,
+  disabled
+}: Readonly<{
+  label: string
+  options: SelectOption[]
+  disabled?: boolean
+}>) => {
+  const field = useFieldContext<string>()
+  const isInvalid = useFieldErrors().length > 0
+
+  return (
+    <FormField label={label}>
+      <Select
+        disabled={disabled}
+        items={options}
+        name={field.name}
+        onValueChange={(value) => value && field.handleChange(value)}
+        value={field.state.value}
+      >
+        <SelectTrigger
+          aria-invalid={isInvalid}
+          id={field.name}
+          onBlur={field.handleBlur}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              <span className="flex flex-col gap-0.5">
+                <SelectItemText>{option.label}</SelectItemText>
+                {option.description && (
+                  <span className="text-muted-foreground text-xs">
+                    {option.description}
+                  </span>
+                )}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FormField>
+  )
+}
+
 const FormFileInput = ({
   label,
   ...props
@@ -144,4 +205,4 @@ const FormFileInput = ({
   )
 }
 
-export { FormFileInput, FormInput, FormTextarea }
+export { FormFileInput, FormInput, FormSelect, FormTextarea }
