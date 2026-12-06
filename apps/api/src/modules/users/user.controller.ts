@@ -37,6 +37,7 @@ export const userController = new Elysia({ prefix: '/users' })
     {
       params: UserModel.userIdParams,
       organization: true,
+      response: { 200: UserModel.memberListItem },
       detail: {
         summary: 'Get user by ID',
         description: 'Retrieve a specific user by their unique identifier',
@@ -92,6 +93,7 @@ export const userController = new Elysia({ prefix: '/users' })
       params: UserModel.userIdParams,
       body: UserModel.updateUserBody,
       organization: true,
+      response: { 200: UserModel.memberListItem },
       detail: {
         summary: 'Update a user',
         description: 'Update an existing user by ID',
@@ -99,16 +101,37 @@ export const userController = new Elysia({ prefix: '/users' })
       }
     }
   )
+  .patch(
+    '/:id/role',
+    async ({ params, body, member, db, ability, membershipService }) =>
+      handleApiError(
+        membershipService.changeRole(params.id, body, member, db, ability)
+      ),
+    {
+      params: UserModel.userIdParams,
+      body: UserModel.changeRoleBody,
+      organization: true,
+      response: { 200: UserModel.memberListItem },
+      detail: {
+        summary: "Change a member's role",
+        description:
+          "Set a member of the caller's firm to Owner, Analyst or Reviewer. Owners only; refused if it would leave the firm without an Owner",
+        tags: ['Users']
+      }
+    }
+  )
   .delete(
     '/:id',
-    async ({ params, db, ability, userService }) =>
-      handleApiError(userService.delete(params.id, db, ability)),
+    async ({ params, member, db, ability, membershipService }) =>
+      handleApiError(membershipService.remove(params.id, member, db, ability)),
     {
       params: UserModel.userIdParams,
       organization: true,
+      response: { 200: UserModel.memberListItem },
       detail: {
-        summary: 'Delete a user',
-        description: 'Permanently delete a user by ID',
+        summary: 'Remove a member',
+        description:
+          "Remove a member from the caller's firm and delete their sign-in account. Owners remove anyone; others only themselves. Refused if it would leave the firm without an Owner",
         tags: ['Users']
       }
     }

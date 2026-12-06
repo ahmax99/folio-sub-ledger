@@ -23,7 +23,7 @@ export const sendEmail = ({ user, subject, react }: SendEmailParams) =>
   catchAsyncError(
     resend.emails
       .send({
-        from: `nextjs-boilerplate <${env.FROM_EMAIL}>`,
+        from: `Folio <${env.FROM_EMAIL}>`,
         to: [user.email],
         subject,
         react

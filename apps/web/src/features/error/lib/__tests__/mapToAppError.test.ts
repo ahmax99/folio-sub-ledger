@@ -1,5 +1,5 @@
 import { createMongoAbility, ForbiddenError } from '@casl/ability'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { respondWith, testClient } from '@/test/http'
 
@@ -58,5 +58,11 @@ describe('mapToAppError', () => {
       code: 'INTERNAL_ERROR',
       message
     })
+  })
+
+  it('keeps the original Error as the cause', () => {
+    const thrown = new Error('boom')
+
+    expect(mapToAppError(thrown).cause).toBe(thrown)
   })
 })

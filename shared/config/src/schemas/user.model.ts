@@ -27,9 +27,13 @@ export const UserModel = {
   userIdParams: z.object({
     id: z.uuid()
   }),
-  updateUserBody: z.object({
+  // Strict so a role sent here is rejected: role changes go through changeRoleBody.
+  updateUserBody: z.strictObject({
     name: z.string().optional(),
     imagePath: z.string().optional()
+  }),
+  changeRoleBody: z.object({
+    role: OrganizationModel.role
   }),
   uploadImageQuery: z.object({
     filename: z.preprocess(
@@ -48,4 +52,5 @@ export type MemberListItem = z.infer<typeof UserModel.memberListItem>
 export type MemberList = z.infer<typeof UserModel.memberList>
 export type UserIdParams = z.infer<typeof UserModel.userIdParams>
 export type UpdateUserBody = z.infer<typeof UserModel.updateUserBody>
+export type ChangeRoleBody = z.infer<typeof UserModel.changeRoleBody>
 export type UploadImageQuery = z.infer<typeof UserModel.uploadImageQuery>

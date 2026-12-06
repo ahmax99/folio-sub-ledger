@@ -3,7 +3,9 @@ import {
   buildAuthorizationUrl,
   tokenRevocation
 } from 'openid-client'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+
+import { clearInvitationToken } from '@/features/invitations/server/invitationCookie.server'
 
 import { handleCallback, handleLogin, handleLogout } from '../auth.server'
 import {
@@ -28,6 +30,9 @@ vi.mock('../cognito.server', () => ({
   getOIDCClient: vi.fn().mockResolvedValue({})
 }))
 vi.mock('../user.server', () => ({ findMeWithIdToken: vi.fn() }))
+vi.mock('@/features/invitations/server/invitationCookie.server', () => ({
+  clearInvitationToken: vi.fn()
+}))
 vi.mock('../session.server', () => ({
   destroyPKCESession: vi.fn(),
   destroySession: vi.fn(),
@@ -54,6 +59,14 @@ const grantTokens = (overrides: { id_token?: string } = {}) =>
   } as never)
 
 describe('handleLogin', () => {
+  it('opens Cognito sign-up instead of sign-in when asked', async () => {
+    const { authUrl } = await handleLogin('/invitations/accept', {
+      signUp: true
+    })
+
+    expect(authUrl).toBe('https://auth.example.com/signup')
+  })
+
   it('stores PKCE state and returns the Cognito authorize URL', async () => {
     const { authUrl } = await handleLogin('/account')
 
@@ -174,6 +187,22 @@ describe('handleCallback', () => {
 
     expect(redirectUrl).toBe('/setup')
   })
+
+  it('sends an identity without a firm back to the invitation, not setup', async () => {
+    grantTokens()
+    vi.mocked(getPKCEData).mockResolvedValue({
+      ...pkce,
+      callbackUrl: '/invitations/accept'
+    })
+    vi.mocked(findMeWithIdToken).mockResolvedValue(null)
+
+    const { redirectUrl } = await handleCallback(callbackUrl, {
+      code: 'c',
+      state: 'state-1'
+    })
+
+    expect(redirectUrl).toBe('/invitations/accept')
+  })
 })
 
 describe('handleLogout', () => {
@@ -187,6 +216,14 @@ describe('handleLogout', () => {
     expect(vi.mocked(tokenRevocation).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(destroySession).mock.invocationCallOrder[0] ?? 0
     )
+  })
+
+  it('clears a pending invitation cookie too', async () => {
+    vi.mocked(getSessionData).mockResolvedValue({ refreshToken: undefined })
+
+    await handleLogout()
+
+    expect(clearInvitationToken).toHaveBeenCalled()
   })
 
   it('still clears the cookies when revocation fails', async () => {

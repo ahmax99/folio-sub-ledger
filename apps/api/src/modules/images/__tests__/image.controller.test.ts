@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { s3Client } from '@/lib/s3.js'
 import { imageController } from '@/modules/images/image.controller.js'
 import { send } from '@/test/fixtures.js'
 
+// vi.mocked only reads the mock's calls; send is never invoked unbound.
+// oxlint-disable-next-line typescript/unbound-method
 const s3Send = vi.mocked(s3Client.send)
 
 describe('image controller', () => {

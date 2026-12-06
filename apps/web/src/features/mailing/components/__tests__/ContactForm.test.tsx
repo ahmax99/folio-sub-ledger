@@ -2,7 +2,7 @@ import { initialFormState } from '@tanstack/react-form-start'
 import type { ComponentProps } from 'react'
 
 import { screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { renderWithProviders } from '@/test/render'
 

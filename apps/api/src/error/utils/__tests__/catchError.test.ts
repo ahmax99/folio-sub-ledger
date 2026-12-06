@@ -1,5 +1,5 @@
 import { ForbiddenError } from '@casl/ability'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { AppError } from '@/error/lib/AppError.js'
 import { captureError } from '@/error/utils/captureError.js'

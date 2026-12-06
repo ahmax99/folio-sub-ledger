@@ -1,13 +1,13 @@
 # Folio Sub Ledger
 
-A multi-tenant crypto sub-ledger for accounting firms: AI-classified transactions with supporting evidence, reconciliation against sources, and FIFO cost basis. Turborepo monorepo on Bun and TypeScript. The product roadmap is in [docs/product/roadmap.md](docs/product/roadmap.md).
+A multi-tenant crypto sub-ledger for accounting firms: AI-classified transactions with supporting evidence, reconciliation against sources, and FIFO cost basis. Bun workspace monorepo on Vite+ and TypeScript. The product roadmap is in [docs/product/roadmap.md](docs/product/roadmap.md).
 
 ## Tech Stack
 
 ### Runtime & Build Tools
 
 - **[Bun](https://bun.sh/)** - Fast all-in-one JavaScript runtime and package manager
-- **[Turborepo](https://turbo.build/repo)** - High-performance build system for monorepos
+- **[Vite+](https://viteplus.dev/)** - Unified toolchain (`vp`): Vite, Vitest, oxlint, oxfmt, the Vite Task runner and git hooks
 - **[TypeScript](https://www.typescriptlang.org/)** - Type-safe JavaScript
 
 ### Backend
@@ -44,11 +44,11 @@ A multi-tenant crypto sub-ledger for accounting firms: AI-classified transaction
 
 ### Code Quality
 
-- **[oxc](https://oxc.rs/)** (oxlint + oxfmt) - Fast linter and formatter
+- **[oxc](https://oxc.rs/)** (oxlint + oxfmt, bundled in Vite+) - Fast linter and formatter
 - **[hadolint](https://github.com/hadolint/hadolint)** - Dockerfile linter (best-practice + security rules), in the pre-commit hook and in CI
 - **[gitleaks](https://github.com/gitleaks/gitleaks)** - Secret scanning, in the pre-commit hook and in CI
 - **[react-doctor](https://github.com/millionco/react-doctor)** - React health scanner; new errors fail the PR in CI
-- **[Lefthook](https://lefthook.dev/)** - Git hooks (pre-commit runs oxfmt/oxlint, hadolint, `terraform fmt` and gitleaks on staged files)
+- **Git hooks** - `.vite-hooks/`, run by Vite+ (pre-commit runs `vp check --fix`, hadolint, `terraform fmt` and gitleaks on staged files)
 - **[fallow](https://docs.fallow.tools/)** - Static analysis for unused code, duplication, complexity, and architecture drift
 - **[sonarqube](https://docs.sonarsource.com)** - Continuous inspection platform used to automate code reviews and detect bugs, security vulnerabilities, and code smell
 
@@ -63,7 +63,7 @@ bun run graphify:install   # install graphify via uv
 bun run graphify:build     # generate graphify-out/ (uses graphify update — no API key needed)
 ```
 
-After this, the graph rebuilds automatically after every commit via a Lefthook post-commit hook. `graphify-out/` is gitignored (not committed), so run `bun run graphify:build` once after cloning to generate it.
+After this, the graph rebuilds automatically after every commit via the `.vite-hooks/post-commit` hook. `graphify-out/` is gitignored (not committed), so run `bun run graphify:build` once after cloning to generate it.
 
 > If `bun run graphify:build` prompts for an API key or errors on Markdown files, add `docs/` to `.graphifyignore` and re-run.
 
@@ -171,6 +171,11 @@ Install dependencies:
 bun install
 ```
 
+`bun install` also installs the git hooks (`vp config`, from the `prepare` script). It writes `core.hooksPath=.vite-hooks/_` into the repository's git config, which every worktree of the clone shares. Two consequences:
+
+- A clone made before the move to Vite+ still has Lefthook's hooks in `.git/hooks`: run `bunx lefthook uninstall` once (from a pre-Vite+ checkout) before the first `bun install` on this version.
+- Worktrees still on branches from before the move have no `.vite-hooks/`, so git finds no hooks there until they merge `main`.
+
 ### Development
 
 Start all apps and packages in development mode:
@@ -182,7 +187,7 @@ bun run dev
 Start a specific app:
 
 ```bash
-turbo dev --filter=api
+bunx vp run api#dev
 ```
 
 ### Build
@@ -196,12 +201,12 @@ bun run build
 Build a specific package:
 
 ```bash
-turbo build --filter=@shared/neon
+bunx vp run @shared/neon#build
 ```
 
 ### Other scripts
 
-Type checking, oxc formatting/linting, package-version syncing and update checks are all defined as scripts — see the root and per-package `package.json` for the full, authoritative list (e.g. `check-types`, `check-format`, `format`, `check-mismatches`, `sync-packages`).
+Type checking, oxc formatting/linting, package-version syncing and update checks are all defined as scripts — see the root and per-package `package.json` for the full, authoritative list (e.g. `check`, `format`, `check-mismatches`, `sync-packages`).
 
 ## Environment Setup
 

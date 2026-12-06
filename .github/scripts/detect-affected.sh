@@ -50,7 +50,7 @@ fi
 infra_changed() {
   if ! base_usable; then
     echo "true" # fail safe, same reasoning as deploy_both below
-  elif git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" -- infra/ | grep -q .; then
+  elif git diff --name-only --no-renames "$BEFORE_SHA" "$HEAD_SHA" -- infra/ | grep -q .; then
     echo "true"
   else
     echo "false"
@@ -66,9 +66,51 @@ if ! base_usable; then
 fi
 
 echo "🔍 Computing affected packages between $BEFORE_SHA and $HEAD_SHA"
-affected="$(TURBO_SCM_BASE="$BEFORE_SHA" TURBO_SCM_HEAD="$HEAD_SHA" \
-  bunx turbo ls --affected --output=json \
-  | jq -r '.packages.items[].name')"
+# --no-renames lists a moved file under both paths, so the package it left counts too.
+changed="$(git diff --name-only --no-renames "$BEFORE_SHA" "$HEAD_SHA")"
+
+# Any change outside the workspaces and outside this list of files that never reach an
+# app image (docs, CI, editor and repo tooling) deploys both apps: unknown means affected.
+NOT_APP_INPUTS='^((\.agents|\.claude|\.github|\.vite-hooks|\.vscode|docs|infra)/|[^/]+\.md$|(commitlint\.config\.js|\.editorconfig|\.fallowrc\.json|\.gitattributes|\.gitignore|\.gitleaks\.toml|\.graphifyignore|\.hadolint\.yaml|\.mcp\.json|\.postgres-version|release-please-config\.json|\.release-please-manifest\.json|skills-lock\.json|sonar-project\.properties|\.terraform-version)$)'
+root_inputs="$(grep -vE '^(apps|shared)/' <<<"$changed" | grep -vE "$NOT_APP_INPUTS" || true)"
+if [[ -n "$root_inputs" ]]; then
+  echo "Root build input changed; deploying both apps:"
+  echo "$root_inputs"
+  deploy_both
+  exit 0
+fi
+
+# One line per workspace package: name<TAB>dir<TAB>its workspace:* deps.
+graph="$(for manifest in apps/*/package.json shared/*/package.json; do
+  jq -r --arg dir "$(dirname "$manifest")" '[
+    .name, $dir,
+    ([.dependencies, .devDependencies, .peerDependencies, .optionalDependencies] | add // {} | to_entries
+      | map(select(.value | startswith("workspace:")) | .key) | join(" "))
+  ] | @tsv' "$manifest"
+done)"
+
+# A package is affected when a file under it changed...
+affected=""
+while IFS=$'\t' read -r name dir _; do
+  if grep -q "^$dir/" <<<"$changed"; then affected+="$name"$'\n'; fi
+done <<<"$graph"
+
+# ...or when one of its workspace deps is affected (repeat until nothing is added).
+grew=true
+while $grew; do
+  grew=false
+  while IFS=$'\t' read -r name _ deps; do
+    grep -qx "$name" <<<"$affected" && continue
+    for dep in $deps; do
+      if grep -qx "$dep" <<<"$affected"; then
+        affected+="$name"$'\n'
+        grew=true
+        break
+      fi
+    done
+  done <<<"$graph"
+done
+affected="${affected%$'\n'}"
 
 if [[ -z "$affected" ]]; then
   echo "✅ No affected packages; skipping deployment."

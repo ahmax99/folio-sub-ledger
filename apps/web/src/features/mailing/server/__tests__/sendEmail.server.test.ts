@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { sendEmail } from '../sendEmail.server'
 
@@ -30,7 +30,7 @@ describe('sendEmail', () => {
     expect(result._unsafeUnwrap()).toEqual({ id: 'e1' })
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
-        from: 'nextjs-boilerplate <noreply@example.com>',
+        from: 'Folio <noreply@example.com>',
         to: ['a@example.com'],
         subject: 'Hello'
       })

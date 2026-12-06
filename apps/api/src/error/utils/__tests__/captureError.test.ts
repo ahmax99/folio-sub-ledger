@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/bun'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { AppError } from '@/error/lib/AppError.js'
 

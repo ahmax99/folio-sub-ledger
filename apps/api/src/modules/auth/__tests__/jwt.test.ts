@@ -1,5 +1,5 @@
 import { SignJWT } from 'jose'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { COGNITO_AUDIENCE, COGNITO_ISSUER } from '@/constants/index.js'
 

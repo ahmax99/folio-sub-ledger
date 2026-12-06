@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { markInitialized } from '@/config/metrics.server'
 import { requestMetricsMiddleware } from '@/lib/requestMetrics'

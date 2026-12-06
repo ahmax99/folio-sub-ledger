@@ -1,5 +1,5 @@
 import { v7 as uuidv7 } from 'uuid'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { organizationDb } from '@/modules/organizations/organization.db.js'
 import { captureEmf } from '@/test/emf.js'

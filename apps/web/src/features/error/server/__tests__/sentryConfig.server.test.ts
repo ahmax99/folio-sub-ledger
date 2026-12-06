@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/tanstackstart-react'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 
 import { sentryServerOptions } from '@/features/error/server/sentryConfig.server'
 import {

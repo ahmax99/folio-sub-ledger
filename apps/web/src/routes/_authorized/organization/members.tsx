@@ -2,8 +2,11 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { PageTemplate, RouteError } from '@/components/layout'
+import { getUserPermissions } from '@/features/auth/lib/permission'
+import { MemberInvitations } from '@/features/invitations/components/MemberInvitations'
+import { invitationsQueryOptions } from '@/features/invitations/lib/queries'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
-import { MemberList } from '@/features/organization/components/organisms/MemberList'
+import { ManagedMemberList } from '@/features/organization/components/organisms/ManagedMemberList'
 import { MemberListSkeleton } from '@/features/organization/components/organisms/MemberListSkeleton'
 import { membersQueryOptions } from '@/features/organization/lib/queries'
 import { PROTECTED_ROUTES } from '@/lib/routes'
@@ -16,14 +19,25 @@ const MembersPage = () => {
 
   return (
     <PageTemplate back={back} maxWidth="wide">
-      <MemberList currentUserId={user.id} members={data} />
+      <div className="flex flex-col gap-10">
+        <ManagedMemberList
+          currentUserId={user.id}
+          firmName={user.organization.name}
+          members={data}
+        />
+        <MemberInvitations />
+      </div>
     </PageTemplate>
   )
 }
 
 export const Route = createFileRoute('/_authorized/organization/members')({
   loader: ({ context }) =>
-    context.queryClient.ensureQueryData(membersQueryOptions),
+    Promise.all([
+      context.queryClient.ensureQueryData(membersQueryOptions),
+      getUserPermissions(context.user).can('manage', 'User') &&
+        context.queryClient.ensureQueryData(invitationsQueryOptions)
+    ]),
   head: () =>
     generatePageMetadata({
       title: 'Members',

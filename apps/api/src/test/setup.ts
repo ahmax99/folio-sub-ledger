@@ -1,6 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { errAsync, okAsync } from 'neverthrow'
-import { afterAll, beforeEach, vi } from 'vitest'
+import { afterAll, beforeEach, vi } from 'vite-plus/test'
 
 import { AppError } from '@/error/lib/AppError.js'
 import { clearEmf } from '@/test/emf.js'

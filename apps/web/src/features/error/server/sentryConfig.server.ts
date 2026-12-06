@@ -2,6 +2,7 @@ import type { init } from '@sentry/tanstackstart-react'
 import { type SentryRuntimeConfig, sentryOptions } from '@shared/config'
 
 import { env } from '@/config/env.server'
+import { scrubSentryEvent } from '@/features/invitations/utils/scrubInvitationToken'
 
 // One source for the BFF's own Sentry and for the browser's, which reads it through /api/config.
 export const sentryRuntimeConfig = (): SentryRuntimeConfig => ({
@@ -11,8 +12,13 @@ export const sentryRuntimeConfig = (): SentryRuntimeConfig => ({
   tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE
 })
 
+const options = sentryOptions(sentryRuntimeConfig())
+
 // The BFF's own Sentry: the shared options (scrubbing, environment, release, sampling), on in production only.
 export const sentryServerOptions: Parameters<typeof init>[0] = {
-  ...sentryOptions(sentryRuntimeConfig()),
-  enabled: env.NODE_ENV === 'production'
+  ...options,
+  enabled: env.NODE_ENV === 'production',
+  // Defence in depth: the invitation token is never in a server URL by design.
+  beforeSend: (event) => scrubSentryEvent(options.beforeSend(event)),
+  beforeSendTransaction: scrubSentryEvent
 }

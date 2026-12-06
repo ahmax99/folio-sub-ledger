@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/bun'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 
 import { app } from '@/app.js'
 import { sentryOptions } from '@/config/sentry.js'

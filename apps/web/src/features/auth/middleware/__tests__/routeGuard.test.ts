@@ -1,6 +1,6 @@
 import { getCookie } from '@tanstack/react-start/server'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { routeGuardMiddleware } from '../routeGuard'
 

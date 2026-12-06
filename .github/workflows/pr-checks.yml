@@ -3,6 +3,11 @@ name: PR Checks
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    # Skipped only when every changed file matches, so a mixed PR still runs
+    # everything. Markdown formatting is still checked by the pre-commit hook.
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
 
 permissions:
   contents: read
@@ -47,18 +52,37 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # Vite Task fingerprints every task's inputs, so the key only needs to find the newest entry.
+      - name: Restore Vite Task cache
+        id: vite-task-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            vite-task-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Build shared packages
-        run: bunx turbo run build --filter='@shared/*'
+        run: bunx vp run --filter '@shared/*' build
+
+      - name: Save Vite Task cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: ${{ steps.vite-task-cache.outputs.cache-primary-key }}
+
+      - name: Format, lint and type check
+        run: bun run check
 
       - parallel:
           - name: Test web with coverage
-            run: bunx turbo run test:coverage --filter=web
+            run: bun run --cwd apps/web test:coverage
 
           - name: Test API with coverage
-            run: bunx turbo run test:coverage --filter=api
+            run: bun run --cwd apps/api test:coverage
 
       - name: SonarQube Scan
         if: github.actor != 'dependabot[bot]'
-        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

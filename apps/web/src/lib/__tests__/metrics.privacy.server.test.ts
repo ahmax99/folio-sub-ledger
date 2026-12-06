@@ -1,5 +1,5 @@
 import { TelemetryModel } from '@shared/config'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { getTokens } from '@/features/auth/server/token.server'
 import { requestMetricsMiddleware } from '@/lib/requestMetrics'

@@ -13,8 +13,7 @@ coverage
 *.test.ts
 *.spec.ts
 
-# Turbo
-**/.turbo
+.vite-hooks
 
 # Vercel
 .vercel
@@ -61,4 +60,3 @@ docker-compose*
 
 # CI/CD
 .github
-lefthook.yml

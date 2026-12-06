@@ -6,6 +6,18 @@ updates:
       interval: 'weekly'
     cooldown:
       default-days: 7
+    # vite-plus bundles its own core and Vitest: bump them in one PR. In that PR, set the
+    # root `vite` alias and `overrides` to the versions the new vite-plus declares.
+    groups:
+      vite-plus:
+        patterns:
+          - 'vite-plus'
+          - 'vitest'
+          - '@vitest/coverage-v8'
+    # `vite` is an alias of the core package; a plain vite bump would break it.
+    ignore:
+      - dependency-name: 'vite'
+      - dependency-name: '@voidzero-dev/vite-plus-core'
   - package-ecosystem: 'github-actions'
     directories: ['/', '/.github/actions/*']
     schedule:

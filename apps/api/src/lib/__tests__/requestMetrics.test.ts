@@ -1,6 +1,6 @@
 import { errAsync } from 'neverthrow'
 import { v7 as uuidv7 } from 'uuid'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { app } from '@/app.js'
 import type { AppError } from '@/error/lib/AppError.js'

@@ -8,7 +8,7 @@ import {
   METRICS,
   TelemetryModel
 } from '@shared/config'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 const validRecord = () =>
   buildEmfRecord({

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Turborepo monorepo on **Bun** (package manager + runtime). Two apps and shared packages:
+Bun workspace monorepo on **Vite+** (`vite-plus`: lint, format, test, build, tasks, git hooks); **Bun** is the package manager and runtime. Two apps and shared packages:
 
 - `apps/api` — Elysia REST API (Bun runtime), deployed as a Lambda container.
 - `apps/web` — TanStack Start v1 / React 19 app (Vite + Nitro) that acts as a **BFF** (Backend-for-Frontend) in front of the Elysia API.
@@ -41,6 +41,7 @@ Routes are aggregated in `src/routes/index.ts` under prefix `/api/v1`; OpenAPI/S
 - Services query only through the `db` the `organization` macro resolves (built by `organizationDb` in `src/modules/organizations/organization.db.ts`). `db.run((tx) => …)` returns a `ResultAsync` and runs one transaction that switches to the non-owner `folio_app` role and sets `app.org_id` transaction-locally, so nothing leaks through Neon's pooler. Before firm setup, `db` is bound to the caller's `cognitoSub` and can read only their own `users` row. Never query the `prisma` singleton in a service: the runtime users (`folio_runtime_a` / `folio_runtime_b`) hold no table privilege, so only `folio_app` inside `db.run` can read.
 - Every organization-scoped table has `id String @id @default(uuid(7)) @db.Uuid`, an `org_id` of type `@db.Uuid`, `@@unique([orgId, id])`, indexes that lead with `org_id`, and composite foreign keys `(orgId, parentId)` → `(orgId, id)` to other organization-scoped tables. Its migration enables **and forces** RLS with a policy on `NULLIF(current_setting('app.org_id', true), '')::uuid`, so an unset setting matches nothing. `organization.isolation.test.ts` fails for any table without forced RLS.
 - Another firm's resource returns 404, the same as one that doesn't exist.
+- A write that can lower a firm's Owner count locks the organization row first and counts Owners in the same `db.run` (`membership.service.ts`; `docs/decisions/2026-12-05-last-owner-guard-organization-row-lock.md`).
 
 Secrets: in production, `loadSecrets()` reads the runtime database secret from AWS Secrets Manager (`DATABASE_URL_SECRET_NAME`): JSON `{ host, database, active, passwords }`, validated by `DatabaseModel.runtimeSecret` in `@shared/config`. It pins the `active` runtime user at cold start and gives Prisma a password provider that re-reads that user's password every `DATABASE_PASSWORD_TTL_MS`. The migrate job in `deploy.yml` writes the secret once per Neon project (`set-up-runtime-credential.sh`); the passwords do not expire. In dev it reads `.env`. Env is validated with `@t3-oss/env-core` in `src/config/env.ts`.
 
@@ -121,7 +122,7 @@ Classification and later agent features run in the worker Lambda (consumer of th
 ## Shared packages
 
 - **`@shared/config`** — single source of truth for request/response shapes. Schemas live in `src/schemas/*.model.ts` and are imported by both apps for validation and types. Add new validation here, not in an app.
-- **`@shared/neon`** — exports a singleton `prisma` client (`src/client.ts`) using the Neon serverless adapter (WebSocket via `ws`). Schema is `prisma/schema.prisma`; generated client is git-ignored and produced by `db:generate` (neon's `prebuild`, so building the package regenerates it).
+- **`@shared/neon`** — exports a singleton `prisma` client (`src/client.ts`) using the Neon serverless adapter (WebSocket via `ws`). Schema is `prisma/schema.prisma`; generated client is git-ignored and produced by `db:generate`. Neon's `build` task in `shared/neon/vite.config.ts` runs `generate` first, then `vp pack`, so building the package regenerates it.
 
 ## Infra & deploy
 

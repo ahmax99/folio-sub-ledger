@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { testUser } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
@@ -14,6 +14,12 @@ describe('PageHeader', () => {
       screen.getByRole('button', { name: /sign in/i }).getAttribute('href')
     ).toBe('/auth/login')
     expect(screen.queryByRole('button', { name: 'Sign Out' })).toBeNull()
+  })
+
+  it('can leave sign in out, for pages with their own sign-in action', async () => {
+    await renderWithProviders(<PageHeader showSignIn={false} user={null} />)
+
+    expect(screen.queryByRole('button', { name: /sign in/i })).toBeNull()
   })
 
   it('shows the firm, role and account links to members', async () => {

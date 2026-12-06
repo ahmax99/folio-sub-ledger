@@ -1,8 +1,8 @@
 # Owners get Analyst abilities
 
-- Status: Proposed
+- Status: Accepted
 - Proposed: 2026-11-21 by Claude, from the Sprint 2 plan (#60) and the roadmap
-- Accepted:
+- Accepted: 2026-12-05 by owner
 - Supersedes: none
 
 ## Context
@@ -21,7 +21,7 @@ We will make the Owner role a superset of the Analyst role. Every ability grante
 - `getUserPermissions` builds the Analyst rules in one place and applies them to both roles, so the two can't drift.
 - This decision does not give Owners the Reviewer role's abilities. R5 decides those, and must say whether one person may approve their own work.
 
-**Business justification.** In a small firm the Owner is usually also the main practitioner. Option 2 would force them to keep a second identity, and under `2026-11-21-one-firm-per-user.md` that also means a second email address. That friction lands on the first user of every new firm.
+**Business justification.** In a small firm the Owner is usually also the main practitioner. Option 2 would force them to keep a second identity, and before `2026-12-05-several-firms-per-user.md` that also meant a second email address. That friction lands on the first user of every new firm.
 
 **Technical justification.** A superset is one shared rule set. It adds no new code path and is simple to test.
 

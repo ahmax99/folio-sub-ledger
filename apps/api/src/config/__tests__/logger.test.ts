@@ -1,6 +1,6 @@
 import pino from 'pino'
 import { v7 as uuidv7 } from 'uuid'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { captureEmf } from '@/test/emf.js'
 import { seedOwner, send } from '@/test/fixtures.js'

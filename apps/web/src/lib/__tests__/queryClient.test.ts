@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { AppError } from '@/features/error/lib/AppError'
 import { showError } from '@/features/error/lib/showError'
@@ -16,8 +16,8 @@ vi.mock('@/features/error/lib/showError', () => ({
 const failing = (error: AppError) => () => Promise.reject(error)
 
 describe('createQueryClient', () => {
-  it('reports every failed mutation once', async () => {
-    const error = new AppError('BAD_REQUEST')
+  it('shows a failed mutation without capturing it again', async () => {
+    const error = new AppError('INTERNAL_ERROR')
     const client = createQueryClient()
 
     await client
@@ -26,8 +26,25 @@ describe('createQueryClient', () => {
       .execute(undefined)
       .catch(() => undefined)
 
-    expect(captureError).toHaveBeenCalledWith(error)
+    expect(captureError).not.toHaveBeenCalled()
     expect(showError).toHaveBeenCalledWith(error)
+  })
+
+  it('neither shows nor captures a mutation with meta.inlineError', async () => {
+    const error = new AppError('BAD_REQUEST')
+    const client = createQueryClient()
+
+    await client
+      .getMutationCache()
+      .build(client, {
+        mutationFn: failing(error),
+        meta: { inlineError: true }
+      })
+      .execute(undefined)
+      .catch(() => undefined)
+
+    expect(captureError).not.toHaveBeenCalled()
+    expect(showError).not.toHaveBeenCalled()
   })
 
   it('stays quiet when a first load fails, since the page shows the error', async () => {

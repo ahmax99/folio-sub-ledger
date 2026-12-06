@@ -8,11 +8,19 @@ export const PROTECTED_ROUTES = {
 
 export const PUBLIC_ROUTES = {
   HOME: '/',
-  CONTACT_US: '/contact'
+  CONTACT_US: '/contact',
+  INVITATION_ACCEPT: '/invitations/accept'
 } as const
 
 export const PUBLIC_AUTH_ROUTES = {
   LOGIN: '/auth/login'
+} as const
+
+// Paths on the Cognito managed-login domain.
+export const COGNITO_ROUTES = {
+  // Takes the same parameters as /oauth2/authorize.
+  SIGN_UP: '/signup',
+  LOGOUT: '/logout'
 } as const
 
 // Every file under src/routes/api, so the request metrics can name a route without ever reading the URL.

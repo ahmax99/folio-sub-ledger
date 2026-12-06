@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia'
-import { expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vite-plus/test'
 
 import { markInitialized } from '@/config/metrics.js'
 import { requestMetrics } from '@/lib/requestMetrics.js'

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { routes } from '@/routes/index.js'
 import { send } from '@/test/fixtures.js'
@@ -12,6 +12,7 @@ describe('routes', () => {
     expect(Object.keys(paths)).toEqual(
       expect.arrayContaining([
         '/api/v1/images/*',
+        '/api/v1/invitations/',
         '/api/v1/organizations/',
         '/api/v1/users/',
         '/api/v1/users/me',

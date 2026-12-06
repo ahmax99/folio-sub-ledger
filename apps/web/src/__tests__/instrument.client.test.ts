@@ -1,5 +1,5 @@
 import { init, replayIntegration } from '@sentry/tanstackstart-react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 vi.mock('@sentry/tanstackstart-react', () => ({
   init: vi.fn(),
