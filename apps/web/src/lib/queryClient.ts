@@ -7,12 +7,9 @@ import {
 
 import { mapToAppError } from '@/features/error/lib/mapToAppError'
 import { showError } from '@/features/error/lib/showError'
-import { captureError } from '@/features/error/utils/captureError'
-
+// Queries and mutations call server functions, which already reported any 5xx to Sentry: only show it here.
 const reportError = (error: unknown, { show = true } = {}) => {
-  const appError = mapToAppError(error)
-  captureError(appError)
-  if (show) showError(appError)
+  if (show) showError(mapToAppError(error))
 }
 
 const shouldRetry = (failureCount: number, error: unknown) =>

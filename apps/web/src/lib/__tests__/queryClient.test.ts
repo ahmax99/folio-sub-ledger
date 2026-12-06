@@ -16,8 +16,8 @@ vi.mock('@/features/error/lib/showError', () => ({
 const failing = (error: AppError) => () => Promise.reject(error)
 
 describe('createQueryClient', () => {
-  it('reports every failed mutation once', async () => {
-    const error = new AppError('BAD_REQUEST')
+  it('shows a failed mutation without capturing it again', async () => {
+    const error = new AppError('INTERNAL_ERROR')
     const client = createQueryClient()
 
     await client
@@ -26,11 +26,11 @@ describe('createQueryClient', () => {
       .execute(undefined)
       .catch(() => undefined)
 
-    expect(captureError).toHaveBeenCalledWith(error)
+    expect(captureError).not.toHaveBeenCalled()
     expect(showError).toHaveBeenCalledWith(error)
   })
 
-  it('reports a mutation with meta.inlineError without showing it', async () => {
+  it('neither shows nor captures a mutation with meta.inlineError', async () => {
     const error = new AppError('BAD_REQUEST')
     const client = createQueryClient()
 
@@ -43,7 +43,7 @@ describe('createQueryClient', () => {
       .execute(undefined)
       .catch(() => undefined)
 
-    expect(captureError).toHaveBeenCalledWith(error)
+    expect(captureError).not.toHaveBeenCalled()
     expect(showError).not.toHaveBeenCalled()
   })
 

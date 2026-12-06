@@ -59,4 +59,10 @@ describe('mapToAppError', () => {
       message
     })
   })
+
+  it('keeps the original Error as the cause', () => {
+    const thrown = new Error('boom')
+
+    expect(mapToAppError(thrown).cause).toBe(thrown)
+  })
 })

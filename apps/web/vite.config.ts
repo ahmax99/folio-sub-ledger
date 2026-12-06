@@ -30,6 +30,8 @@ export default defineConfig(({ command, mode }) => ({
     }
   },
   ...(command === 'build' && { ssr: { noExternal: true } }),
+  // Maps without a sourceMappingURL comment: deploy uploads them to Sentry and never to the public bucket.
+  build: { sourcemap: 'hidden' },
   // Vitest loads only svgr; the Start and Nitro plugins need a server build.
   plugins:
     mode === 'test'
