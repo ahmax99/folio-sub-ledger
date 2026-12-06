@@ -7,8 +7,8 @@ import {
 import { errAsync, okAsync } from 'neverthrow'
 
 import { MEMBER_LIST_LIMIT } from '@/constants/index.js'
-import { authorizeResource } from '@/lib/authorizeResource.js'
 import { type AppAbility, subject } from '@/lib/casl-prisma.js'
+import { requireFound, requirePermission } from '@/lib/guards.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { OrganizationDb } from '@/modules/organizations/organization.db.js'
 
@@ -26,24 +26,22 @@ export const UserService = {
     ability: AppAbility,
     action: 'read' | 'update' | 'delete' | 'manage'
   ) =>
-    authorizeResource(
+    requireFound(
       db.run((tx) =>
         tx.user.findFirst({
           where: { AND: [accessibleBy(ability).ofType('User'), { id }] }
         })
       ),
-      {
-        notFound: 'User not found',
-        forbidden: `Cannot ${action} this user`,
-        can: (user) => ability.can(action, subject('User', user))
-      }
+      'User not found'
+    ).andThen((user) =>
+      requirePermission(
+        ability.can(action, subject('User', user)),
+        `Cannot ${action} this user`
+      ).map(() => user)
     ),
 
   listMembers: (db: OrganizationDb, ability: AppAbility) =>
-    authorizeResource(ability, {
-      forbidden: 'Cannot list users',
-      can: (granted) => granted.can('read', 'User')
-    })
+    requirePermission(ability.can('read', 'User'), 'Cannot list users')
       .andThen(() =>
         db.run((tx) =>
           tx.user.findMany({
@@ -72,14 +70,14 @@ export const UserService = {
     ),
 
   getMe: (cognitoSub: AuthUser['cognitoSub'], db: OrganizationDb) =>
-    authorizeResource(
+    requireFound(
       db.run((tx) =>
         tx.user.findUnique({
           where: { cognitoSub },
           include: { organization: { select: { id: true, name: true } } }
         })
       ),
-      { notFound: 'User not found' }
+      'User not found'
     ),
 
   update: (

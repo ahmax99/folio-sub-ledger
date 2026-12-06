@@ -20,8 +20,8 @@ import {
   INVITATION_PENDING_LIMIT,
   INVITATION_TTL_MS
 } from '@/constants/index.js'
-import { authorizeResource } from '@/lib/authorizeResource.js'
 import { type AppAbility, subject } from '@/lib/casl-prisma.js'
+import { requireFound, requirePermission } from '@/lib/guards.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { Member } from '@/modules/auth/permission.js'
 import { InvitationDb } from '@/modules/invitations/invitation.db.js'
@@ -298,7 +298,7 @@ export const InvitationService = {
   ) =>
     requireOwner(member, ability, 'delete', 'Cannot revoke invitations')
       .andThen((owner) =>
-        authorizeResource(
+        requireFound(
           db.run(async (tx) => {
             await InvitationDb.purgeExpiredEmails(tx)
 
@@ -311,13 +311,13 @@ export const InvitationService = {
               }
             })
           }),
-          {
-            notFound: 'Invitation not found',
-            forbidden: 'Cannot revoke this invitation',
-            can: (invitation) =>
-              ability.can('delete', subject('Invitation', invitation))
-          }
-        ).map((invitation) => ({ owner, invitation }))
+          'Invitation not found'
+        ).andThen((invitation) =>
+          requirePermission(
+            ability.can('delete', subject('Invitation', invitation)),
+            'Cannot revoke this invitation'
+          ).map(() => ({ owner, invitation }))
+        )
       )
       .andThen(({ owner, invitation }) =>
         db
