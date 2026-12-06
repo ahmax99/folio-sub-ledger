@@ -1,9 +1,9 @@
 import { getRequest } from '@tanstack/react-start/server'
 
+import { AppError } from '@shared/config'
 import { refreshTokenGrant } from 'openid-client'
 
 import { logger } from '@/config/logger.server'
-import { AppError } from '@/features/error/lib/AppError'
 
 import { getOIDCClient } from './cognito.server'
 import { destroySession, getSession, setSessionData } from './session.server'

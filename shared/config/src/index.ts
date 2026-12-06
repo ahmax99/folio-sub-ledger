@@ -1,5 +1,6 @@
 export * from './constants/errorDefinition.js'
 export * from './constants/invitationMessages.js'
 export * from './constants/memberMessages.js'
+export * from './errors/AppError.js'
 export * from './observability/sentry.js'
 export * from './schemas/index.js'

@@ -1,7 +1,6 @@
 import * as Sentry from '@sentry/bun'
+import { AppError } from '@shared/config'
 import { describe, expect, it, vi } from 'vite-plus/test'
-
-import { AppError } from '@/error/lib/AppError.js'
 
 vi.mock('@sentry/bun', () => ({ captureException: vi.fn() }))
 

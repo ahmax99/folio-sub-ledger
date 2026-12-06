@@ -1,6 +1,6 @@
 import { createStore } from '@tanstack/react-store'
 
-import type { AppError } from '../lib/AppError'
+import type { AppError } from '@shared/config'
 
 interface ErrorState {
   error?: AppError

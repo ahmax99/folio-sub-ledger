@@ -1,9 +1,8 @@
-import type { FieldErrors } from '@shared/config'
+import { AppError, type FieldErrors, toErrorResponse } from '@shared/config'
 import { Elysia, ValidationError } from 'elysia'
 
 import { logger } from '@/config/logger.js'
 import { withRequestId } from '@/config/requestContext.js'
-import { AppError } from '@/error/lib/AppError.js'
 import { captureError } from '@/error/utils/captureError.js'
 import { mapToAppError } from '@/error/utils/catchError.js'
 
@@ -31,14 +30,14 @@ export const errorHandler = new Elysia({ name: 'error-handler' })
         method: request.method
       })
 
-      return withRequestId(error.toResponse())
+      return withRequestId(toErrorResponse(error))
     }
 
     if (error instanceof ValidationError)
-      return withRequestId(toBadRequest(error).toResponse())
+      return withRequestId(toErrorResponse(toBadRequest(error)))
 
     const appError = mapToAppError(error)
     captureError(appError)
 
-    return withRequestId(appError.toResponse())
+    return withRequestId(toErrorResponse(appError))
   })

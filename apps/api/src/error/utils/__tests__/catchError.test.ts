@@ -1,7 +1,7 @@
 import { ForbiddenError } from '@casl/ability'
+import { AppError } from '@shared/config'
 import { describe, expect, it } from 'vite-plus/test'
 
-import { AppError } from '@/error/lib/AppError.js'
 import { captureError } from '@/error/utils/captureError.js'
 import { catchAsyncError, mapToAppError } from '@/error/utils/catchError.js'
 import { getUserPermissions } from '@/modules/auth/permission.js'

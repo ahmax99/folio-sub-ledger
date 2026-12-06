@@ -3,7 +3,8 @@
 
 import { useEffect } from 'react'
 
-import { AppError } from '@/features/error/lib/AppError'
+import { AppError } from '@shared/config'
+
 import { errorStore } from '@/features/error/stores/errorStore'
 
 export const TriggerTestError = () => {

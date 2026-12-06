@@ -1,9 +1,12 @@
 import { accessibleBy } from '@casl/prisma'
-import type { UpdateUserBody, UserIdParams } from '@shared/config'
+import {
+  type UpdateUserBody,
+  type UserIdParams,
+  AppError
+} from '@shared/config'
 import { errAsync, okAsync } from 'neverthrow'
 
 import { MEMBER_LIST_LIMIT } from '@/constants/index.js'
-import { AppError } from '@/error/lib/AppError.js'
 import { authorizeResource } from '@/lib/authorizeResource.js'
 import { type AppAbility, subject } from '@/lib/casl-prisma.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'

@@ -1,9 +1,12 @@
 import { useState } from 'react'
 
-import { type CreateInvitationBody, InvitationModel } from '@shared/config'
+import {
+  type CreateInvitationBody,
+  InvitationModel,
+  AppError
+} from '@shared/config'
 
 import { SectionHeading } from '@/components/molecules'
-import { AppError } from '@/features/error/lib/AppError'
 import { useAppForm } from '@/lib/form'
 
 import { INVITABLE_ROLE_OPTIONS } from '../../constants/roles'

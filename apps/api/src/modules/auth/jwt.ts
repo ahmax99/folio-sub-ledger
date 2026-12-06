@@ -1,3 +1,4 @@
+import { AppError } from '@shared/config'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { err, ok, ResultAsync } from 'neverthrow'
 
@@ -6,7 +7,6 @@ import {
   COGNITO_ISSUER,
   COGNITO_JWKS_URI
 } from '@/constants/index.js'
-import { AppError } from '@/error/lib/AppError.js'
 
 const JWKS = createRemoteJWKSet(new URL(COGNITO_JWKS_URI))
 

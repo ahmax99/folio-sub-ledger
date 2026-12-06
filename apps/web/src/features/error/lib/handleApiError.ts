@@ -1,6 +1,5 @@
+import type { AppError } from '@shared/config'
 import type { ResultAsync } from 'neverthrow'
-
-import type { AppError } from './AppError'
 
 export const handleApiError = async <T>(
   resultAsync: ResultAsync<T, AppError>

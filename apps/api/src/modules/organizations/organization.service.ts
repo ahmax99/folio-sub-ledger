@@ -1,9 +1,8 @@
-import type { SetupOrganizationBody } from '@shared/config'
+import { type SetupOrganizationBody, AppError } from '@shared/config'
 import { errAsync, okAsync } from 'neverthrow'
 import { v7 as uuidv7 } from 'uuid'
 
 import { logger } from '@/config/logger.js'
-import { AppError } from '@/error/lib/AppError.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { Member } from '@/modules/auth/permission.js'
 import { organizationDb } from '@/modules/organizations/organization.db.js'

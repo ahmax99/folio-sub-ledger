@@ -5,14 +5,14 @@ import {
   MEMBER_MESSAGES,
   type MemberListItem,
   type Role,
-  type UserIdParams
+  type UserIdParams,
+  AppError
 } from '@shared/config'
 import type { Prisma } from '@shared/neon'
 import { errAsync, okAsync } from 'neverthrow'
 
 import { env } from '@/config/env.js'
 import { logger } from '@/config/logger.js'
-import { AppError } from '@/error/lib/AppError.js'
 import { catchAsyncError } from '@/error/utils/catchError.js'
 import type { AppAbility } from '@/lib/casl-prisma.js'
 import { cognitoClient } from '@/lib/cognito.js'

@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 
-import { AppError } from '@/features/error/lib/AppError'
+import { AppError } from '@shared/config'
 
 import type { SessionState } from './lib/access'
 import { handleLogout } from './server/auth.server'

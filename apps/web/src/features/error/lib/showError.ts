@@ -1,9 +1,11 @@
-import { ERROR_DEFINITIONS, type ErrorCode } from '@shared/config'
+import {
+  ERROR_DEFINITIONS,
+  type ErrorCode,
+  type AppError
+} from '@shared/config'
 import { toast } from 'sonner'
 
 import { errorStore } from '../stores/errorStore'
-
-import type { AppError } from './AppError'
 
 const ERROR_DISPLAY: Record<ErrorCode, 'toast' | 'screen'> = {
   NOT_FOUND: 'toast',

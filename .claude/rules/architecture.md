@@ -6,7 +6,7 @@ Bun workspace monorepo on **Vite+** (`vite-plus`: lint, format, test, build, tas
 
 - `apps/api` — Elysia REST API (Bun runtime), deployed as a Lambda container.
 - `apps/web` — TanStack Start v1 / React 19 app (Vite + Nitro) that acts as a **BFF** (Backend-for-Frontend) in front of the Elysia API.
-- `shared/config` — Zod schemas (`*.model.ts`), shared error definitions. Published as `@shared/config`.
+- `shared/config` — Zod schemas (`*.model.ts`), shared error definitions and the `AppError` class. Published as `@shared/config`.
 - `shared/neon` — Prisma client for Neon serverless Postgres. Published as `@shared/neon`.
 - `shared/typescript-config` — base tsconfigs extended via `extends`.
 
@@ -27,7 +27,7 @@ Routes are aggregated in `src/routes/index.ts` under prefix `/api/v1`; OpenAPI/S
 **Error handling:**
 
 - Services wrap promises in `catchAsyncError(promise)` (`src/error/utils/catchError.ts`), which returns a `ResultAsync` and maps any thrown value to an `AppError` via `mapToAppError` (also captures to Sentry).
-- Inside service logic, signal failures by `throw new AppError('NOT_FOUND' | 'FORBIDDEN' | ..., msg)`. Error codes are defined in `@shared/config` (`errorDefinition`).
+- Inside service logic, signal failures by `throw new AppError('NOT_FOUND' | 'FORBIDDEN' | ..., msg)`. The `AppError` class, the error codes (`errorDefinition`) and `toErrorResponse` (which turns an `AppError` into the `ErrorBody` response, for the API's `errorHandler` and the BFF's `withRequestLogging`) live in `@shared/config`; each app keeps its own `catchError`, because the Sentry SDKs differ.
 - Controllers call `handleApiError(resultAsync)`, which awaits the Result and re-throws `result.error`; the mounted `errorHandler` plugin converts it to the HTTP response.
 
 **Auth & authorization:**

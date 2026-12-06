@@ -1,8 +1,7 @@
-import type { Organization } from '@shared/config'
+import { type Organization, AppError } from '@shared/config'
 import { type Prisma, prisma } from '@shared/neon'
 import type { ResultAsync } from 'neverthrow'
 
-import type { AppError } from '@/error/lib/AppError.js'
 import { catchAsyncError } from '@/error/utils/catchError.js'
 import { queryTiming, timeTransaction } from '@/lib/queryTiming.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'

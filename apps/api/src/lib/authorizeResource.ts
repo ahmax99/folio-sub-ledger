@@ -1,6 +1,6 @@
+import { AppError } from '@shared/config'
 import { err, ok, ResultAsync } from 'neverthrow'
 
-import { AppError } from '@/error/lib/AppError.js'
 import { catchAsyncError } from '@/error/utils/catchError.js'
 
 interface AuthorizeResourceOptions<TRecord> {

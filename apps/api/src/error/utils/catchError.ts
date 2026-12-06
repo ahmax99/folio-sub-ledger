@@ -1,21 +1,8 @@
 import { ForbiddenError } from '@casl/ability'
+import { AppError, stringifyUnknownError } from '@shared/config'
 import { ResultAsync } from 'neverthrow'
 
-import { AppError } from '@/error/lib/AppError.js'
 import { captureError } from '@/error/utils/captureError.js'
-
-const stringifyUnknownError = (error: unknown) => {
-  switch (typeof error) {
-    case 'string':
-      return error
-    case 'object':
-      if (error === null) return 'null'
-
-      return JSON.stringify(error)
-    default:
-      return String(error)
-  }
-}
 
 export const mapToAppError = (error: unknown) => {
   switch (true) {
