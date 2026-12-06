@@ -10,9 +10,6 @@ import { RevokeInvitation } from './RevokeInvitation'
 
 const HEADING_ID = 'pending-heading'
 
-// The revoked row is gone, so keep keyboard users anchored on the list.
-const focusHeading = () => document.getElementById(HEADING_ID)?.focus()
-
 export const PendingInvitationList = () => {
   const { data: invitations } = useSuspenseQuery(invitationsQueryOptions)
 
@@ -45,7 +42,8 @@ export const PendingInvitationList = () => {
               actions={
                 <RevokeInvitation
                   invitation={invitation}
-                  onRevoked={focusHeading}
+                  // The revoked row is gone, so keep keyboard users anchored on the list.
+                  onRevoked={() => document.getElementById(HEADING_ID)?.focus()}
                 />
               }
               invitation={invitation}

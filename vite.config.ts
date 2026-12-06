@@ -65,7 +65,6 @@ export default defineConfig({
     },
     rules: {
       'typescript/no-explicit-any': 'error',
-      // conventions.md: `const` arrow functions, not `function` declarations.
       'eslint/func-style': ['error', 'expression']
     },
     ignorePatterns: [
