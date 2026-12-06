@@ -6,7 +6,11 @@ import { refreshTokenGrant } from 'openid-client'
 import { logger } from '@/config/logger.server'
 
 import { getOIDCClient } from './cognito.server'
-import { destroySession, getSession, setSessionData } from './session.server'
+import {
+  destroySession,
+  getSessionData,
+  setSessionData
+} from './session.server'
 
 const log = logger.child({ module: 'token' })
 
@@ -22,7 +26,10 @@ const isInvalidGrant = (error: unknown) =>
   error.error === 'invalid_grant'
 
 const refreshTokens = async () => {
-  const [session, config] = await Promise.all([getSession(), getOIDCClient()])
+  const [session, config] = await Promise.all([
+    getSessionData(),
+    getOIDCClient()
+  ])
 
   if (!session.refreshToken) {
     log.warn('Token refresh failed: no refresh token')

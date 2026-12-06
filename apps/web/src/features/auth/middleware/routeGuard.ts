@@ -1,6 +1,7 @@
 import { createMiddleware } from '@tanstack/react-start'
 import { getCookie } from '@tanstack/react-start/server'
 
+import { SESSION_COOKIE_NAME } from '@/features/auth/constants/cookie'
 import { redirectResponse } from '@/lib/redirectResponse'
 import {
   PROTECTED_ROUTES,
@@ -18,7 +19,7 @@ export const routeGuardMiddleware = createMiddleware({
 }).server(({ pathname, next, handlerType }) => {
   if (handlerType !== 'router') return next()
 
-  const isAuthenticated = !!getCookie('auth_session')
+  const isAuthenticated = !!getCookie(SESSION_COOKIE_NAME)
 
   if (!isAuthenticated && isProtectedPath(pathname))
     return redirectResponse(

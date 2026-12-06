@@ -5,6 +5,7 @@ import { AuthModel } from '@/features/auth/schemas/auth.schema'
 import { handleCallback } from '@/features/auth/server/auth.server'
 import { redirectResponse } from '@/lib/redirectResponse'
 import { withRequestLogging } from '@/lib/requestLogging.server'
+import { loginErrorPath } from '@/lib/routes'
 
 export const Route = createFileRoute('/api/auth/callback')({
   server: {
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/api/auth/callback')({
         )
         if (!params.success)
           return redirectResponse(
-            new URL('/auth/login?error=invalid_callback', env.BASE_URL)
+            new URL(loginErrorPath('invalid_callback'), env.BASE_URL)
           )
 
         // Behind CloudFront + Lambda Function URL, request.url reflects the Lambda hostname (CloudFront strips the viewer Host for OAC SigV4 signing).
