@@ -81,7 +81,6 @@ export const RemoveMemberDialog = ({
       rows={[
         {
           label: 'Member',
-          // Truncate the email, never the marker that says this row is yours.
           value: (
             <span className="flex min-w-0 gap-1">
               <span className="truncate">{member.email}</span>

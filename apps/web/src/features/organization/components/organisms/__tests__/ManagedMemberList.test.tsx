@@ -238,7 +238,6 @@ describe('ManagedMemberList', () => {
       within(dialog).getByRole('button', { name: 'Become Analyst' })
     )
 
-    // The board's copy names the firm; the API message stays generic.
     expect((await within(dialog).findByRole('alert')).textContent).toBe(
       'Acme must keep at least one Owner. Make another member an Owner first.'
     )
@@ -263,7 +262,6 @@ describe('ManagedMemberList', () => {
     )
     const remove = await screen.findByRole('alertdialog')
     expect(within(remove).getByText('Remove yourself from Acme?'))
-    // The self marker survives truncation of a long email.
     expect(within(remove).getByText('(you)')).toBeDefined()
     expect(
       within(remove).getByRole('button', { name: 'Remove me and sign out' })

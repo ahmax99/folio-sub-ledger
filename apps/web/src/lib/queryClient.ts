@@ -11,7 +11,6 @@ import { captureError } from '@/features/error/utils/captureError'
 
 declare module '@tanstack/react-query' {
   interface Register {
-    // A mutation whose UI shows its own error (a dialog) skips the global display.
     mutationMeta: { inlineError?: boolean }
   }
 }

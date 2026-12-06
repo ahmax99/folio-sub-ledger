@@ -28,8 +28,7 @@ export interface MemberDialogProps {
   title: string
   description: string
   rows: React.ComponentProps<typeof DialogSummary>['rows']
-  // The menu item that opened the dialog is gone by then; its row trigger is the place to return to.
-  // A ref, not an element: Base UI remounts the trigger button each time its menu opens.
+  // A ref, not an element: Base UI remounts the row's trigger each time its menu opens.
   returnFocus: React.RefObject<HTMLElement | null> | null
   callout?: { tone: 'blocking' | 'pending'; text: string }
   // Without an action, the dialog only offers Close (the partial-removal notice).
@@ -42,7 +41,6 @@ export interface MemberDialogProps {
   }
 }
 
-// Shared frame for the change-role and remove dialogs: summary, callout, Cancel first in focus.
 export const MemberDialog = ({
   open,
   onClose,
@@ -98,7 +96,6 @@ export const MemberDialog = ({
               onClick={action.onConfirm}
               variant={action.destructive ? 'destructive' : 'default'}
             >
-              {/* The swap keeps the label's width while the spinner shows. */}
               {isPending ? (
                 <LoadingSwap isLoading>{action.label}</LoadingSwap>
               ) : (

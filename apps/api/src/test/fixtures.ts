@@ -20,7 +20,6 @@ export const seedOwner = (
     }
   })
 
-// A second Owner in an existing firm.
 export const addOwner = (orgId: string, token: Token = 'other-token') =>
   ownerPrisma.user.create({ data: { ...userOf(token), role: 'OWNER', orgId } })
 

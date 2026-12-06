@@ -47,8 +47,7 @@ const deleteIdentity = (cognitoSub: string) => {
   ])
 }
 
-// Every write that can lower a firm's Owner count takes this lock before counting,
-// so two concurrent writes can't both see "another Owner remains" (Prisma has no FOR UPDATE).
+// Lock before counting Owners, so two concurrent writes can't both see "another Owner remains".
 const lockOrganization = (tx: Prisma.TransactionClient, orgId: string) =>
   tx.$executeRaw`SELECT 1 FROM organizations WHERE id = ${orgId}::uuid FOR UPDATE`
 
@@ -122,8 +121,7 @@ export const MembershipService = {
       })
   },
 
-  // One path for "Owner removes a member" and "Delete my account": the row (or a sole
-  // member's firm) goes first, so access ends even if the Cognito delete then fails.
+  // Also serves "Delete my account". The row goes first, so access ends even if the Cognito delete fails.
   remove: (
     id: UserIdParams['id'],
     actor: Member | null,

@@ -85,7 +85,6 @@ const OwnerMemberList = ({
   )
 }
 
-// Row actions render only for callers who can manage users (Owners); the API enforces the same rule.
 export const ManagedMemberList = (props: Readonly<MemberListProps>) =>
   useAbility<AppAbility>().can('manage', 'User') ? (
     <OwnerMemberList {...props} />

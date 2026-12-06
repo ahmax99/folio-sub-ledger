@@ -51,7 +51,6 @@ export const MemberActions = ({
       <DropdownMenuContent>
         <DropdownMenuRadioGroup
           onValueChange={(role: Role) => {
-            // Picking the current role is a no-op; any other role asks for confirmation first.
             if (role !== member.role) onChangeRole(role, triggerRef)
           }}
           value={member.role}
