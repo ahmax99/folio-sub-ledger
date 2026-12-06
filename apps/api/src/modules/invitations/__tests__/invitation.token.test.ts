@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
 
+import { INVITATION_MESSAGES } from '@shared/config'
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
   createInvitationToken,
-  INVITATION_NOT_FOUND,
   parseInvitationToken
 } from '@/modules/invitations/invitation.token.js'
 
@@ -54,7 +54,7 @@ describe('invitation token', () => {
 
       expect(error).toMatchObject({
         code: 'NOT_FOUND',
-        message: INVITATION_NOT_FOUND
+        message: INVITATION_MESSAGES.notFound
       })
     }
   )

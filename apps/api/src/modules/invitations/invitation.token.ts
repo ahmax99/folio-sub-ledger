@@ -1,13 +1,10 @@
 import { createHash, getRandomValues, timingSafeEqual } from 'node:crypto'
 
+import { INVITATION_MESSAGES } from '@shared/config'
 import { err, ok } from 'neverthrow'
 import { z } from 'zod'
 
 import { AppError } from '@/error/lib/AppError.js'
-
-// Every invalid-token outcome returns this, so a caller learns nothing about why.
-export const INVITATION_NOT_FOUND =
-  'This invitation is not valid. Ask the firm to send a new one.'
 
 const SECRET = /^[A-Za-z0-9_-]{43}$/
 
@@ -30,7 +27,7 @@ export const parseInvitationToken = (token: string) => {
     secret !== undefined &&
     SECRET.test(secret)
     ? ok({ orgId, tokenHash: hash(secret) })
-    : err(new AppError('NOT_FOUND', INVITATION_NOT_FOUND))
+    : err(new AppError('NOT_FOUND', INVITATION_MESSAGES.notFound))
 }
 
 export const hashesMatch = (a: string, b: string) =>

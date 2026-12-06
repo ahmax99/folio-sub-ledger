@@ -19,6 +19,3 @@ export const ACCEPT_REFUSAL_TITLES: Record<AcceptRefusalCode, string> = {
   FORBIDDEN: "You can't accept this invitation with this account",
   CONFLICT: "You're already a member"
 }
-
-export const INVALID_INVITATION_MESSAGE =
-  'This invitation is not valid. Ask the firm to send a new one.'

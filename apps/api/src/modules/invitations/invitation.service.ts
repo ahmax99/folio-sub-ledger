@@ -1,12 +1,13 @@
 import { accessibleBy } from '@casl/prisma'
-import type {
-  AcceptedInvitation,
-  CreateInvitationBody,
-  CreatedInvitation,
-  InvitableRole,
-  InvitationIdParams,
-  InvitationLanding,
-  InvitationList
+import {
+  type AcceptedInvitation,
+  type CreateInvitationBody,
+  type CreatedInvitation,
+  type InvitableRole,
+  INVITATION_MESSAGES,
+  type InvitationIdParams,
+  type InvitationLanding,
+  type InvitationList
 } from '@shared/config'
 import type { Prisma, Role } from '@shared/neon'
 import { errAsync, okAsync } from 'neverthrow'
@@ -26,7 +27,6 @@ import type { Member } from '@/modules/auth/permission.js'
 import { InvitationDb } from '@/modules/invitations/invitation.db.js'
 import {
   createInvitationToken,
-  INVITATION_NOT_FOUND,
   parseInvitationToken
 } from '@/modules/invitations/invitation.token.js'
 import type { OrganizationDb } from '@/modules/organizations/organization.db.js'
@@ -96,20 +96,14 @@ type RefusalReason =
   | 'lost_race'
 
 const REFUSALS = {
-  not_found: ['NOT_FOUND', INVITATION_NOT_FOUND],
-  used: ['NOT_FOUND', INVITATION_NOT_FOUND],
-  revoked: ['NOT_FOUND', INVITATION_NOT_FOUND],
-  expired: ['NOT_FOUND', INVITATION_NOT_FOUND],
-  unverified: [
-    'FORBIDDEN',
-    'Verify your email address before accepting this invitation'
-  ],
-  email_mismatch: [
-    'FORBIDDEN',
-    'This invitation was sent to a different email address. Sign in with that address.'
-  ],
-  already_member: ['CONFLICT', 'You are already a member of this firm'],
-  lost_race: ['NOT_FOUND', INVITATION_NOT_FOUND]
+  not_found: ['NOT_FOUND', INVITATION_MESSAGES.notFound],
+  used: ['NOT_FOUND', INVITATION_MESSAGES.notFound],
+  revoked: ['NOT_FOUND', INVITATION_MESSAGES.notFound],
+  expired: ['NOT_FOUND', INVITATION_MESSAGES.notFound],
+  unverified: ['FORBIDDEN', INVITATION_MESSAGES.unverified],
+  email_mismatch: ['FORBIDDEN', INVITATION_MESSAGES.emailMismatch],
+  already_member: ['CONFLICT', INVITATION_MESSAGES.alreadyMember],
+  lost_race: ['NOT_FOUND', INVITATION_MESSAGES.notFound]
 } as const satisfies Record<RefusalReason, readonly [AppError['code'], string]>
 
 const findUsable = (token: string) =>
@@ -381,7 +375,7 @@ export const InvitationService = {
             role: invitableRole(invitation.role),
             expiresAt: invitation.expiresAt.toISOString()
           })
-        : errAsync(new AppError('NOT_FOUND', INVITATION_NOT_FOUND))
+        : errAsync(new AppError('NOT_FOUND', INVITATION_MESSAGES.notFound))
     ),
 
   accept: (token: string, user: AuthUser) =>

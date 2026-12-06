@@ -5,6 +5,7 @@ import {
   type CreateInvitationBody,
   type CreatedInvitation,
   ErrorModel,
+  INVITATION_MESSAGES,
   type InvitationIdParams,
   type InvitationLanding,
   type InvitationList
@@ -28,9 +29,6 @@ import {
 } from './invitationCookie.server'
 
 const log = logger.child({ module: 'invitations' })
-
-const INVITATION_UNAVAILABLE =
-  'This invitation is not valid. Ask the firm to send a new one.'
 
 const REFUSAL_CODES = {
   403: 'FORBIDDEN',
@@ -140,7 +138,7 @@ export const acceptInvitation = async (): Promise<AcceptOutcome> => {
     return {
       status: 'refused',
       code: 'NOT_FOUND',
-      message: INVITATION_UNAVAILABLE
+      message: INVITATION_MESSAGES.notFound
     }
 
   const response = await serverAuthApiClient.post('invitations/accept', {
@@ -164,6 +162,6 @@ export const acceptInvitation = async (): Promise<AcceptOutcome> => {
   return {
     status: 'refused',
     code: REFUSAL_CODES[response.status],
-    message: body.data?.error.message ?? INVITATION_UNAVAILABLE
+    message: body.data?.error.message ?? INVITATION_MESSAGES.notFound
   }
 }
