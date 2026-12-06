@@ -19,7 +19,6 @@ const avatar = new File(['png'], 'avatar.png', { type: 'image/png' })
 const stubS3Upload = (status: number) => {
   vi.mocked(fetchPresignedUrl).mockResolvedValue({
     presignedUrl: 'https://s3.test/upload',
-    publicUrl: 'https://cdn.test/avatar.png',
     key: 'users/u1/avatar.png'
   })
   const s3Upload = vi.fn().mockResolvedValue(new Response(null, { status }))

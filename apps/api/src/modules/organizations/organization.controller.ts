@@ -12,8 +12,10 @@ export const organizationController = new Elysia({ prefix: '/organizations' })
   .use(openapi({ references: fromTypes() }))
   .post(
     '/',
-    async ({ body, user, member, organizationService }) =>
-      handleApiError(organizationService.setupOrganization(user, member, body)),
+    async ({ body, user, org, organizationService }) =>
+      handleApiError(
+        organizationService.setupOrganization(user, org.member, body)
+      ),
     {
       body: OrganizationModel.setupOrganizationBody,
       organization: true,

@@ -14,10 +14,8 @@ export const invitationController = new Elysia({ prefix: '/invitations' })
   .use(openapi({ references: fromTypes() }))
   .post(
     '/',
-    async ({ body, member, db, ability, invitationService, set }) => {
-      const created = await handleApiError(
-        invitationService.create(body, member, db, ability)
-      )
+    async ({ body, org, invitationService, set }) => {
+      const created = await handleApiError(invitationService.create(body, org))
       set.status = 201
       set.headers['cache-control'] = 'private, no-store'
 
@@ -37,10 +35,10 @@ export const invitationController = new Elysia({ prefix: '/invitations' })
   )
   .get(
     '/',
-    async ({ member, db, ability, invitationService, set }) => {
+    async ({ org, invitationService, set }) => {
       set.headers['cache-control'] = 'private, no-store'
 
-      return handleApiError(invitationService.listPending(member, db, ability))
+      return handleApiError(invitationService.listPending(org))
     },
     {
       organization: true,
@@ -55,10 +53,8 @@ export const invitationController = new Elysia({ prefix: '/invitations' })
   )
   .delete(
     '/:id',
-    async ({ params, member, db, ability, invitationService }) => {
-      await handleApiError(
-        invitationService.revoke(params.id, member, db, ability)
-      )
+    async ({ params, org, invitationService }) => {
+      await handleApiError(invitationService.revoke(params.id, org))
 
       return new Response(null, { status: 204 })
     },

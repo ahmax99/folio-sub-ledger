@@ -324,11 +324,9 @@ describe('user controller', () => {
     )
 
     expect(res.status).toBe(200)
-    const body = await res.json()
-    expect(UserModel.presignedUpload.safeParse(body).success).toBe(true)
-    const { presignedUrl, publicUrl, key } = body
-    expect(presignedUrl).toBe('https://s3.example.com/signed')
-    expect(key).toMatch(/^account\/\d+-my_photo\.png$/)
-    expect(publicUrl).toMatch(new RegExp(`/api/v1/images/${key}$`))
+    expect(await res.json()).toEqual({
+      presignedUrl: 'https://s3.example.com/signed',
+      key: expect.stringMatching(/^account\/\d+-my_photo\.png$/)
+    })
   })
 })

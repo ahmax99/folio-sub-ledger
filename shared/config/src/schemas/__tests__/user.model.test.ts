@@ -43,12 +43,20 @@ describe('UserModel.user', () => {
 describe('UserModel.presignedUpload', () => {
   const upload = {
     presignedUrl: 'https://bucket.s3.amazonaws.com/account/1-a.png?sig=1',
-    publicUrl: 'http://localhost/api/v1/images/account/1-a.png',
     key: 'account/1-a.png'
   }
 
-  it('accepts a presigned URL, a public URL and a key', () => {
+  it('accepts a presigned URL and a key', () => {
     expect(UserModel.presignedUpload.safeParse(upload).success).toBe(true)
+  })
+
+  it('strips a publicUrl it no longer describes', () => {
+    const parsed = UserModel.presignedUpload.safeParse({
+      ...upload,
+      publicUrl: 'http://localhost/api/v1/images/account/1-a.png'
+    })
+
+    expect(parsed.data).toEqual(upload)
   })
 
   it('rejects a presignedUrl that is not a URL', () => {
