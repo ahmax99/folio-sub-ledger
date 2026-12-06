@@ -40,6 +40,7 @@ const duringRequest = (call: () => Promise<unknown>) =>
     new Request('http://app.test/', { headers: { 'x-amz-cf-id': 'cf-req-1' } }),
     async () => {
       await call()
+
       return new Response()
     }
   )
@@ -203,6 +204,7 @@ describe('backend call timing', () => {
   it('starts the clock after the token lookup, not before it', async () => {
     vi.mocked(getTokens).mockImplementation(async () => {
       await new Promise((resolve) => setTimeout(resolve, 80))
+
       return { idToken: 'id-token', accessToken: 'access-token' }
     })
 

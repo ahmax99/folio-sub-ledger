@@ -16,11 +16,11 @@ const badgeVariants = cva(
   }
 )
 
-function Badge({
+const Badge = ({
   className,
   variant,
   ...props
-}: React.ComponentProps<'span'> & VariantProps<typeof badgeVariants>) {
+}: React.ComponentProps<'span'> & VariantProps<typeof badgeVariants>) => {
   return (
     <span
       className={cn(badgeVariants({ variant }), className)}

@@ -1,6 +1,10 @@
 import { cn } from '@/utils/mergeClass'
 
-function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
+const Input = ({
+  className,
+  type,
+  ...props
+}: React.ComponentProps<'input'>) => {
   return (
     <input
       className={cn(

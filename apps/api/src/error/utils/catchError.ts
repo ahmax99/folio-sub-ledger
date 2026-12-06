@@ -10,6 +10,7 @@ const stringifyUnknownError = (error: unknown) => {
       return error
     case 'object':
       if (error === null) return 'null'
+
       return JSON.stringify(error)
     default:
       return String(error)

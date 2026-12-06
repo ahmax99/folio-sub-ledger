@@ -8,6 +8,7 @@ import { seedOwner, send } from '@/test/fixtures.js'
 // The rule only applies in production, so this file runs the app as production does.
 vi.mock('@/config/env.js', async (importOriginal) => {
   const { env } = await importOriginal<typeof import('@/config/env.js')>()
+
   return { env: { ...env, NODE_ENV: 'production' } }
 })
 
@@ -28,6 +29,7 @@ beforeEach(() => {
 // Both hooks run after the response returns: the EMF line comes from the later one, so wait for it first.
 const requestLines = async (path: string) => {
   await vi.waitFor(() => expect(captureEmf().requests()).toHaveLength(1))
+
   return lines.filter(
     (line) =>
       typeof line.request === 'object' &&

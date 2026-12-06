@@ -10,6 +10,7 @@ const asInvitee = (orgId: string, sql: string) =>
   prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe('SET LOCAL ROLE folio_invitee')
     await tx.$executeRaw`SELECT set_config('app.org_id', ${orgId}, true)`
+
     return tx.$queryRawUnsafe(sql)
   })
 

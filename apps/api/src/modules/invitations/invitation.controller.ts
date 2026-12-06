@@ -20,6 +20,7 @@ export const invitationController = new Elysia({ prefix: '/invitations' })
       )
       set.status = 201
       set.headers['cache-control'] = 'private, no-store'
+
       return created
     },
     {
@@ -38,6 +39,7 @@ export const invitationController = new Elysia({ prefix: '/invitations' })
     '/',
     async ({ member, db, ability, invitationService, set }) => {
       set.headers['cache-control'] = 'private, no-store'
+
       return handleApiError(invitationService.listPending(member, db, ability))
     },
     {
@@ -57,6 +59,7 @@ export const invitationController = new Elysia({ prefix: '/invitations' })
       await handleApiError(
         invitationService.revoke(params.id, member, db, ability)
       )
+
       return new Response(null, { status: 204 })
     },
     {
@@ -75,6 +78,7 @@ export const invitationController = new Elysia({ prefix: '/invitations' })
     async ({ body, invitationService, set }) => {
       set.headers['referrer-policy'] = 'no-referrer'
       set.headers['cache-control'] = 'no-store'
+
       return handleApiError(invitationService.lookup(body.token))
     },
     {
@@ -93,6 +97,7 @@ export const invitationController = new Elysia({ prefix: '/invitations' })
     async ({ body, user, invitationService, set }) => {
       set.headers['referrer-policy'] = 'no-referrer'
       set.headers['cache-control'] = 'no-store'
+
       return handleApiError(invitationService.accept(body.token, user))
     },
     {

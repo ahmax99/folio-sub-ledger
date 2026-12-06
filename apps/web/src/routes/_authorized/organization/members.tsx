@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { PageTemplate, RouteError } from '@/components/layout'
 import { getUserPermissions } from '@/features/auth/lib/permission'
-import { MemberInvitations } from '@/features/invitations/components/MemberInvitations'
+import { MemberInvitations } from '@/features/invitations/components/organisms/MemberInvitations'
 import { invitationsQueryOptions } from '@/features/invitations/lib/queries'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
 import { ManagedMemberList } from '@/features/organization/components/organisms/ManagedMemberList'

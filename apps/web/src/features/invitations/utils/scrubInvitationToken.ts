@@ -13,6 +13,7 @@ interface SentryEvent {
 // The invitation link carries its secret in the fragment of /invitations/accept.
 export const scrubInvitationToken = (url: string) => {
   const [base = url, fragment] = url.split('#', 2)
+
   return fragment !== undefined && base.includes(ACCEPT_PATH) ? base : url
 }
 
@@ -25,6 +26,7 @@ export const scrubBreadcrumb = <T extends Breadcrumb>(breadcrumb: T) => {
     const value = data[key]
     if (typeof value === 'string') data[key] = scrubInvitationToken(value)
   }
+
   return breadcrumb
 }
 
@@ -34,5 +36,6 @@ export const scrubSentryEvent = <T extends SentryEvent>(event: T) => {
   if (event.transaction)
     event.transaction = scrubInvitationToken(event.transaction)
   event.breadcrumbs?.forEach(scrubBreadcrumb)
+
   return event
 }

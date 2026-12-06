@@ -55,11 +55,13 @@ export const useMemberActions = ({
       await removeMember({ data: { id } })
       if (id !== currentUserId) return undefined
       const { logoutUrl } = await logout()
+
       return logoutUrl
     },
     onSuccess: async (logoutUrl, { id }) => {
       if (logoutUrl) {
         globalThis.location.assign(logoutUrl)
+
         return
       }
       toast.success('Member removed')

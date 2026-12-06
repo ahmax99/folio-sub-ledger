@@ -7,11 +7,13 @@ const keys = await vi.hoisted(async () => {
   const { exportJWK, generateKeyPair } = await import('jose')
   const pair = await generateKeyPair('RS256')
   const publicJwk = { ...(await exportJWK(pair.publicKey)), alg: 'RS256' }
+
   return { privateKey: pair.privateKey, publicJwk }
 })
 
 vi.mock('jose', async (importOriginal) => {
   const jose = await importOriginal<typeof import('jose')>()
+
   return {
     ...jose,
     createRemoteJWKSet: () => jose.createLocalJWKSet({ keys: [keys.publicJwk] })

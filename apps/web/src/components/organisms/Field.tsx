@@ -30,11 +30,11 @@ const fieldVariants = cva(
   }
 )
 
-function Field({
+const Field = ({
   className,
   orientation = 'vertical',
   ...props
-}: React.ComponentProps<'div'> & VariantProps<typeof fieldVariants>) {
+}: React.ComponentProps<'div'> & VariantProps<typeof fieldVariants>) => {
   return (
     <div
       className={cn(fieldVariants({ orientation }), className)}
@@ -45,7 +45,7 @@ function Field({
   )
 }
 
-function FieldContent({ className, ...props }: React.ComponentProps<'div'>) {
+const FieldContent = ({ className, ...props }: React.ComponentProps<'div'>) => {
   return (
     <div
       className={cn(
@@ -58,10 +58,10 @@ function FieldContent({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-function FieldLabel({
+const FieldLabel = ({
   className,
   ...props
-}: React.ComponentProps<typeof Label>) {
+}: React.ComponentProps<typeof Label>) => {
   return (
     <Label
       className={cn(
@@ -76,7 +76,7 @@ function FieldLabel({
   )
 }
 
-function FieldTitle({ className, ...props }: React.ComponentProps<'div'>) {
+const FieldTitle = ({ className, ...props }: React.ComponentProps<'div'>) => {
   return (
     <div
       className={cn(
@@ -115,14 +115,14 @@ const resolveFieldErrorContent = (
   return <FieldErrorList errors={unique} />
 }
 
-function FieldError({
+const FieldError = ({
   className,
   children,
   errors,
   ...props
 }: React.ComponentProps<'div'> & {
   errors?: FieldErrorItem[]
-}) {
+}) => {
   const content = resolveFieldErrorContent(children, errors)
 
   if (!content) return null

@@ -1,6 +1,9 @@
 import { cn } from '@/utils/mergeClass'
 
-function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
+const Textarea = ({
+  className,
+  ...props
+}: React.ComponentProps<'textarea'>) => {
   return (
     <textarea
       className={cn(

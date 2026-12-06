@@ -6,6 +6,7 @@ import { fetchImage, serveImage } from '../image.server'
 
 vi.mock('@/lib/serverApiClient.server', async () => {
   const { testClient } = await import('@/test/http')
+
   return { serverApiClient: testClient }
 })
 

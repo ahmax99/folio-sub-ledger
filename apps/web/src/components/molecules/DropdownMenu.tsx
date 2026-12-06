@@ -5,23 +5,23 @@ import { CheckIcon } from 'lucide-react'
 
 import { cn } from '@/utils/mergeClass'
 
-function DropdownMenu({ ...props }: Readonly<MenuPrimitive.Root.Props>) {
+const DropdownMenu = ({ ...props }: Readonly<MenuPrimitive.Root.Props>) => {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 }
 
-function DropdownMenuTrigger({
+const DropdownMenuTrigger = ({
   ...props
-}: Readonly<MenuPrimitive.Trigger.Props>) {
+}: Readonly<MenuPrimitive.Trigger.Props>) => {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
 }
 
-function DropdownMenuContent({
+const DropdownMenuContent = ({
   className,
   align = 'end',
   sideOffset = 4,
   ...props
 }: MenuPrimitive.Popup.Props &
-  Pick<MenuPrimitive.Positioner.Props, 'align' | 'sideOffset'>) {
+  Pick<MenuPrimitive.Positioner.Props, 'align' | 'sideOffset'>) => {
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
@@ -42,10 +42,10 @@ function DropdownMenuContent({
   )
 }
 
-function DropdownMenuLabel({
+const DropdownMenuLabel = ({
   className,
   ...props
-}: MenuPrimitive.GroupLabel.Props) {
+}: MenuPrimitive.GroupLabel.Props) => {
   return (
     <MenuPrimitive.GroupLabel
       className={cn('px-2 py-1.5 text-muted-foreground text-xs', className)}
@@ -58,11 +58,11 @@ function DropdownMenuLabel({
 const itemClassName =
   "relative flex h-8 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
 
-function DropdownMenuItem({
+const DropdownMenuItem = ({
   className,
   variant = 'default',
   ...props
-}: MenuPrimitive.Item.Props & { variant?: 'default' | 'destructive' }) {
+}: MenuPrimitive.Item.Props & { variant?: 'default' | 'destructive' }) => {
   return (
     <MenuPrimitive.Item
       className={cn(
@@ -77,9 +77,9 @@ function DropdownMenuItem({
   )
 }
 
-function DropdownMenuRadioGroup({
+const DropdownMenuRadioGroup = ({
   ...props
-}: Readonly<MenuPrimitive.RadioGroup.Props>) {
+}: Readonly<MenuPrimitive.RadioGroup.Props>) => {
   return (
     <MenuPrimitive.RadioGroup
       data-slot="dropdown-menu-radio-group"
@@ -89,11 +89,11 @@ function DropdownMenuRadioGroup({
 }
 
 // The check sits in a fixed slot on the left so labels line up whether or not they're checked.
-function DropdownMenuRadioItem({
+const DropdownMenuRadioItem = ({
   className,
   children,
   ...props
-}: MenuPrimitive.RadioItem.Props) {
+}: MenuPrimitive.RadioItem.Props) => {
   return (
     <MenuPrimitive.RadioItem
       className={cn(itemClassName, className)}
@@ -110,10 +110,10 @@ function DropdownMenuRadioItem({
   )
 }
 
-function DropdownMenuSeparator({
+const DropdownMenuSeparator = ({
   className,
   ...props
-}: MenuPrimitive.Separator.Props) {
+}: MenuPrimitive.Separator.Props) => {
   return (
     <MenuPrimitive.Separator
       className={cn('-mx-1 my-1 h-px bg-border', className)}

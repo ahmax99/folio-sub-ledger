@@ -2,11 +2,11 @@
 
 import { cn } from '@/utils/mergeClass'
 
-function Label({
+const Label = ({
   className,
   htmlFor,
   ...props
-}: React.ComponentProps<'label'>) {
+}: React.ComponentProps<'label'>) => {
   return (
     <label
       className={cn(

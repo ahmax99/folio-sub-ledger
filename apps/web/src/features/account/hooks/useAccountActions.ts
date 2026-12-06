@@ -49,6 +49,7 @@ export const useAccountActions = () => {
     mutationFn: async () => {
       await deleteUser()
       const { logoutUrl } = await logout()
+
       return logoutUrl
     },
     onSuccess: (logoutUrl) => {

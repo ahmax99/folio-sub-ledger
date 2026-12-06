@@ -5,12 +5,12 @@ import { cn } from '@/utils/mergeClass'
 
 import { buttonVariants } from './Button.variants'
 
-function Button({
+const Button = ({
   className,
   variant = 'default',
   size = 'default',
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) => {
   return (
     <ButtonPrimitive
       className={cn(buttonVariants({ variant, size, className }))}

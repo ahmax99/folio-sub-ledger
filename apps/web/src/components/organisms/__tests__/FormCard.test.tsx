@@ -22,6 +22,7 @@ const TestForm = ({ action }: { action?: string }) => {
 // Server-rendered markup is what the browser runs before hydration.
 const ssr = (action?: string) => {
   document.body.innerHTML = renderToString(<TestForm action={action} />)
+
   return {
     form: document.querySelector('form') as HTMLFormElement,
     button: document.querySelector('button[type=submit]') as HTMLButtonElement

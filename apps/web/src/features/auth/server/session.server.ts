@@ -30,6 +30,7 @@ export const setSessionData = async (data: SessionData) => {
 
 export const getSessionData = async () => {
   const session = await getSession()
+
   return {
     refreshToken: session.refreshToken
   }
@@ -50,6 +51,7 @@ export const setPKCEData = async (data: PKCEData) => {
 
 export const getPKCEData = async () => {
   const session = await getPKCESession()
+
   return {
     codeVerifier: session.codeVerifier,
     state: session.state,

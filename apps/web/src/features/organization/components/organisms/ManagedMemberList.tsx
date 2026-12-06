@@ -6,9 +6,9 @@ import type { MemberListItem, Role } from '@shared/config'
 import type { AppAbility } from '@/lib/casl'
 
 import { useMemberActions } from '../../hooks/useMemberActions'
+import { MemberActions } from '../molecules/MemberActions'
 
 import { ChangeRoleDialog } from './ChangeRoleDialog'
-import { MemberActions } from './MemberActions'
 import { MemberList } from './MemberList'
 import { RemoveMemberDialog } from './RemoveMemberDialog'
 

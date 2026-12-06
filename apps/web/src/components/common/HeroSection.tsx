@@ -1,4 +1,4 @@
-function HeroSection() {
+const HeroSection = () => {
   return (
     <section className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
       <div className="motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:animate-in space-y-6 motion-safe:duration-500">

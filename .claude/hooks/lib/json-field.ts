@@ -22,6 +22,7 @@ const get = (root: unknown, keys: string[]): unknown => {
     if (value == null || typeof value !== 'object') return undefined
     value = (value as Record<string, unknown>)[key]
   }
+
   return value
 }
 

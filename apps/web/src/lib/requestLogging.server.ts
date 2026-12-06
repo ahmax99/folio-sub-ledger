@@ -31,6 +31,7 @@ export const withRequestLogging =
           },
           'Request completed'
         )
+
         return response
       },
       (error) => {

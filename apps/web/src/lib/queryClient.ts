@@ -5,8 +5,8 @@ import {
   QueryClient
 } from '@tanstack/react-query'
 
-import { mapToAppError } from '@/features/error/lib/mapToAppError'
 import { showError } from '@/features/error/lib/showError'
+import { mapToAppError } from '@/lib/mapToAppError'
 // Queries and mutations call server functions, which already reported any 5xx to Sentry: only show it here.
 const reportError = (error: unknown, { show = true } = {}) => {
   if (show) showError(mapToAppError(error))

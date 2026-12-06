@@ -1,7 +1,10 @@
 import type { MemberListItem } from '@shared/config'
 
-import { MemberRow } from '../molecules/MemberRow'
+import { SectionHeading } from '@/components/molecules'
+
 import { MemberTable } from '../molecules/MemberTable'
+
+import { MemberRow } from './MemberRow'
 
 export const MemberList = ({
   members,
@@ -13,13 +16,16 @@ export const MemberList = ({
   renderActions?: (member: MemberListItem) => React.ReactNode
 }>) => (
   <section className="flex flex-col gap-4">
-    <div className="flex flex-col gap-1">
-      <h1 className="text-3xl font-semibold">Members</h1>
-      <p className="text-muted-foreground text-sm">
-        <span className="text-foreground font-mono">{members.length}</span>{' '}
-        {members.length === 1 ? 'member' : 'members'}
-      </p>
-    </div>
+    <SectionHeading
+      as="h1"
+      description={
+        <>
+          <span className="text-foreground font-mono">{members.length}</span>{' '}
+          {members.length === 1 ? 'member' : 'members'}
+        </>
+      }
+      title="Members"
+    />
     <MemberTable withActions={renderActions !== undefined}>
       {members.map((member) => (
         <MemberRow

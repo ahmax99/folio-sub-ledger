@@ -32,6 +32,7 @@ beforeAll(() => {
     transport: () => ({
       send: async (envelope: unknown) => {
         envelopes.push(envelope)
+
         return {}
       },
       flush: async () => true
@@ -59,6 +60,7 @@ describe('BFF Sentry stays free of telemetry data', () => {
             serverFnMeta: { id: '1', name: 'getSession', filename: 'x.ts' },
             next: async () => ({ result: 'ok' })
           })
+
           return { response: new Response(null, { status: 500 }) }
         })
       })

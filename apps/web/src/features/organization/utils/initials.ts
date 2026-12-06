@@ -6,5 +6,6 @@ export const getInitials = (name: string) => {
   if (words.length === 0) return '?'
 
   const first = firstLetter(words[0])
+
   return words.length === 1 ? first : first + firstLetter(words.at(-1))
 }

@@ -15,13 +15,13 @@ interface PageTemplateProps {
   children: React.ReactNode
 }
 
-function PageTemplate({
+const PageTemplate = ({
   alignment = 'left',
   back,
   maxWidth = 'regular',
   fullHeight = false,
   children
-}: Readonly<PageTemplateProps>) {
+}: Readonly<PageTemplateProps>) => {
   if (alignment === 'center') {
     return (
       <article

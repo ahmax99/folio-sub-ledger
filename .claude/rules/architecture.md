@@ -64,7 +64,7 @@ TanStack Start (file-based TanStack Router, SSR via Nitro). The app is a **BFF**
 
 - `<name>.functions.ts` — the feature's `createServerFn`s, the only way browser code reaches the BFF besides `/api/*` routes. Safe to import anywhere: the client bundle gets RPC stubs. Each validates its input with `.validator(<Zod schema>)` and delegates to `server/`.
 - `server/*.server.ts(x)` — server-only code: Elysia calls through the `ky` clients in `src/lib/serverApiClient.server.ts`, session and token handling, `env`, email rendering. The `.server.` suffix is the boundary: Start's import protection fails the build if the client graph reaches one. Use `serverApiClient` for unauthenticated GETs and `serverAuthApiClient` for authenticated calls (it injects the Cognito ID token as `X-Id-Token` and, in production, SigV4-signs the request to the Lambda Function URL — order matters; see comments in that file).
-- `components/` — the feature's components; `hooks/` — `useMutation` hooks whose `mutationFn` calls a server function (failures are reported once by the `MutationCache` in `src/lib/queryClient.ts`, so hooks don't handle errors themselves); `providers/`, `stores/`.
+- `components/` — the feature's components, in `atoms/`, `molecules/`, `organisms/` (see **Component system**); `hooks/` — `useMutation` hooks whose `mutationFn` calls a server function (failures are reported once by the `MutationCache` in `src/lib/queryClient.ts`, so hooks don't handle errors themselves); `providers/`, `stores/`.
 - `lib/queries.ts` — the feature's query-key factory and `queryOptions`, shared by loaders and components.
 - `schemas/` — Zod; `lib/`, `utils/`, `constants/` — isomorphic helpers. Server-only code never goes here; give it the `.server` suffix instead. The same rule applies outside features: `config/env.server.ts`, `config/logger.server.ts`, `lib/serverApiClient.server.ts`, `lib/requestLogging.server.ts`.
 - `serverAuthApiClient` gets the Cognito ID token from `getTokens()` (`features/auth/server/token.server.ts`), which refreshes it once per incoming request and shares it across that request's backend calls.
@@ -72,15 +72,23 @@ TanStack Start (file-based TanStack Router, SSR via Nitro). The app is a **BFF**
 
 **Forms** use TanStack Form through `useAppForm` (`src/lib/form.ts`, built with `createFormHook`): fields render as `<form.AppField name>{(field) => <field.Input label />}</form.AppField>` and the layout as `form.FormCard` / `form.Form` + `form.SubmitButton` (organisms `FormField.tsx` / `FormCard.tsx`). Pass the Zod schema as `validators: { onChange: schema }`; errors show once a field is touched. `onSubmit` awaits a mutation's `mutateAsync`. Backend validation failures come back as `{ error: { message, fields } }` (`ErrorModel` in `@shared/config`) and `form.Form` puts `fields` on the matching inputs. A form that must work without JavaScript passes `action` to `form.Form` and validates with `createServerValidate` (see the contact form).
 
-**Component system** (`src/components/`): Atomic-design layers for cross-feature shared UI:
+**Component system**: atomic-design layers in `src/components/` (cross-feature shared UI) and in every `features/<name>/components/` (UI one feature owns). Shared layers:
 
 - `atoms/` — primitives (Button, Input, Label, Skeleton, Spinner…); CVA for variants; root element marked `data-slot="<name>"`.
 - `molecules/` — composites of atoms (Card, Avatar, AlertDialog, Tabs…); may expose named subcomponents (e.g. `Card` + `CardHeader` + `CardContent` from one file).
 - `organisms/` — complex interactive components combining molecules (Field, ActionButton); may own local state and handlers.
 - `layout/` — page structure blocks (`PageTemplate`, `PageHeader`, `RouteError`/`NotFound`).
-- `common/` — marketing/cross-page sections (`HeroSection`, `FeatureSection`).
+- `common/` — marketing/cross-page sections (`HeroSection`, `FeatureSection`). `layout/` and `common/` exist only in `src/components/`.
 
-Atoms never import from molecules or organisms. Molecules import atoms only. Feature-specific UI belongs in `features/<name>/components/`, not in `src/components/`.
+Feature components live in `features/<name>/components/{atoms,molecules,organisms}/`, never directly in `components/` and never in `src/components/`. Pick the layer by what the component does ([ADR](../../docs/decisions/2026-12-06-atomic-layers-for-feature-components.md)):
+
+- **Atom** — one element or a preset of a shared atom; imports shared atoms only.
+- **Molecule** — presentational: props in, JSX out, with no feature hooks, Query, mutations, forms, stores or navigation hooks.
+- **Organism** — owns behaviour (those hooks, CASL `Can`/`useAbility`, stores), or composes feature molecules or organisms, or a shared organism.
+
+Atoms never import from molecules or organisms. Molecules import atoms only. Both rules hold inside `src/components/` and inside each feature. A feature component may use shared atoms, molecules and organisms at its own layer or below, and another feature's component under the same rule. Shared atoms, molecules and organisms never import from `features/`; only shared `layout/` may.
+
+A feature has no `layout/` or page templates: the route file is the page and composes shared `layout/` with feature organisms. Email templates are server-only and live in `features/<name>/server/emails/*.server.tsx`. Tests go in `<layer>/__tests__/`; import components by file path, with no barrel files in feature layers.
 
 **Auth flow** (`src/features/auth/`): OIDC with Cognito using `openid-client` + PKCE. State lives in **two** `iron-session` HttpOnly cookies — transient PKCE state in `auth_pkce`, and the completed session (holding only the refresh token) in `auth_session`. `features/auth/middleware/routeGuard.ts` is the request middleware (registered in `src/start.ts`) that gates `PROTECTED_ROUTES` (redirects to login if `auth_session` is absent) — it only checks cookie _presence_, not validity; real verification happens in the backend. [`docs/diagrams/auth-system-flow.html`](../../docs/diagrams/auth-system-flow.html) draws the whole lifecycle on one canvas — both cookies, all five BFF entry points, Cognito, and JWT verify → CASL. Read it before changing anything in `features/auth/`, the BFF clients, or `proxy.ts`.
 

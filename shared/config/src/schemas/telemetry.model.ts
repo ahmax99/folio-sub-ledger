@@ -216,6 +216,7 @@ export const createServiceMetrics = ({
   const takeColdStart = () => {
     const isFirst = coldStart
     coldStart = false
+
     return isFirst && !provisioned ? 1 : 0
   }
 

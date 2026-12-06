@@ -92,8 +92,10 @@ const validateSession = (pkce: PKCEData, state: string) => {
   const failed = SESSION_CHECKS.find(({ check }) => check(pkce, state))
   if (failed) {
     log.warn(failed.message)
+
     return `/auth/login?error=${failed.error}`
   }
+
   return null
 }
 
@@ -103,6 +105,7 @@ export const handleCallback = async (
 ) => {
   if ('error' in params) {
     log.warn({ error: params.error }, 'OAuth callback returned error')
+
     return {
       redirectUrl: `/auth/login?error=${encodeURIComponent(params.error)}`
     }
@@ -122,6 +125,7 @@ export const handleCallback = async (
   )
   if (grant.isErr()) {
     log.warn({ error: grant.error.message }, 'OAuth token exchange failed')
+
     return { redirectUrl: '/auth/login?error=invalid_token' }
   }
 
@@ -129,6 +133,7 @@ export const handleCallback = async (
   const tokenData = getValidTokenData(tokens)
   if (!tokenData) {
     log.warn('OAuth token exchange returned invalid claims or missing id_token')
+
     return { redirectUrl: '/auth/login?error=invalid_token' }
   }
 

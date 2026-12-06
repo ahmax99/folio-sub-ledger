@@ -39,6 +39,7 @@ export const DialogCallout = ({
   children: React.ReactNode
 }>) => {
   const { role, Icon, className } = CALLOUT_TONES[tone]
+
   return (
     <div
       className={cn('flex gap-2 rounded-md p-3 text-sm', className)}

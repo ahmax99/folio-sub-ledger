@@ -81,7 +81,7 @@ src/
 ├── router.tsx        # Router factory
 ├── config/           # Server-only env (@t3-oss/env-core)
 ├── components/       # Reusable UI components (atomic design)
-├── features/         # Feature modules (server/, client/, components/, lib/queries.ts, schemas/)
+├── features/         # Feature modules (<name>.functions.ts, server/, components/{atoms,molecules,organisms}/, lib/queries.ts, schemas/)
 ├── lib/             # Shared clients and setup (ky API clients, QueryClient, useAppForm, CASL)
 ├── styles/          # Global styles and Tailwind config
 └── utils/           # Helper functions

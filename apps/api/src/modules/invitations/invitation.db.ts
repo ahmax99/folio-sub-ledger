@@ -37,6 +37,7 @@ const asTokenHolder = <T>(
       await tx.$executeRaw`SELECT
         set_config('role', 'folio_invitee', true),
         set_config('app.org_id', ${orgId}, true)`
+
       return query(tx)
     },
     { maxWait: 10_000 }
@@ -104,6 +105,7 @@ export const InvitationDb = {
         })
         // Another accept or a revoke won: throwing rolls back the insert.
         if (claimed === 0) throw lostRace
+
         return 'accepted' as const
       }).catch((error: unknown) => {
         if (error === lostRace) return 'lost_race' as const

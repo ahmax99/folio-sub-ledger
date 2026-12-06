@@ -11,7 +11,7 @@ import { LoadingSwap } from '../molecules/LoadingSwap'
 import { Button } from './Button'
 import type { buttonVariants } from './Button.variants'
 
-function ButtonLink({
+const ButtonLink = ({
   variant = 'default',
   size = 'default',
   className,
@@ -24,7 +24,7 @@ function ButtonLink({
     children?: React.ReactNode
     disabled?: boolean
     isLoading?: boolean
-  }) {
+  }) => {
   return (
     <Button
       aria-disabled={disabled ?? isLoading}

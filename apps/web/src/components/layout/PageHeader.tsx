@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import type { User } from '@shared/config'
 import { User as UserIcon } from 'lucide-react'
 
-import { LogoutButton } from '@/features/auth/components/LogoutButton'
+import { LogoutButton } from '@/features/auth/components/atoms/LogoutButton'
 import { ROLE_LABELS } from '@/features/organization/constants/role'
 import {
   PROTECTED_ROUTES,
@@ -21,7 +21,7 @@ interface PageHeaderProps {
   showSignIn?: boolean
 }
 
-function PageHeader({ user, showSignIn = true }: Readonly<PageHeaderProps>) {
+const PageHeader = ({ user, showSignIn = true }: Readonly<PageHeaderProps>) => {
   const navItems = [{ name: 'Contact', href: PUBLIC_ROUTES.CONTACT_US }]
 
   return (

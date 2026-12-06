@@ -7,5 +7,6 @@ export const runtimeDatabaseUrl = (testDatabaseUrl: string) => {
   const url = new URL(testDatabaseUrl)
   url.username = RUNTIME_ROLE
   url.password = RUNTIME_TEST_PASSWORD
+
   return url.toString()
 }

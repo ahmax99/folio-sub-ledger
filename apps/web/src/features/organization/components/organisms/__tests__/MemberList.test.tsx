@@ -35,6 +35,7 @@ const rows = () => screen.getAllByRole('row').slice(1)
 const rowAt = (index: number) => {
   const row = rows()[index]
   if (!row) throw new Error(`No body row ${index}`)
+
   return row
 }
 

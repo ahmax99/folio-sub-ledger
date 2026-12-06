@@ -48,9 +48,11 @@ const settle = <T>(outcome: Guarded<T>, log: Log) => {
       return okAsync<{ oldRole: Role; value: T }, AppError>(outcome)
     case 'last-owner':
       log('BAD_REQUEST', outcome.oldRole)
+
       return errAsync(new AppError('BAD_REQUEST', MEMBER_MESSAGES.lastOwner))
     case 'not-found':
       log('NOT_FOUND')
+
       return errAsync(new AppError('NOT_FOUND', 'User not found'))
   }
 }
@@ -92,6 +94,7 @@ export const MembershipService = {
             data: { role },
             select: memberSelect
           })
+
           return { status: 'ok', oldRole: target.role, value }
         })
       )
@@ -99,6 +102,7 @@ export const MembershipService = {
       .andThen((outcome) => settle(outcome, log))
       .map(({ oldRole, value }) => {
         log('SUCCESS', oldRole)
+
         return value
       })
   },
@@ -137,12 +141,14 @@ export const MembershipService = {
               const members = await tx.user.count({ where: { orgId } })
               if (members === 1) {
                 await tx.organization.delete({ where: { id: orgId } })
+
                 return { status: 'ok', oldRole: target.role, value: target }
               }
               if ((await countOwners(tx, orgId)) <= 1)
                 return { status: 'last-owner', oldRole: target.role }
             }
             await tx.user.delete({ where: { id } })
+
             return { status: 'ok', oldRole: target.role, value: target }
           }
         )
@@ -168,15 +174,18 @@ export const MembershipService = {
             )
           )
         ])
+
         return catchAsyncError(deleted)
           .map(() => {
             log('SUCCESS', oldRole)
+
             return member
           })
           .mapErr(() => {
             log('IDENTITY_DELETE_FAILED', oldRole)
             // The row is gone, so this line is the only record of which identity to clean up.
             logger.error({ msg: 'Identity delete failed', cognitoSub })
+
             return new AppError(
               'INTERNAL_ERROR',
               MEMBER_MESSAGES.partialRemoval
