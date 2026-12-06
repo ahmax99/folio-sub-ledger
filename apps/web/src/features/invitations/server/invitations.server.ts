@@ -4,7 +4,9 @@ import {
   type AcceptedInvitation,
   type CreateInvitationBody,
   type CreatedInvitation,
+  type ErrorCode,
   ErrorModel,
+  findErrorCode,
   INVITATION_MESSAGES,
   type InvitationIdParams,
   type InvitationLanding,
@@ -30,14 +32,11 @@ import {
 
 const log = logger.child({ module: 'invitations' })
 
-const REFUSAL_CODES = {
-  403: 'FORBIDDEN',
-  404: 'NOT_FOUND',
-  409: 'CONFLICT'
-} as const
-
-const isRefusal = (status: number): status is keyof typeof REFUSAL_CODES =>
-  status in REFUSAL_CODES
+const ACCEPT_REFUSAL_CODES = [
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'CONFLICT'
+] as const satisfies readonly ErrorCode[]
 
 // The token must not leak through a Referer header from the landing page.
 const noReferrer = () => setResponseHeader('Referrer-Policy', 'no-referrer')
@@ -47,22 +46,27 @@ export const revokeInvitation = async ({ id }: InvitationIdParams) => {
 }
 
 const INVITE_REFUSALS = {
-  409: 'already_member',
-  429: 'limit_reached'
+  CONFLICT: 'already_member',
+  RATE_LIMIT_EXCEEDED: 'limit_reached'
 } as const
+
+const INVITE_REFUSAL_CODES = Object.keys(INVITE_REFUSALS) as Array<
+  keyof typeof INVITE_REFUSALS
+>
 
 export const inviteMember = async (
   data: CreateInvitationBody
 ): Promise<InviteOutcome> => {
   const response = await serverAuthApiClient.post('invitations', {
     json: data,
-    throwHttpErrors: (status) => !(status in INVITE_REFUSALS)
+    throwHttpErrors: (status) => !findErrorCode(INVITE_REFUSAL_CODES, status)
   })
-  if (response.status in INVITE_REFUSALS) {
+  const refusal = findErrorCode(INVITE_REFUSAL_CODES, response.status)
+  if (refusal) {
     const body = ErrorModel.errorBody.safeParse(await response.json())
     return {
       status: 'refused',
-      reason: INVITE_REFUSALS[response.status as keyof typeof INVITE_REFUSALS],
+      reason: INVITE_REFUSALS[refusal],
       message: body.data?.error.message ?? ''
     }
   }
@@ -152,16 +156,17 @@ export const acceptInvitation = async (): Promise<AcceptOutcome> => {
       ...(await response.json<AcceptedInvitation>())
     }
   }
-  if (!isRefusal(response.status))
+  const code = findErrorCode(ACCEPT_REFUSAL_CODES, response.status)
+  if (!code)
     throw new AppError('INTERNAL_ERROR', 'We could not accept the invitation')
 
   // A dead token is cleared; a refusal the invitee can fix (sign in as someone else) keeps it.
-  if (response.status === 404) await clearInvitationToken()
+  if (code === 'NOT_FOUND') await clearInvitationToken()
   // Expected refusals render on the landing screen, not as a toast or a Sentry event.
   const body = ErrorModel.errorBody.safeParse(await response.json())
   return {
     status: 'refused',
-    code: REFUSAL_CODES[response.status],
+    code,
     message: body.data?.error.message ?? INVITATION_MESSAGES.notFound
   }
 }

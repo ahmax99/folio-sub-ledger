@@ -1,9 +1,12 @@
+import { Suspense } from 'react'
+
+import type { InvitationListItem } from '@shared/config'
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { renderWithProviders } from '@/test/render'
 
-import { revokeInvitation } from '../../invitations.functions'
+import { fetchInvitations, revokeInvitation } from '../../invitations.functions'
 import { PendingInvitationList } from '../PendingInvitationList'
 
 import { invitation } from './fixtures'
@@ -14,15 +17,21 @@ vi.mock('../../invitations.functions', () => ({
   revokeInvitation: vi.fn()
 }))
 
+const renderList = (invitations: InvitationListItem[]) => {
+  vi.mocked(fetchInvitations).mockResolvedValue(invitations)
+  return renderWithProviders(
+    // A route match supplies this boundary in the app.
+    <Suspense fallback={null}>
+      <PendingInvitationList />
+    </Suspense>
+  )
+}
+
 describe('PendingInvitationList', () => {
   it('shows email, role, sent and expiry for each invitation', async () => {
-    await renderWithProviders(
-      <PendingInvitationList
-        invitations={[invitation(1, { role: 'REVIEWER' })]}
-      />
-    )
+    await renderList([invitation(1, { role: 'REVIEWER' })])
 
-    const row = screen.getAllByRole('row')[1]!
+    const row = (await screen.findAllByRole('row'))[1]!
     expect(
       within(row).getAllByText('invitee1@acme.test').length
     ).toBeGreaterThan(0)
@@ -32,20 +41,18 @@ describe('PendingInvitationList', () => {
   })
 
   it('says so when nothing is pending', async () => {
-    await renderWithProviders(<PendingInvitationList invitations={[]} />)
+    await renderList([])
 
-    expect(screen.getByText(/^No pending invitations/)).toBeDefined()
+    expect(await screen.findByText(/^No pending invitations/)).toBeDefined()
     expect(screen.queryByRole('table')).toBeNull()
   })
 
   it('Revoke calls the revoke mutation after confirming', async () => {
     vi.mocked(revokeInvitation).mockResolvedValue(undefined)
-    const { user } = await renderWithProviders(
-      <PendingInvitationList invitations={[invitation(1)]} />
-    )
+    const { user } = await renderList([invitation(1)])
 
     await user.click(
-      screen.getByRole('button', {
+      await screen.findByRole('button', {
         name: 'Revoke invitation for invitee1@acme.test'
       })
     )

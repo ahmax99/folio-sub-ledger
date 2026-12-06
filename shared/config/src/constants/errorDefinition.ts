@@ -20,3 +20,9 @@ export const ERROR_DEFINITIONS = {
 } satisfies Record<string, ErrorDefinition>
 
 export type ErrorCode = keyof typeof ERROR_DEFINITIONS
+
+// The code among `codes` whose HTTP status is `status`, if any.
+export const findErrorCode = <C extends ErrorCode>(
+  codes: readonly C[],
+  status: number
+) => codes.find((code) => ERROR_DEFINITIONS[code].status === status)
