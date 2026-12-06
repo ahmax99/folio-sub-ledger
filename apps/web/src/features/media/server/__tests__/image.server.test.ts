@@ -24,6 +24,16 @@ describe('fetchImage', () => {
 })
 
 describe('serveImage', () => {
+  it('returns Cache-Control public, max-age=31536000, immutable', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('png'))
+
+    const response = await serveImage(query('account/a.png'))
+
+    expect(response.headers.get('Cache-Control')).toBe(
+      'public, max-age=31536000, immutable'
+    )
+  })
+
   it('streams a stored image with long-lived caching', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response('png', { headers: { 'Content-Type': 'image/png' } })

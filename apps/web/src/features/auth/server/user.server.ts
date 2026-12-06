@@ -1,8 +1,7 @@
-import type { User } from '@shared/config'
+import { ID_TOKEN_HEADER, type User } from '@shared/config'
 import { HTTPError } from 'ky'
 
 import {
-  ID_TOKEN_HEADER,
   serverApiClient,
   serverAuthApiClient
 } from '@/lib/serverApiClient.server'

@@ -1,5 +1,5 @@
 import { bearer } from '@elysia/bearer'
-import { AuthModel } from '@shared/config'
+import { AuthModel, ID_TOKEN_HEADER } from '@shared/config'
 import { Elysia, status } from 'elysia'
 import type { JWTPayload } from 'jose'
 
@@ -22,8 +22,8 @@ export const authPlugin = new Elysia({ name: 'auth' })
       async resolve({ bearer, set, headers }) {
         // SSR calls hit the Lambda Function URL with SigV4 IAM auth, which
         // takes the Authorization header for the AWS signature. They send the
-        // Cognito ID token in X-Id-Token instead.
-        const token = bearer ?? headers['x-id-token']
+        // Cognito ID token in the ID-token header instead.
+        const token = bearer ?? headers[ID_TOKEN_HEADER]
 
         if (!token) {
           set.headers['WWW-Authenticate'] = 'Bearer realm="api"'
