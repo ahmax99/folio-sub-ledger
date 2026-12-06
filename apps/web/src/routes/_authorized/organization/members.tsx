@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { PageTemplate, RouteError } from '@/components/layout'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
-import { MemberList } from '@/features/organization/components/organisms/MemberList'
+import { ManagedMemberList } from '@/features/organization/components/organisms/ManagedMemberList'
 import { MemberListSkeleton } from '@/features/organization/components/organisms/MemberListSkeleton'
 import { membersQueryOptions } from '@/features/organization/lib/queries'
 import { PROTECTED_ROUTES } from '@/lib/routes'
@@ -16,7 +16,11 @@ const MembersPage = () => {
 
   return (
     <PageTemplate back={back} maxWidth="wide">
-      <MemberList currentUserId={user.id} members={data} />
+      <ManagedMemberList
+        currentUserId={user.id}
+        firmName={user.organization.name}
+        members={data}
+      />
     </PageTemplate>
   )
 }

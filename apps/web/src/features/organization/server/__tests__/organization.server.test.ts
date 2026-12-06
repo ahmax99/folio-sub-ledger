@@ -6,7 +6,12 @@ import { captureError } from '@/features/error/utils/captureError'
 import { catchAsyncError } from '@/features/error/utils/catchError'
 import { lastRequest, respondWith } from '@/test/http'
 
-import { listMembers, setupOrganization } from '../organization.server'
+import {
+  changeMemberRole,
+  listMembers,
+  removeMember,
+  setupOrganization
+} from '../organization.server'
 
 vi.mock('@/lib/serverApiClient.server', async () => {
   const { testClient } = await import('@/test/http')
@@ -21,14 +26,13 @@ vi.mock('@/features/error/utils/captureError', () => ({
   captureError: vi.fn()
 }))
 
-const members = [
-  {
-    id: '0193a000-0000-7000-8000-000000000001',
-    name: 'Jane Doe',
-    email: 'jane@acme.test',
-    role: 'OWNER'
-  }
-]
+const member = {
+  id: '0193a000-0000-7000-8000-000000000001',
+  name: 'Jane Doe',
+  email: 'jane@acme.test',
+  role: 'OWNER'
+}
+const members = [member]
 
 describe('setupOrganization', () => {
   it('posts the firm name and returns the organization', async () => {
@@ -78,5 +82,30 @@ describe('listMembers', () => {
     const serialized = JSON.stringify({ message, fields })
     expect(serialized).not.toContain('@')
     expect(serialized).not.toContain('Jane Doe')
+  })
+})
+
+describe('changeMemberRole', () => {
+  it('PATCHes users/:id/role with the role and returns the member', async () => {
+    respondWith({ ...member, role: 'ANALYST' })
+
+    expect(await changeMemberRole(member.id, { role: 'ANALYST' })).toEqual({
+      ...member,
+      role: 'ANALYST'
+    })
+    expect(lastRequest().method).toBe('PATCH')
+    expect(lastRequest().url).toBe(`http://api.test/users/${member.id}/role`)
+    expect(await lastRequest().json()).toEqual({ role: 'ANALYST' })
+  })
+})
+
+describe('removeMember', () => {
+  it('sends DELETE users/:id', async () => {
+    respondWith(member)
+
+    await removeMember(member.id)
+
+    expect(lastRequest().method).toBe('DELETE')
+    expect(lastRequest().url).toBe(`http://api.test/users/${member.id}`)
   })
 })

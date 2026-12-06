@@ -1,6 +1,7 @@
 export * from './AlertDialog'
 export * from './Avatar'
 export * from './Card'
+export * from './DropdownMenu'
 export * from './LoadingSwap'
 export * from './Logo'
 export * from './Table'

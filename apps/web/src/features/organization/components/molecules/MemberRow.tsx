@@ -15,8 +15,13 @@ import { MemberEmail } from './MemberEmail'
 
 export const MemberRow = ({
   member,
-  isCaller
-}: Readonly<{ member: MemberListItem; isCaller: boolean }>) => (
+  isCaller,
+  actions
+}: Readonly<{
+  member: MemberListItem
+  isCaller: boolean
+  actions?: React.ReactNode
+}>) => (
   <TableRow>
     <TableCell className="max-sm:py-2">
       <div className="flex min-w-0 items-center gap-2">
@@ -55,5 +60,8 @@ export const MemberRow = ({
         {ROLE_LABELS[member.role]}
       </Badge>
     </TableCell>
+    {actions && (
+      <TableCell className="pr-3 pl-1 text-right">{actions}</TableCell>
+    )}
   </TableRow>
 )
