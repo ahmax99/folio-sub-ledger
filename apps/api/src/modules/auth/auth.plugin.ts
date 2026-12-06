@@ -1,4 +1,5 @@
 import { bearer } from '@elysia/bearer'
+import { AuthModel } from '@shared/config'
 import { Elysia, status } from 'elysia'
 import type { JWTPayload } from 'jose'
 
@@ -8,7 +9,6 @@ import { verifyToken } from '@/modules/auth/jwt.js'
 export interface AuthUser {
   cognitoSub: string
   email: string
-  // Only the boolean claim true counts: a missing or string claim is unverified.
   emailVerified: boolean
   name: string
   payload: JWTPayload
@@ -36,18 +36,21 @@ export const authPlugin = new Elysia({ name: 'auth' })
         if (result.isErr())
           return status(401, { error: { message: 'Invalid or expired token' } })
 
-        const payload = result.value
+        // A signed token without usable claims gets the same answer as a bad signature.
+        const claims = AuthModel.idTokenClaims.safeParse(result.value)
+        if (!claims.success)
+          return status(401, { error: { message: 'Invalid or expired token' } })
 
-        return {
-          user: {
-            cognitoSub: payload.sub,
-            email: payload.email,
-            emailVerified: payload.email_verified === true,
-            name:
-              typeof payload.name === 'string' ? payload.name : payload.email,
-            payload
-          } as AuthUser
+        const { sub, email, email_verified, name } = claims.data
+        const user: AuthUser = {
+          cognitoSub: sub,
+          email,
+          emailVerified: email_verified,
+          name: name ?? email,
+          payload: result.value
         }
+
+        return { user }
       }
     }
   })

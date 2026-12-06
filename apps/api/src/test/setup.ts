@@ -4,7 +4,7 @@ import { errAsync, okAsync } from 'neverthrow'
 import { afterAll, beforeEach, vi } from 'vite-plus/test'
 
 import { clearEmf } from '@/test/emf.js'
-import type { Token } from '@/test/identities.js'
+import type { MalformedToken, Token } from '@/test/identities.js'
 
 // The app's singleton logs in as the runtime role, as the deployed API does.
 vi.mock('@shared/neon', async (importOriginal) => {
@@ -22,11 +22,14 @@ vi.mock('@shared/neon', async (importOriginal) => {
 })
 
 vi.mock('@/modules/auth/jwt.js', async () => {
-  const { identities } = await import('@/test/identities.js')
+  const { identities, malformedIdentities } =
+    await import('@/test/identities.js')
 
   return {
     verifyToken: (token: string) => {
-      const identity = identities[token as Token]
+      const identity = { ...malformedIdentities, ...identities }[
+        token as Token | MalformedToken
+      ]
 
       return identity
         ? okAsync(identity)
