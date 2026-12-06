@@ -4,7 +4,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { env } from '@/config/env.js'
 import { SIGNED_URL_EXPIRATION } from '@/constants/index.js'
 import { catchAsyncError } from '@/error/utils/catchError.js'
-import { authorizeResource } from '@/lib/authorizeResource.js'
+import { requirePermission } from '@/lib/guards.js'
 import { s3Client } from '@/lib/s3.js'
 import { sanitizeFilename } from '@/utils/sanitizeFilename.js'
 
@@ -25,10 +25,7 @@ export const UploadService = {
   ) => {
     const key = `${folder}/${Date.now()}-${sanitizeFilename(filename)}`
 
-    return authorizeResource(key, {
-      forbidden: 'Cannot upload files',
-      can: () => allowed
-    })
+    return requirePermission(allowed, 'Cannot upload files')
       .andThen(() =>
         catchAsyncError(
           getSignedUrl(
