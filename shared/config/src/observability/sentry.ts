@@ -77,7 +77,7 @@ const withoutSensitiveKeys = <T>(entries: Record<string, T>) =>
   )
 
 /** Removes credentials, request bodies, the user's IP, email and wallet addresses from a Sentry event before it leaves the process. */
-export const scrubEvent = <T extends ScrubbableEvent>(event: T): T => {
+export const scrubEvent = <T extends ScrubbableEvent>(event: T) => {
   const { request, user, ...rest } = event
   const scrubbed = scrubValue(rest) as T
   if (user) {
@@ -99,7 +99,7 @@ export const scrubEvent = <T extends ScrubbableEvent>(event: T): T => {
 }
 
 /** The span counterpart of `scrubEvent`: SDK 11 streams spans, so transactions never reach `beforeSend*`. */
-export const scrubSpan = <T extends ScrubbableSpan>(span: T): T => ({
+export const scrubSpan = <T extends ScrubbableSpan>(span: T) => ({
   ...span,
   name: scrubString(span.name),
   attributes: scrubValue(

@@ -53,6 +53,7 @@ Same as `security-reviewer`: `DIFF_BASE`, optional `SCOPE`, optional `PLAN_PATH`
 
 - No `any` types — `typescript/no-explicit-any` is an oxlint **error** in this repo. Flag any `any` that would not pass oxlint.
 - No `function` declarations — `eslint/func-style` is an oxlint **error**. Flag an `oxlint-disable` of it that is not on a TypeScript overload.
+- No return type annotations on components, and none on functions unless inference fails `vp check` (`conventions.md` **Code Style**). No lint rule enforces this, so flag each new `): Type =>` that type-checks without it.
 - Deep modules: a simple interface that hides real complexity is better than a thin pass-through. Flag shallow wrappers and leaky abstractions (see `principles.md`).
 - Interfaces, generics, discriminated unions, and `readonly` / `as const` used where they remove a class of bugs.
 - Comments explain WHY, not WHAT.

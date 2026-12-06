@@ -18,14 +18,14 @@ const contextByRequest = new WeakMap<Request, RequestContext>()
 
 /** A copy of the current request's ids, for the logger; empty outside a request. */
 // A copy, because pino's mixin merge writes the log object's fields into what the mixin returns.
-export const currentRequestContext = (): Partial<RequestContext> => ({
+export const currentRequestContext = () => ({
   ...storage.getStore()
 })
 
 /** The context of a request that may already have finished. */
-export const requestContextOf = (
-  request: Request
-): Partial<RequestContext> => ({ ...contextByRequest.get(request) })
+export const requestContextOf = (request: Request) => ({
+  ...contextByRequest.get(request)
+})
 
 /** Adds the caller's organization and member once the `organization` macro resolves them. */
 export const addMemberToRequestContext = (member: {
@@ -39,7 +39,7 @@ export const addMemberToRequestContext = (member: {
 }
 
 // The BFF sends its request id; a missing or malformed one is replaced, so a caller cannot inject log content.
-const contextFor = (request: Request): RequestContext => {
+const contextFor = (request: Request) => {
   const incoming = RequestModel.requestId.safeParse(
     request.headers.get(REQUEST_ID_HEADER)
   )

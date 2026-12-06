@@ -13,7 +13,7 @@ The concrete "how to write code here" rules. `architecture.md` covers _where thi
 ## Code Style
 
 - Use `const` arrow functions, never `function` declarations: `const fn = () => {}` not `function fn() {}`. This covers components too, including shadcn components: `shadcn add` emits `function`, so convert a new one before committing it. oxlint's `eslint/func-style` (`expression`) fails `vp check` on a declaration. **Exception:** TypeScript function overloads need the `function` keyword; disable the rule on that line with an `oxlint-disable-next-line` comment that says why.
-- Let TypeScript infer return types: no `): Type =>` on functions or components. Annotate one only when inference fails type-checking (e.g. `withRequestLogging`, where the return type gives the inner handler's parameters their types).
+- Let TypeScript infer return types: no `): Type =>` on functions, and never on components (no `React.FC`, `JSX.Element` or `ReactElement` either). Keep an annotation only when removing it fails `vp check`: the return type types the inner handler's parameters (`withRequestLogging`), keeps a union of outcomes from widening (`Promise<InviteOutcome>`, `Promise<Guarded<…>>`), or is a type guard (`(x): x is T =>`). Test it by deleting the annotation and running `vp check`, after rebuilding `@shared/*` if the function lives there.
 - Prefer `switch-case` over `else-if` chains when 3 or more branches test the same discriminant expression. For simple value-to-value mappings, prefer a `Record<K, V>` lookup table over both (exhaustiveness is enforced by the type).
 
 ## Tests
