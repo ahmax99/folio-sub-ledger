@@ -1,8 +1,8 @@
 # Owners get Analyst abilities
 
-- Status: Proposed
+- Status: Accepted
 - Proposed: 2026-11-21 by Claude, from the Sprint 2 plan (#60) and the roadmap
-- Accepted:
+- Accepted: 2026-12-05 by owner
 - Supersedes: none
 
 ## Context

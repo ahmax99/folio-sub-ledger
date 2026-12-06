@@ -28,7 +28,7 @@ We will let one Cognito identity belong to several firms, with **one organizatio
 - **Active firm on the web.** The firm id is part of the URL of every firm page (`/firms/$orgId/...`). A page passes its route's `orgId` to each server function, and the BFF sends it as `X-Org-Id`. Every organization query key includes the `orgId`. A firm id never lives in a cookie: `auth_session` still holds only the refresh token.
 - **Firm chooser.** After sign-in, a caller with one firm goes straight to it; a caller with several firms picks one. A switch navigates to the other firm's URL.
 - **Invitations.** Accepting creates a new `users` row in the inviting firm. Acceptance is refused only when the identity is already a member of **that** firm. The inviter still gets no signal about other firms: an email that belongs to another firm gets the same response as an unknown email.
-- **Removal.** Removing a member deletes only that firm's row. The Cognito account and the person's other rows stay.
+- **Removal.** Removing a member deletes only that firm's row. The Cognito account and the person's other rows stay. Until then, removal (#110, `membership.service.ts`) also deletes the Cognito account, which is right only while an identity has one firm; #109 must drop that step.
 
 **Technical justification.** Option 2 keeps the isolation shape that #56 proved: every row a firm can touch is still organization-scoped with forced RLS, and `member` is still one row. Only the lookup gains a second key. A firm id in the URL ties each request to the page that made it, so two browser tabs open on two firms can never write into the wrong one, which a cookie or a session value shared across tabs cannot promise.
 

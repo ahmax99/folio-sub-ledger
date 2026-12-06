@@ -49,9 +49,9 @@ serves. Code correctness is `/qa`'s job; don't duplicate it here.
 6. **Penpot critique (product-designer)** — spawn `subagent_type:
    "product-designer"` in mode "Critique" with the dev server URL, the changed
    routes, screenshots of those routes and the intended boards, after phase 5.
-   It places the screenshots in Penpot, annotates its findings on the canvas,
-   and lists drift from the intended boards. Merge its findings into the report
-   below, tagged `[Penpot]`.
+   It reads the intended boards and compares them with the screenshots; it
+   writes nothing to the Penpot file. It lists drift from the intended boards.
+   Merge its findings into the report below, tagged `[Penpot]`.
 
 ## Report
 
@@ -64,7 +64,7 @@ Produce a markdown report with findings categorized as:
 - **Nitpicks** — prefix with "Nit:"; polish suggestions
 
 For each finding: the route/component, what's wrong, and the concrete fix.
-Link the Penpot review board. Lead the report with a one-paragraph overall
+Link the intended Penpot board each `[Penpot]` finding concerns. Lead the report with a one-paragraph overall
 verdict that covers both design quality and the walkthrough's task results, and
 include the walkthrough's task table and its "Open questions for real users" at
 the end.

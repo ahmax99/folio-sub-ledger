@@ -5,8 +5,13 @@ import { MemberTable } from '../molecules/MemberTable'
 
 export const MemberList = ({
   members,
-  currentUserId
-}: Readonly<{ members: MemberListItem[]; currentUserId: string }>) => (
+  currentUserId,
+  renderActions
+}: Readonly<{
+  members: MemberListItem[]
+  currentUserId: string
+  renderActions?: (member: MemberListItem) => React.ReactNode
+}>) => (
   <section className="flex flex-col gap-4">
     <div className="flex flex-col gap-1">
       <h1 className="text-3xl font-semibold">Members</h1>
@@ -15,9 +20,10 @@ export const MemberList = ({
         {members.length === 1 ? 'member' : 'members'}
       </p>
     </div>
-    <MemberTable>
+    <MemberTable withActions={renderActions !== undefined}>
       {members.map((member) => (
         <MemberRow
+          actions={renderActions?.(member)}
           isCaller={member.id === currentUserId}
           key={member.id}
           member={member}

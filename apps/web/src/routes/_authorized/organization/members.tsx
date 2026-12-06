@@ -6,7 +6,7 @@ import { getUserPermissions } from '@/features/auth/lib/permission'
 import { MemberInvitations } from '@/features/invitations/components/MemberInvitations'
 import { invitationsQueryOptions } from '@/features/invitations/lib/queries'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
-import { MemberList } from '@/features/organization/components/organisms/MemberList'
+import { ManagedMemberList } from '@/features/organization/components/organisms/ManagedMemberList'
 import { MemberListSkeleton } from '@/features/organization/components/organisms/MemberListSkeleton'
 import { membersQueryOptions } from '@/features/organization/lib/queries'
 import { PROTECTED_ROUTES } from '@/lib/routes'
@@ -20,7 +20,11 @@ const MembersPage = () => {
   return (
     <PageTemplate back={back} maxWidth="wide">
       <div className="flex flex-col gap-10">
-        <MemberList currentUserId={user.id} members={data} />
+        <ManagedMemberList
+          currentUserId={user.id}
+          firmName={user.organization.name}
+          members={data}
+        />
         <MemberInvitations />
       </div>
     </PageTemplate>

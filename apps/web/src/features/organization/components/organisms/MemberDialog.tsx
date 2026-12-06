@@ -1,0 +1,102 @@
+import { useRef } from 'react'
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  LoadingSwap
+} from '@/components/molecules'
+
+import { DialogCallout, DialogSummary } from '../molecules/DialogSummary'
+
+export interface MemberDialogProps {
+  open: boolean
+  onClose: () => void
+  title: string
+  description: string
+  rows: React.ComponentProps<typeof DialogSummary>['rows']
+  // A ref, not an element: Base UI remounts the row's trigger each time its menu opens.
+  returnFocus: React.RefObject<HTMLElement | null> | null
+  callout?: { tone: 'blocking' | 'pending'; text: string }
+  // Without an action, the dialog only offers Close (the partial-removal notice).
+  action?: {
+    label: string
+    pendingLabel: string
+    destructive: boolean
+    isPending: boolean
+    onConfirm: () => void
+  }
+}
+
+export const MemberDialog = ({
+  open,
+  onClose,
+  title,
+  description,
+  rows,
+  callout,
+  action,
+  returnFocus
+}: Readonly<MemberDialogProps>) => {
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const isPending = action?.isPending ?? false
+
+  return (
+    <AlertDialog
+      onOpenChange={(next) => {
+        if (!next && !isPending) onClose()
+      }}
+      open={open}
+    >
+      <AlertDialogContent
+        className="bg-popover max-w-[calc(100%-2rem)] data-[size=default]:max-w-[calc(100%-2rem)] sm:max-w-md data-[size=default]:sm:max-w-md"
+        finalFocus={() => returnFocus?.current ?? true}
+        initialFocus={cancelRef}
+      >
+        <AlertDialogHeader className="place-items-start text-left">
+          <AlertDialogTitle className="text-xl text-balance">
+            {title}
+          </AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <DialogSummary rows={rows} />
+        {callout && (
+          <DialogCallout tone={callout.tone}>{callout.text}</DialogCallout>
+        )}
+        <span aria-live="polite" className="sr-only">
+          {isPending ? action?.pendingLabel : ''}
+        </span>
+        <AlertDialogFooter>
+          <AlertDialogCancel
+            disabled={isPending}
+            ref={cancelRef}
+            variant={action ? 'outline' : 'default'}
+          >
+            {action ? 'Cancel' : 'Close'}
+          </AlertDialogCancel>
+          {action && (
+            <AlertDialogAction
+              aria-busy={isPending}
+              disabled={isPending}
+              // A plain disabled button drops focus to <body>, outside the open dialog.
+              focusableWhenDisabled
+              onClick={action.onConfirm}
+              variant={action.destructive ? 'destructive' : 'default'}
+            >
+              {isPending ? (
+                <LoadingSwap isLoading>{action.label}</LoadingSwap>
+              ) : (
+                action.label
+              )}
+            </AlertDialogAction>
+          )}
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
