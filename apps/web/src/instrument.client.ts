@@ -27,8 +27,7 @@ fetch('/api/config')
       replaysOnErrorSampleRate: 1,
       // Replays mask text, not URLs: keep the invitation secret out of every URL field.
       beforeSend: (event) => scrubSentryEvent(options.beforeSend(event)),
-      beforeSendTransaction: (event) =>
-        scrubSentryEvent(options.beforeSendTransaction(event)),
+      beforeSendTransaction: scrubSentryEvent,
       beforeBreadcrumb: scrubBreadcrumb
     })
   })

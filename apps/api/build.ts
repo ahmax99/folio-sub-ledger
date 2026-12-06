@@ -1,3 +1,5 @@
+/// <reference types="bun" />
+
 import { sentryBunPlugin } from '@sentry/bun/plugin'
 
 // Bun can't instrument modules at runtime, so Sentry's plugin adds the Neon and AWS SDK hooks at build time.

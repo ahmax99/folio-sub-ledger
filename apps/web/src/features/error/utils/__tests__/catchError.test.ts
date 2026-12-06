@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { AppError } from '@/features/error/lib/AppError'
 import { captureError } from '@/features/error/utils/captureError'
 
 import { catchAsyncError, catchSyncError } from '../catchError'
@@ -23,10 +24,22 @@ describe('catchSyncError', () => {
 })
 
 describe('catchAsyncError', () => {
-  it('maps a rejection and reports it', async () => {
+  it('maps a rejection and reports it as a 5xx', async () => {
     const result = await catchAsyncError(Promise.reject(new Error('boom')))
 
-    expect(result._unsafeUnwrapErr()).toMatchObject({ message: 'boom' })
+    expect(result._unsafeUnwrapErr()).toMatchObject({
+      message: 'boom',
+      status: 500
+    })
     expect(captureError).toHaveBeenCalledWith(result._unsafeUnwrapErr())
+  })
+
+  it('does not report a 4xx', async () => {
+    const result = await catchAsyncError(
+      Promise.reject(new AppError('BAD_REQUEST'))
+    )
+
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 400 })
+    expect(captureError).not.toHaveBeenCalled()
   })
 })
