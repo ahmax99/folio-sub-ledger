@@ -44,9 +44,14 @@ vi.mock('@/config/metrics.js', async (importOriginal) => {
   )
 })
 vi.mock('@/error/utils/captureError.js', () => ({ captureError: vi.fn() }))
-vi.mock('@/lib/cognito.js', () => ({
-  cognitoClient: { send: vi.fn().mockResolvedValue({}) }
-}))
+// Keep the real sendWithTimeout; only the network call is stubbed.
+// A plain vi.fn, not vi.spyOn: restoreMocks would put the real send back after the first test.
+vi.mock('@/lib/cognito.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/cognito.js')>()
+  Object.assign(actual.cognitoClient, { send: vi.fn().mockResolvedValue({}) })
+
+  return actual
+})
 vi.mock('@/lib/s3.js', () => ({ s3Client: { send: vi.fn() } }))
 
 const { prisma } = await import('@shared/neon')
