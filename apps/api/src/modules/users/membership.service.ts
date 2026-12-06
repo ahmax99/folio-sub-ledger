@@ -14,15 +14,10 @@ import { errAsync, okAsync } from 'neverthrow'
 import { env } from '@/config/env.js'
 import { logger } from '@/config/logger.js'
 import { catchAsyncError } from '@/error/utils/catchError.js'
-import { cognitoClient } from '@/lib/cognito.js'
+import { sendWithTimeout } from '@/lib/cognito.js'
 import type { OrgContext } from '@/modules/organizations/organization.plugin.js'
-import {
-  type AccessChange,
-  logAccessChange
-} from '@/modules/users/accessLog.js'
+import { type AccessLog, accessLogger } from '@/modules/users/accessLog.js'
 import { memberSelect, UserService } from '@/modules/users/user.service.js'
-
-type Log = (outcome: AccessChange['outcome'], oldRole?: Role | null) => void
 
 // The BFF gives up after 10 s: answer before it, so a slow Cognito still ends as a logged partial removal.
 const IDENTITY_DELETE_TIMEOUT_MS = 4000
@@ -40,7 +35,7 @@ type Guarded<T> =
   | { status: 'last-owner'; oldRole: Role }
   | { status: 'not-found' }
 
-const settle = <T>(outcome: Guarded<T>, log: Log) => {
+const settle = <T>(outcome: Guarded<T>, log: AccessLog) => {
   switch (outcome.status) {
     case 'ok':
       return okAsync<{ oldRole: Role; value: T }, AppError>(outcome)
@@ -62,16 +57,7 @@ export const MembershipService = {
     ctx: OrgContext
   ) => {
     const { member: actor, db, ability } = ctx
-    const log: Log = (outcome, oldRole = null) =>
-      logAccessChange({
-        action: 'role_change',
-        actorMemberId: actor?.id ?? null,
-        targetMemberId: id,
-        orgId: actor?.orgId ?? null,
-        oldRole,
-        newRole: role,
-        outcome
-      })
+    const log = accessLogger('role_change', id, actor, role)
 
     return UserService.findUser(id, 'manage', ctx)
       .andThen(({ orgId }) =>
@@ -107,16 +93,7 @@ export const MembershipService = {
   // Also serves "Delete my account". The row goes first, so access ends even if the Cognito delete fails.
   remove: (id: UserIdParams['id'], ctx: OrgContext) => {
     const { member: actor, db, ability } = ctx
-    const log: Log = (outcome, oldRole = null) =>
-      logAccessChange({
-        action: 'remove',
-        actorMemberId: actor?.id ?? null,
-        targetMemberId: id,
-        orgId: actor?.orgId ?? null,
-        oldRole,
-        newRole: null,
-        outcome
-      })
+    const log = accessLogger('remove', id, actor, null)
 
     return UserService.findUser(id, 'delete', ctx)
       .andThen(({ orgId }) =>
@@ -149,24 +126,13 @@ export const MembershipService = {
       .orTee((error) => log(error.code))
       .andThen((outcome) => settle(outcome, log))
       .andThen(({ oldRole, value: { cognitoSub, ...member } }) => {
-        const abortSignal = AbortSignal.timeout(IDENTITY_DELETE_TIMEOUT_MS)
-        // The race also covers waits the signal can't reach, such as resolving AWS credentials.
-        const deleted = Promise.race([
-          cognitoClient.send(
-            new AdminDeleteUserCommand({
-              UserPoolId: env.COGNITO_USERPOOL_ID,
-              Username: cognitoSub
-            }),
-            { abortSignal }
-          ),
-          new Promise<never>((_, reject) =>
-            abortSignal.addEventListener(
-              'abort',
-              () => reject(abortSignal.reason),
-              { once: true }
-            )
-          )
-        ])
+        const deleted = sendWithTimeout(
+          new AdminDeleteUserCommand({
+            UserPoolId: env.COGNITO_USERPOOL_ID,
+            Username: cognitoSub
+          }),
+          IDENTITY_DELETE_TIMEOUT_MS
+        )
 
         return catchAsyncError(deleted)
           .map(() => {
