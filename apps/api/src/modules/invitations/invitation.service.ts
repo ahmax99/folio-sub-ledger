@@ -9,7 +9,7 @@ import {
   type InvitationLanding,
   type InvitationList
 } from '@shared/config'
-import type { Prisma, Role } from '@shared/neon'
+import type { Role } from '@shared/neon'
 import { errAsync, okAsync } from 'neverthrow'
 import { v7 as uuidv7 } from 'uuid'
 
@@ -138,104 +138,6 @@ const refuse = (
   return errAsync<never, AppError>(new AppError(code, message))
 }
 
-// A pending invitation to the same email gets replaced, so it doesn't count against the limit.
-const overLimits = async (
-  tx: Prisma.TransactionClient,
-  ability: AppAbility,
-  email: string
-) => {
-  const now = Date.now()
-  const scope = accessibleBy(ability, 'read').ofType('Invitation')
-  const sentLastHour = await tx.invitation.count({
-    where: { AND: [scope, { createdAt: { gt: new Date(now - 60 * 60_000) } }] }
-  })
-  const pending = await tx.invitation.count({
-    where: {
-      AND: [
-        scope,
-        { status: 'PENDING', expiresAt: { gt: new Date(now) } },
-        { NOT: { email } }
-      ]
-    }
-  })
-  return (
-    sentLastHour >= INVITATION_HOURLY_LIMIT ||
-    pending >= INVITATION_PENDING_LIMIT
-  )
-}
-
-// RLS hides other firms, so their members fall through like unknown emails.
-const isMember = async (
-  tx: Prisma.TransactionClient,
-  ability: AppAbility,
-  email: string
-) =>
-  (await tx.user.findFirst({
-    where: {
-      AND: [
-        accessibleBy(ability).ofType('User'),
-        { email: { equals: email, mode: 'insensitive' } }
-      ]
-    },
-    select: { id: true }
-  })) !== null
-
-const replacePending = async (
-  tx: Prisma.TransactionClient,
-  ability: AppAbility,
-  owner: Member,
-  email: string
-) => {
-  const replaced = await tx.invitation.findFirst({
-    where: {
-      AND: [
-        accessibleBy(ability, 'update').ofType('Invitation'),
-        { status: 'PENDING', email }
-      ]
-    },
-    select: { id: true, role: true }
-  })
-  if (replaced)
-    await tx.invitation.update({
-      where: { id: replaced.id },
-      data: {
-        status: 'REPLACED',
-        revokedAt: new Date(),
-        revokedByMemberId: owner.id,
-        email: null
-      }
-    })
-  return replaced
-}
-
-const insertInvitation = async (
-  tx: Prisma.TransactionClient,
-  owner: Member,
-  input: CreateInvitationBody
-) => {
-  const { token, tokenHash } = createInvitationToken(owner.orgId)
-  const invitation = await tx.invitation.create({
-    data: {
-      orgId: owner.orgId,
-      email: input.email,
-      role: input.role,
-      tokenHash,
-      expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
-      invitedByMemberId: owner.id
-    },
-    select: listSelect
-  })
-  const { name } = await tx.organization.findUniqueOrThrow({
-    where: { id: owner.orgId },
-    select: { name: true }
-  })
-  return {
-    invitation: toListItem(invitation),
-    token,
-    organizationName: name
-  } satisfies CreatedInvitation
-}
-
 export const InvitationService = {
   create: (
     input: CreateInvitationBody,
@@ -250,20 +152,86 @@ export const InvitationService = {
             await InvitationDb.purgeExpiredEmails(tx)
             // Serialises one firm's creates, so two requests can't both pass the limits.
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${owner.orgId}, 0))`
-            if (await overLimits(tx, ability, input.email))
-              return { outcome: 'rate_limited' as const }
-            if (await isMember(tx, ability, input.email))
-              return { outcome: 'member' as const }
-            const replaced = await replacePending(
-              tx,
-              ability,
-              owner,
-              input.email
+
+            const now = Date.now()
+            const scope = accessibleBy(ability, 'read').ofType('Invitation')
+            const sentLastHour = await tx.invitation.count({
+              where: {
+                AND: [scope, { createdAt: { gt: new Date(now - 60 * 60_000) } }]
+              }
+            })
+            // A pending invitation to the same email gets replaced, so it doesn't count against the limit.
+            const pending = await tx.invitation.count({
+              where: {
+                AND: [
+                  scope,
+                  { status: 'PENDING', expiresAt: { gt: new Date(now) } },
+                  { NOT: { email: input.email } }
+                ]
+              }
+            })
+            if (
+              sentLastHour >= INVITATION_HOURLY_LIMIT ||
+              pending >= INVITATION_PENDING_LIMIT
             )
+              return { outcome: 'rate_limited' as const }
+
+            // RLS hides other firms, so their members fall through like unknown emails.
+            const existingMember = await tx.user.findFirst({
+              where: {
+                AND: [
+                  accessibleBy(ability).ofType('User'),
+                  { email: { equals: input.email, mode: 'insensitive' } }
+                ]
+              },
+              select: { id: true }
+            })
+            if (existingMember) return { outcome: 'member' as const }
+
+            const replaced = await tx.invitation.findFirst({
+              where: {
+                AND: [
+                  accessibleBy(ability, 'update').ofType('Invitation'),
+                  { status: 'PENDING', email: input.email }
+                ]
+              },
+              select: { id: true, role: true }
+            })
+            if (replaced)
+              await tx.invitation.update({
+                where: { id: replaced.id },
+                data: {
+                  status: 'REPLACED',
+                  revokedAt: new Date(now),
+                  revokedByMemberId: owner.id,
+                  email: null
+                }
+              })
+
+            const { token, tokenHash } = createInvitationToken(owner.orgId)
+            const invitation = await tx.invitation.create({
+              data: {
+                orgId: owner.orgId,
+                email: input.email,
+                role: input.role,
+                tokenHash,
+                expiresAt: new Date(now + INVITATION_TTL_MS),
+                invitedByMemberId: owner.id
+              },
+              select: listSelect
+            })
+            const { name } = await tx.organization.findUniqueOrThrow({
+              where: { id: owner.orgId },
+              select: { name: true }
+            })
             return {
               outcome: 'created' as const,
               replaced,
-              created: await insertInvitation(tx, owner, input)
+              created: {
+                invitation: toListItem(invitation),
+                token,
+                organizationName: name
+              } satisfies CreatedInvitation
             }
           })
           .andThen((result) => {
