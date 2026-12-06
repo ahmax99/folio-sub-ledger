@@ -37,7 +37,7 @@
     "@shared/typescript-config": "workspace:*",
     "@types/bun": "1.4.4",
     "@types/node": "^26.6.11",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
     "pino-pretty": "^13.2.0",
     "typescript": "^7.0.2",
     "vite-plus": "1.8.0"
