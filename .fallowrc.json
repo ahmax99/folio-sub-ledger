@@ -6,7 +6,11 @@
   },
   "duplicates": {
     "minOccurrences": 3,
-    "ignore": ["**/lib/**"],
+    "ignore": [
+      "**/lib/**",
+      "**/routeTree.gen.ts",
+      "apps/web/src/styles/tokens/**"
+    ],
     "mode": "semantic"
   },
   "rules": {},

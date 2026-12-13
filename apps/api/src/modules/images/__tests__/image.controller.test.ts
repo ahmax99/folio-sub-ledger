@@ -9,7 +9,7 @@ import { send } from '@/test/fixtures.js'
 const s3Send = vi.mocked(s3Client.send)
 
 describe('image controller', () => {
-  it('streams the S3 object with cache headers', async () => {
+  it('streams the S3 object with one-day cache headers', async () => {
     const lastModified = new Date('2026-11-01T00:00:00Z')
     s3Send.mockResolvedValueOnce({
       Body: new TextEncoder().encode('image-bytes'),
@@ -25,22 +25,43 @@ describe('image controller', () => {
     expect(await res.text()).toBe('image-bytes')
     expect(Object.fromEntries(res.headers)).toMatchObject({
       'content-type': 'image/png',
-      'cache-control': 'public, max-age=31536000, immutable',
+      'cache-control': 'public, max-age=86400',
+      'x-content-type-options': 'nosniff',
       'content-length': '11',
       etag: '"abc"',
       'last-modified': lastModified.toUTCString()
     })
   })
 
-  it('falls back to a binary content type', async () => {
+  it.each([
+    ['no content type', undefined],
+    ['an SVG, which can carry script', 'image/svg+xml'],
+    ['HTML', 'text/html']
+  ])('sends %s as a binary content type', async (_case, ContentType) => {
     s3Send.mockResolvedValueOnce({
-      Body: new TextEncoder().encode('bytes')
+      Body: new TextEncoder().encode('bytes'),
+      ContentType
     } as never)
 
     const res = await send(imageController, 'GET', '/images/account/a.bin')
 
     expect(res.headers.get('content-type')).toBe('application/octet-stream')
   })
+
+  it.each(['uploads/statement.csv', 'accounts/a.png'])(
+    'returns 404 for %s, outside account/, without reading S3',
+    async (key) => {
+      s3Send.mockClear()
+
+      const res = await send(imageController, 'GET', `/images/${key}`)
+
+      expect(res.status).toBe(404)
+      expect(await res.json()).toMatchObject({
+        error: { message: expect.any(String) }
+      })
+      expect(s3Send).not.toHaveBeenCalled()
+    }
+  )
 
   it('returns 404 when S3 has no body for the key', async () => {
     s3Send.mockResolvedValueOnce({} as never)
@@ -62,9 +83,20 @@ describe('image controller', () => {
     expect(res.status).toBe(500)
   })
 
-  it('returns 400 without an image path', async () => {
-    const res = await send(imageController, 'GET', '/images/')
+  it.each([
+    ['an empty path', '/images/'],
+    ['a leading slash', '/images//etc/passwd'],
+    ['an encoded parent segment', '/images/account/%2e%2e%2fadmin'],
+    ['an empty segment', '/images/account//a.png']
+  ])('returns 400 with an ErrorBody for %s', async (_case, path) => {
+    s3Send.mockClear()
+
+    const res = await send(imageController, 'GET', path)
 
     expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({
+      error: { message: 'Invalid request' }
+    })
+    expect(s3Send).not.toHaveBeenCalled()
   })
 })

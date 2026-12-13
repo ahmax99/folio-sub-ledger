@@ -91,6 +91,9 @@ export const MembershipService = {
   },
 
   // Also serves "Delete my account". The row goes first, so access ends even if the Cognito delete fails.
+  removeSelf: (ctx: OrgContext) =>
+    UserService.selfId(ctx).andThen((id) => MembershipService.remove(id, ctx)),
+
   remove: (id: UserIdParams['id'], ctx: OrgContext) => {
     const { member: actor, db, ability } = ctx
     const log = accessLogger('remove', id, actor, null)

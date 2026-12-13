@@ -24,7 +24,7 @@ COGNITO_CLIENT_ID=""
 COGNITO_DOMAIN=""
 COGNITO_USERPOOL_ID=""
 
-# Session cookies (generate with: openssl rand -base64 32)
+# Session cookies (at least 32 characters; generate with: openssl rand -base64 32)
 SESSION_SECRET=""
 
 # Email
@@ -34,10 +34,19 @@ CONTACT_TO_EMAIL="contact@yourdomain.com"
 
 # Application
 BASE_URL="http://localhost:3000"
-
-# Monitoring
-SENTRY_DSN="your-sentry-dsn"
+DEPLOY_ENVIRONMENT="local"   # local | dev | prod
+METRICS_NAMESPACE="folio-local"
 ```
+
+The server fails at start, naming each missing variable, unless every variable above is set. These are optional:
+
+| Variable                    | Default      | Why the default is safe                               |
+| --------------------------- | ------------ | ----------------------------------------------------- |
+| `NODE_ENV`                  | `production` | The strictest mode: secure cookies, SigV4 signing on. |
+| `SENTRY_DSN`                | none         | Without it, errors are not sent to Sentry.            |
+| `SENTRY_ENVIRONMENT`        | `local`      | Only labels telemetry.                                |
+| `SENTRY_RELEASE`            | none         | Set by the image build; only labels telemetry.        |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0`          | No traces are sampled.                                |
 
 > **Build once, deploy many.** These are plain runtime environment variables, not `VITE_*` — they're read from `process.env` when the container starts, never baked into the JS bundle at build time. The same built Docker image can be promoted from dev to prod unchanged; only the container's runtime env differs between environments.
 

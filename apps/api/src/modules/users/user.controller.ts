@@ -78,6 +78,21 @@ export const userController = new Elysia({ prefix: '/users' })
     }
   )
   .put(
+    '/me',
+    async ({ body, org, userService }) =>
+      handleApiError(userService.updateSelf(body, org)),
+    {
+      body: UserModel.updateUserBody,
+      organization: true,
+      response: { 200: UserModel.memberListItem },
+      detail: {
+        summary: 'Update the current user',
+        description: "Update the caller's own name or profile photo",
+        tags: ['Users']
+      }
+    }
+  )
+  .put(
     '/:id',
     async ({ params, body, org, userService }) =>
       handleApiError(userService.update(params.id, body, org)),
@@ -106,6 +121,21 @@ export const userController = new Elysia({ prefix: '/users' })
         summary: "Change a member's role",
         description:
           "Set a member of the caller's firm to Owner, Analyst or Reviewer. Owners only; refused if it would leave the firm without an Owner",
+        tags: ['Users']
+      }
+    }
+  )
+  .delete(
+    '/me',
+    async ({ org, membershipService }) =>
+      handleApiError(membershipService.removeSelf(org)),
+    {
+      organization: true,
+      response: { 200: UserModel.memberListItem },
+      detail: {
+        summary: 'Delete the current user',
+        description:
+          'Remove the caller from their firm and delete their sign-in account. Refused if it would leave the firm without an Owner',
         tags: ['Users']
       }
     }

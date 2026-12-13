@@ -915,9 +915,11 @@ export function layoutRows(
 
     if (width !== null) {
       run.push({ segment, i, width })
-    } else if (
-      !(segment.kind === 'text' && segment.text.trim() === '' && run.length > 0)
-    ) {
+    } else if (!(
+      segment.kind === 'text' &&
+      segment.text.trim() === '' &&
+      run.length > 0
+    )) {
       flush()
       rows.push([{ segment, i, width: maxWidth }])
     }

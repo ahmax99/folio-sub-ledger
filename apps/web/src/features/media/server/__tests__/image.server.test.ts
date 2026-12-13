@@ -24,17 +24,16 @@ describe('fetchImage', () => {
 })
 
 describe('serveImage', () => {
-  it('returns Cache-Control public, max-age=31536000, immutable', async () => {
+  it('caches for one day and forbids content sniffing', async () => {
     fetchMock.mockResolvedValueOnce(new Response('png'))
 
     const response = await serveImage(query('account/a.png'))
 
-    expect(response.headers.get('Cache-Control')).toBe(
-      'public, max-age=31536000, immutable'
-    )
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=86400')
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
   })
 
-  it('streams a stored image with long-lived caching', async () => {
+  it('streams a stored image', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response('png', { headers: { 'Content-Type': 'image/png' } })
     )
@@ -64,6 +63,18 @@ describe('serveImage', () => {
     expect(response.status).toBe(400)
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it.each(['uploads/statement.csv', 'accounts/a.png'])(
+    'returns 404 for %s, outside account/, without calling the backend',
+    async (path) => {
+      fetchMock.mockClear()
+
+      const response = await serveImage(query(path))
+
+      expect(response.status).toBe(404)
+      expect(fetchMock).not.toHaveBeenCalled()
+    }
+  )
 
   it('rejects a request without a path', async () => {
     const response = await serveImage(new URLSearchParams())

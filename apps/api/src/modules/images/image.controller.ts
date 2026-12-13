@@ -1,5 +1,5 @@
 import { openapi } from '@elysiajs/openapi'
-import { IMAGE_CACHE_MAX_AGE } from '@shared/config'
+import { IMAGE_CACHE_CONTROL, MediaModel } from '@shared/config'
 import { Elysia } from 'elysia'
 
 import { errorHandler } from '@/error/lib/errorHandler.js'
@@ -16,7 +16,8 @@ const setImageResponseHeaders = (
   }
 ) => {
   headers['Content-Type'] = result.contentType
-  headers['Cache-Control'] = `public, max-age=${IMAGE_CACHE_MAX_AGE}, immutable`
+  headers['Cache-Control'] = IMAGE_CACHE_CONTROL
+  headers['X-Content-Type-Options'] = 'nosniff'
 
   if (result.contentLength)
     headers['Content-Length'] = result.contentLength.toString()
@@ -32,24 +33,18 @@ export const imageController = new Elysia({ prefix: '/images' })
   .get(
     '/*',
     async ({ params, imageService, set }) => {
-      const imagePath = params['*']
-
-      if (!imagePath) {
-        set.status = 400
-
-        return { error: 'Image path is required' }
-      }
-
-      const result = await handleApiError(imageService.getImage(imagePath))
+      const result = await handleApiError(imageService.getImage(params['*']))
 
       setImageResponseHeaders(set.headers, result)
 
       return result.body
     },
     {
+      params: MediaModel.imageParams,
       detail: {
-        summary: 'Get image from S3',
-        description: 'Proxy endpoint to stream images from private S3 bucket',
+        summary: 'Get a profile photo from S3',
+        description:
+          'Streams a public profile photo. Only keys under account/ are served; any other key returns 404.',
         tags: ['Images']
       }
     }

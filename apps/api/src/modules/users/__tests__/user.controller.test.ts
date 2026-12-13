@@ -155,6 +155,95 @@ describe('user controller', () => {
     expect(res.status).toBe(200)
   })
 
+  describe('PUT /users/me', () => {
+    it("changes only the caller's own row and returns the member fields", async () => {
+      const owner = await seedOwner()
+      const analyst = await addAnalyst(owner.orgId)
+
+      const res = await call('PUT', '/users/me', 'analyst-token', {
+        name: 'Renamed'
+      })
+
+      expect(res.status).toBe(200)
+      expect(UserModel.memberListItem.strict().parse(await res.json())).toEqual(
+        {
+          id: analyst.id,
+          name: 'Renamed',
+          email: analyst.email,
+          role: 'ANALYST'
+        }
+      )
+      expect(
+        await ownerPrisma.user.findUnique({ where: { id: owner.id } })
+      ).toMatchObject({ name: owner.name })
+    })
+
+    it('with a role field returns 400 and changes nothing', async () => {
+      const { orgId } = await seedOwner()
+      await addAnalyst(orgId)
+
+      const res = await call('PUT', '/users/me', 'analyst-token', {
+        role: 'OWNER'
+      })
+
+      expect(res.status).toBe(400)
+      expect(await ownerPrisma.user.count({ where: { role: 'OWNER' } })).toBe(1)
+    })
+
+    it('before firm setup returns 404', async () => {
+      const res = await call('PUT', '/users/me', 'test-token', { name: 'X' })
+
+      expect(res.status).toBe(404)
+    })
+
+    it('without a token returns 401', async () => {
+      const res = await call('PUT', '/users/me', undefined, { name: 'X' })
+
+      expect(res.status).toBe(401)
+    })
+  })
+
+  describe('DELETE /users/me', () => {
+    it("removes only the caller's own row", async () => {
+      const owner = await seedOwner()
+      const analyst = await addAnalyst(owner.orgId)
+
+      const res = await call('DELETE', '/users/me', 'analyst-token')
+
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({ id: analyst.id })
+      expect(await ownerPrisma.user.findMany({ select: { id: true } })).toEqual(
+        [{ id: owner.id }]
+      )
+    })
+
+    it('by the last Owner while others remain returns 400 and deletes nothing', async () => {
+      const owner = await seedOwner()
+      await addAnalyst(owner.orgId)
+
+      const res = await call('DELETE', '/users/me', 'test-token')
+
+      expect(res.status).toBe(400)
+      expect(await ownerPrisma.user.count()).toBe(2)
+    })
+
+    it("by the firm's only member removes the user and their organization", async () => {
+      await seedOwner()
+
+      const res = await call('DELETE', '/users/me', 'test-token')
+
+      expect(res.status).toBe(200)
+      expect(await ownerPrisma.user.count()).toBe(0)
+      expect(await ownerPrisma.organization.count()).toBe(0)
+    })
+
+    it('before firm setup returns 404', async () => {
+      const res = await call('DELETE', '/users/me', 'test-token')
+
+      expect(res.status).toBe(404)
+    })
+  })
+
   describe('across two firms', () => {
     it.each([
       ['GET', undefined],

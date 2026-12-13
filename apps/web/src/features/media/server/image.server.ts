@@ -1,4 +1,8 @@
-import { IMAGE_CACHE_MAX_AGE, MediaModel } from '@shared/config'
+import {
+  IMAGE_CACHE_CONTROL,
+  isPublicImageKey,
+  MediaModel
+} from '@shared/config'
 
 import { serverApiClient } from '@/lib/serverApiClient.server'
 
@@ -12,6 +16,8 @@ export const serveImage = async (searchParams: URLSearchParams) => {
     Object.fromEntries(searchParams)
   )
   if (!query.success) return new Response(null, { status: 400 })
+  if (!isPublicImageKey(query.data.path))
+    return new Response(null, { status: 404 })
 
   const upstream = await fetchImage(query.data.path)
 
@@ -19,7 +25,8 @@ export const serveImage = async (searchParams: URLSearchParams) => {
     headers: {
       'Content-Type':
         upstream.headers.get('Content-Type') ?? 'application/octet-stream',
-      'Cache-Control': `public, max-age=${IMAGE_CACHE_MAX_AGE}, immutable`
+      'Cache-Control': IMAGE_CACHE_CONTROL,
+      'X-Content-Type-Options': 'nosniff'
     }
   })
 }
