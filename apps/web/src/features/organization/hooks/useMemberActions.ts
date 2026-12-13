@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import type { Role, UserIdParams } from '@shared/config'
 import { toast } from 'sonner'
 
-import { logout } from '@/features/auth/auth.functions'
+import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
 import { PROTECTED_ROUTES } from '@/lib/routes'
 
@@ -52,18 +52,12 @@ export const useMemberActions = ({
   const remove = useMutation({
     meta: { inlineError: true },
     mutationFn: async ({ id }: Target) => {
-      await removeMember({ data: { id } })
-      if (id !== currentUserId) return undefined
-      const { logoutUrl } = await logout()
-
-      return logoutUrl
+      const leave = () => removeMember({ data: { id } })
+      if (id === currentUserId) return leaveAndSignOut(leave)
+      await leave()
     },
-    onSuccess: async (logoutUrl, { id }) => {
-      if (logoutUrl) {
-        globalThis.location.assign(logoutUrl)
-
-        return
-      }
+    onSuccess: async (_result, { id }) => {
+      if (id === currentUserId) return // leaveAndSignOut already redirected
       toast.success('Member removed')
       await refresh(id)
     },

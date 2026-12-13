@@ -1,10 +1,7 @@
-import { createFileRoute, Outlet, useMatch } from '@tanstack/react-router'
+import { createFileRoute, useMatch } from '@tanstack/react-router'
 
-import { PageHeader } from '@/components/layout'
-import { getUserPermissions } from '@/features/auth/lib/permission'
+import { AppShell } from '@/components/layout'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
-import { AbilityProvider } from '@/features/auth/providers/PermissionProvider'
-import { ErrorScreenProvider } from '@/features/error/providers/ErrorScreenProvider'
 import { catchAsyncError } from '@/features/error/utils/catchError'
 
 const MainLayout = () => {
@@ -13,17 +10,8 @@ const MainLayout = () => {
     from: '/_main/invitations/accept',
     shouldThrow: false
   })
-  const rules = getUserPermissions(user ?? undefined).rules
 
-  return (
-    <>
-      <ErrorScreenProvider />
-      <PageHeader showSignIn={!isInvitation} user={user} />
-      <AbilityProvider rules={rules}>
-        <Outlet />
-      </AbilityProvider>
-    </>
-  )
+  return <AppShell showSignIn={!isInvitation} user={user} />
 }
 
 export const Route = createFileRoute('/_main')({
