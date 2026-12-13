@@ -1,8 +1,8 @@
 # Public image reads serve only the account/ avatar prefix
 
-- Status: Proposed
+- Status: Accepted
 - Proposed: 2026-12-13 by Claude (issue #115)
-- Accepted:
+- Accepted: 2026-12-13 by ahmax99
 - Supersedes: none
 
 ## Context
