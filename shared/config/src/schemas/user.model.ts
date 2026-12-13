@@ -45,6 +45,7 @@ export const UserModel = {
       z.string().regex(/^image\//)
     )
   }),
+  selfRemoval: z.object({ accountDeleted: z.boolean() }),
   presignedUpload: z.object({
     presignedUrl: z.url(),
     key: z.string()
@@ -58,4 +59,5 @@ export type UserIdParams = z.infer<typeof UserModel.userIdParams>
 export type UpdateUserBody = z.infer<typeof UserModel.updateUserBody>
 export type ChangeRoleBody = z.infer<typeof UserModel.changeRoleBody>
 export type UploadImageQuery = z.infer<typeof UserModel.uploadImageQuery>
+export type SelfRemoval = z.infer<typeof UserModel.selfRemoval>
 export type PresignedUpload = z.infer<typeof UserModel.presignedUpload>

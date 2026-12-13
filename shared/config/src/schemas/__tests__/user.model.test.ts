@@ -68,3 +68,12 @@ describe('UserModel.presignedUpload', () => {
     expect(parsed.success).toBe(false)
   })
 })
+
+describe('UserModel.selfRemoval', () => {
+  it('requires a boolean accountDeleted', () => {
+    expect(UserModel.selfRemoval.safeParse({}).success).toBe(false)
+    expect(
+      UserModel.selfRemoval.safeParse({ accountDeleted: false }).success
+    ).toBe(true)
+  })
+})
