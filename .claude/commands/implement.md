@@ -46,6 +46,7 @@ After implementing each step, self-check:
 1. Does it pass format, lint and type check? Run `bun run check` (`vp check`; run `bun run build` first if `@shared/*` has no `dist`). `typescript/no-explicit-any` is an **error** here.
 2. If `check` reports formatting issues, run `bun run format` to write the fixes.
 3. Do the tests pass? Run `bun run test` (`apps/api` integration tests need `TEST_DATABASE_URL`, see `apps/api/README.md`; if the sandbox cannot reach a database, say so rather than skipping silently).
+   If the step added a test file or changed a test setup or `test` config, also run `bunx vp test doctor` in that package (`conventions.md` **Tests**).
 4. Is all external input validated with a `@shared/config` Zod schema at the controller boundary?
 5. Are services returning `ResultAsync` (not throwing), and are multi-step writes wrapped in `prisma.$transaction([...])`?
 6. If the Prisma schema changed, run `/db-check` before applying the migration.
