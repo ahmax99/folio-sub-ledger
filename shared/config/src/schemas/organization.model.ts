@@ -1,7 +1,16 @@
 import { z } from 'zod'
 
+const role = z.enum(['OWNER', 'ANALYST', 'REVIEWER'])
+const orgId = z.uuid()
+const firmSummary = z.object({ id: orgId, name: z.string(), role })
+
 export const OrganizationModel = {
-  role: z.enum(['OWNER', 'ANALYST', 'REVIEWER']),
+  role,
+  orgId,
+  orgIdParams: z.object({ orgId }),
+  firmSummary,
+  firmList: z.array(firmSummary),
+  firmSwitchBody: z.object({ fromOrgId: orgId.nullable() }),
   organization: z.object({
     id: z.uuid(),
     name: z.string()
@@ -20,3 +29,7 @@ export type Organization = z.infer<typeof OrganizationModel.organization>
 export type SetupOrganizationBody = z.infer<
   typeof OrganizationModel.setupOrganizationBody
 >
+export type OrgIdParams = z.infer<typeof OrganizationModel.orgIdParams>
+export type FirmSummary = z.infer<typeof OrganizationModel.firmSummary>
+export type FirmList = z.infer<typeof OrganizationModel.firmList>
+export type FirmSwitchBody = z.infer<typeof OrganizationModel.firmSwitchBody>

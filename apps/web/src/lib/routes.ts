@@ -1,10 +1,18 @@
+// Firm pages carry the active firm in the URL; it is never kept in a cookie.
 export const PROTECTED_ROUTES = {
-  ACCOUNT: '/account',
-  ACCOUNT_EDIT: '/account/edit',
-  ORGANIZATION_HOME: '/organization',
-  ORGANIZATION_MEMBERS: '/organization/members',
+  FIRMS: '/firms',
+  FIRM_HOME: '/firms/$orgId',
+  FIRM_MEMBERS: '/firms/$orgId/members',
+  FIRM_ACCOUNT: '/firms/$orgId/account',
+  FIRM_ACCOUNT_EDIT: '/firms/$orgId/account/edit',
   ORGANIZATION_SETUP: '/setup'
 } as const
+
+// What the edge guard matches: every protected route starts with one of these.
+export const PROTECTED_PREFIXES = [
+  PROTECTED_ROUTES.FIRMS,
+  PROTECTED_ROUTES.ORGANIZATION_SETUP
+] as const
 
 export const PUBLIC_ROUTES = {
   HOME: '/',

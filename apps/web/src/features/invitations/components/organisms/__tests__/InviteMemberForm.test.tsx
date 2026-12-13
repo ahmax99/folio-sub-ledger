@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { renderWithProviders } from '@/test/render'
 
+const ORG_ID = '0193a000-0000-7000-8000-0000000000aa'
+
 import { inviteMember } from '../../../invitations.functions'
 import { InviteMemberForm } from '../InviteMemberForm'
 
@@ -18,7 +20,9 @@ beforeEach(() => vi.mocked(inviteMember).mockReset())
 
 describe('InviteMemberForm', () => {
   it('rejects an invalid email before submitting', async () => {
-    const { user } = await renderWithProviders(<InviteMemberForm />)
+    const { user } = await renderWithProviders(
+      <InviteMemberForm orgId={ORG_ID} />
+    )
 
     await user.type(screen.getByLabelText('Email'), 'not-an-email')
     await user.click(screen.getByRole('button', { name: /send invitation/i }))
@@ -30,7 +34,9 @@ describe('InviteMemberForm', () => {
   })
 
   it('offers only Analyst and Reviewer', async () => {
-    const { user } = await renderWithProviders(<InviteMemberForm />)
+    const { user } = await renderWithProviders(
+      <InviteMemberForm orgId={ORG_ID} />
+    )
 
     await user.click(screen.getByRole('combobox', { name: 'Role' }))
 
@@ -46,7 +52,9 @@ describe('InviteMemberForm', () => {
       status: 'sent',
       invitation: invitation(1, { email: 'new@acme.test' })
     })
-    const { user } = await renderWithProviders(<InviteMemberForm />)
+    const { user } = await renderWithProviders(
+      <InviteMemberForm orgId={ORG_ID} />
+    )
 
     await user.type(screen.getByLabelText('Email'), 'New@Acme.test ')
     await user.click(screen.getByRole('button', { name: /send invitation/i }))
@@ -56,7 +64,7 @@ describe('InviteMemberForm', () => {
       expect.stringContaining('new@acme.test')
     )
     expect(inviteMember).toHaveBeenCalledWith({
-      data: { email: 'new@acme.test', role: 'ANALYST' }
+      data: { email: 'new@acme.test', role: 'ANALYST', orgId: ORG_ID }
     })
   })
 
@@ -66,7 +74,9 @@ describe('InviteMemberForm', () => {
       reason: 'limit_reached',
       message: 'Your firm has sent too many invitations. Try again later.'
     })
-    const { user } = await renderWithProviders(<InviteMemberForm />)
+    const { user } = await renderWithProviders(
+      <InviteMemberForm orgId={ORG_ID} />
+    )
 
     await user.type(screen.getByLabelText('Email'), 'new@acme.test')
     await user.click(screen.getByRole('button', { name: /send invitation/i }))
@@ -82,7 +92,9 @@ describe('InviteMemberForm', () => {
       reason: 'already_member',
       message: 'This person is already a member of your firm'
     })
-    const { user } = await renderWithProviders(<InviteMemberForm />)
+    const { user } = await renderWithProviders(
+      <InviteMemberForm orgId={ORG_ID} />
+    )
 
     await user.type(screen.getByLabelText('Email'), 'jane@acme.test')
     await user.click(screen.getByRole('button', { name: /send invitation/i }))

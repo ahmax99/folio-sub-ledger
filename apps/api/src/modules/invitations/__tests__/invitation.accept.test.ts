@@ -79,7 +79,7 @@ describe('POST /invitations/accept', () => {
     expect(await res.json()).toEqual({ orgId, role: 'REVIEWER' })
     expect(
       await ownerPrisma.user.findUniqueOrThrow({
-        where: { cognitoSub: 'invitee-sub' }
+        where: { orgId_cognitoSub: { orgId, cognitoSub: 'invitee-sub' } }
       })
     ).toMatchObject({
       orgId,
@@ -159,8 +159,7 @@ describe('POST /invitations/accept', () => {
     ).toEqual(analyst)
   })
 
-  // Until #109 makes cognito_sub unique per firm, then the identity joins the second firm.
-  it('refuses an identity that belongs to another firm and changes neither firm', async () => {
+  it('an identity in another firm accepts, gets a second row in the inviting firm, and its first row is unchanged', async () => {
     const { orgId } = await seedOwner('test-token', 'Firm A')
     const other = await seedOwner('other-token', 'Firm B')
     const { invitation, token } = await seedInvitation(orgId, {
@@ -169,15 +168,39 @@ describe('POST /invitations/accept', () => {
 
     const res = await accept(token, 'other-token')
 
-    expect(res.status).toBe(409)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ orgId, role: 'ANALYST' })
     expect(
       await ownerPrisma.user.findUniqueOrThrow({ where: { id: other.id } })
     ).toEqual(other)
     expect(
+      await ownerPrisma.user.findMany({
+        where: { cognitoSub: 'other-sub' },
+        select: { orgId: true, role: true }
+      })
+    ).toEqual(
+      expect.arrayContaining([
+        { orgId: other.orgId, role: 'OWNER' },
+        { orgId, role: 'ANALYST' }
+      ])
+    )
+    expect(
       await ownerPrisma.invitation.findUniqueOrThrow({
         where: { id: invitation.id }
       })
-    ).toMatchObject({ status: 'PENDING', email: 'other@example.com' })
+    ).toMatchObject({ status: 'ACCEPTED' })
+  })
+
+  it('the accept response for an identity in another firm has the same shape as a first-time accept', async () => {
+    const { orgId } = await seedOwner('test-token', 'Firm A')
+    await seedOwner('other-token', 'Firm B')
+    const first = await seedInvitation(orgId)
+    const second = await seedInvitation(orgId, { email: 'other@example.com' })
+
+    const firstTime = await (await accept(first.token)).json()
+    const elsewhere = await (await accept(second.token, 'other-token')).json()
+
+    expect(Object.keys(elsewhere).sort()).toEqual(Object.keys(firstTime).sort())
   })
 
   it('two concurrent accepts create exactly one users row', async () => {

@@ -55,7 +55,10 @@ vi.mock('@/lib/cognito.js', async (importOriginal) => {
 
   return actual
 })
-vi.mock('@/lib/s3.js', () => ({ s3Client: { send: vi.fn() } }))
+// Resolves like the real client; a test that needs an object or a failure says so.
+vi.mock('@/lib/s3.js', () => ({
+  s3Client: { send: vi.fn().mockResolvedValue({}) }
+}))
 
 const { prisma } = await import('@shared/neon')
 const { ownerPrisma } = await import('@/test/db.js')

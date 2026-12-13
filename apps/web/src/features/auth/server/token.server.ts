@@ -17,6 +17,7 @@ const log = logger.child({ module: 'token' })
 interface Tokens {
   idToken?: string
   accessToken: string
+  email?: string
 }
 
 const isInvalidGrant = (error: unknown) =>
@@ -49,9 +50,12 @@ const refreshTokens = async () => {
   if (tokens.refresh_token && tokens.refresh_token !== session.refreshToken)
     await setSessionData({ refreshToken: tokens.refresh_token })
 
+  const email = tokens.claims()?.email
+
   return {
     idToken: tokens.id_token,
-    accessToken: tokens.access_token
+    accessToken: tokens.access_token,
+    email: typeof email === 'string' ? email : undefined
   }
 }
 

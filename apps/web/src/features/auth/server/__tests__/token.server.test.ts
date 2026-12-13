@@ -33,12 +33,14 @@ describe('getTokens', () => {
     withSession('refresh-1')
     vi.mocked(refreshTokenGrant).mockResolvedValue({
       id_token: 'id-1',
-      access_token: 'access-1'
+      access_token: 'access-1',
+      claims: () => ({ sub: 'sub-1', email: 'jane@acme.test' })
     } as never)
 
     expect(await getTokens()).toEqual({
       idToken: 'id-1',
-      accessToken: 'access-1'
+      accessToken: 'access-1',
+      email: 'jane@acme.test'
     })
     expect(refreshTokenGrant).toHaveBeenCalledWith({}, 'refresh-1')
     expect(setSessionData).not.toHaveBeenCalled()
@@ -63,6 +65,7 @@ describe('getTokens', () => {
   it('stores a rotated refresh token', async () => {
     withSession('refresh-1')
     vi.mocked(refreshTokenGrant).mockResolvedValue({
+      claims: () => undefined,
       id_token: 'id-1',
       access_token: 'access-1',
       refresh_token: 'refresh-2'
@@ -83,6 +86,7 @@ describe('getTokens', () => {
   it('refreshes once per request and shares the tokens', async () => {
     withSession('refresh-1')
     vi.mocked(refreshTokenGrant).mockResolvedValue({
+      claims: () => undefined,
       id_token: 'id-1',
       access_token: 'access-1'
     } as never)
@@ -98,7 +102,11 @@ describe('getTokens', () => {
     withSession('refresh-1')
     vi.mocked(refreshTokenGrant)
       .mockRejectedValueOnce(new Error('cognito down'))
-      .mockResolvedValueOnce({ id_token: 'id-2', access_token: 'a' } as never)
+      .mockResolvedValueOnce({
+        id_token: 'id-2',
+        access_token: 'a',
+        claims: () => undefined
+      } as never)
 
     await expect(getTokens()).rejects.toThrow('cognito down')
 

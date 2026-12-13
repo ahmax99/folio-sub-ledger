@@ -126,7 +126,7 @@ describe('requestMetrics', () => {
   })
 
   it('counts an unhandled error as a 500 and one error', async () => {
-    vi.spyOn(OrganizationService, 'findMember').mockReturnValue(
+    vi.spyOn(OrganizationService, 'resolveMember').mockReturnValue(
       errAsync(new Error('boom') as unknown as AppError)
     )
 

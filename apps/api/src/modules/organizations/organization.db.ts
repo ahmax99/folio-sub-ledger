@@ -9,6 +9,8 @@ import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 type OrganizationScope =
   | { orgId: Organization['id'] }
   | { cognitoSub: AuthUser['cognitoSub'] }
+  // Firm setup only: also sees the caller's own rows in other firms.
+  | { orgId: Organization['id']; cognitoSub: AuthUser['cognitoSub'] }
 
 export interface OrganizationDb {
   run: <T>(

@@ -28,7 +28,7 @@ const renderAs = (role: 'OWNER' | 'ANALYST' | 'REVIEWER') => {
     <AbilityProvider rules={getUserPermissions(memberOf(role)).rules}>
       {/* A route match supplies this boundary in the app. */}
       <Suspense fallback={null}>
-        <MemberInvitations />
+        <MemberInvitations orgId="0193a000-0000-7000-8000-0000000000aa" />
       </Suspense>
     </AbilityProvider>
   )

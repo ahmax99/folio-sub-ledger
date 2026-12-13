@@ -7,12 +7,13 @@ import { renderWithProviders } from '@/test/render'
 import { fetchPresignedUrl, updateUser } from '../../../account.functions'
 import { AccountForm } from '../AccountForm'
 
-vi.mock('../../../account.functions', () => ({
-  updateUser: vi.fn(),
-  deleteUser: vi.fn(),
-  fetchPresignedUrl: vi.fn()
+vi.mock(
+  '../../../account.functions',
+  () => import('@/test/mocks/accountFunctions')
+)
+vi.mock('@/features/auth/auth.functions', () => ({
+  fetchSessionState: vi.fn()
 }))
-vi.mock('@/features/auth/auth.functions', () => ({ logout: vi.fn() }))
 
 const avatar = new File(['png'], 'avatar.png', { type: 'image/png' })
 
@@ -41,9 +42,13 @@ describe('AccountForm', () => {
     await actor.type(screen.getByLabelText('Name'), 'Janet')
     await actor.click(screen.getByRole('button', { name: /update profile/i }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/account'))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        `/firms/${testUser.orgId}/account`
+      )
+    )
     expect(updateUser).toHaveBeenCalledWith({
-      data: { name: 'Janet', imagePath: undefined }
+      data: { orgId: testUser.orgId, name: 'Janet', imagePath: undefined }
     })
     expect(fetchPresignedUrl).not.toHaveBeenCalled()
   })
@@ -58,11 +63,19 @@ describe('AccountForm', () => {
 
     await waitFor(() =>
       expect(updateUser).toHaveBeenCalledWith({
-        data: { name: 'Jane', imagePath: 'users/u1/avatar.png' }
+        data: {
+          orgId: testUser.orgId,
+          name: 'Jane',
+          imagePath: 'users/u1/avatar.png'
+        }
       })
     )
     expect(fetchPresignedUrl).toHaveBeenCalledWith({
-      data: { filename: 'avatar.png', contentType: 'image/png' }
+      data: {
+        orgId: testUser.orgId,
+        filename: 'avatar.png',
+        contentType: 'image/png'
+      }
     })
     expect(s3Upload).toHaveBeenCalledWith('https://s3.test/upload', {
       method: 'PUT',

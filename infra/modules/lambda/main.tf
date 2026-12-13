@@ -32,21 +32,32 @@ resource "aws_iam_role_policy" "s3_access" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "AllowS3BucketAccess"
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:PutObject",
-          "s3:ListBucket"
-        ]
-        Resource = [
-          "arn:aws:s3:::${var.s3_bucket_name}",
-          "arn:aws:s3:::${var.s3_bucket_name}/*"
-        ]
-      }
-    ]
+    Statement = concat(
+      [
+        {
+          Sid    = "AllowS3BucketAccess"
+          Effect = "Allow"
+          Action = [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:ListBucket"
+          ]
+          Resource = [
+            "arn:aws:s3:::${var.s3_bucket_name}",
+            "arn:aws:s3:::${var.s3_bucket_name}/*"
+          ]
+        }
+      ],
+      # Delete only under the listed prefixes; on a versioned bucket this adds a delete marker.
+      length(var.s3_delete_prefixes) > 0 ? [
+        {
+          Sid      = "AllowS3AvatarDelete"
+          Effect   = "Allow"
+          Action   = ["s3:DeleteObject"]
+          Resource = [for prefix in var.s3_delete_prefixes : "arn:aws:s3:::${var.s3_bucket_name}/${prefix}*"]
+        }
+      ] : []
+    )
   })
 }
 

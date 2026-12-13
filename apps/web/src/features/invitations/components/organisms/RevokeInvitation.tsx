@@ -19,9 +19,14 @@ import { useInvitationActions } from '../../hooks/useInvitationActions'
 
 export const RevokeInvitation = ({
   invitation,
+  orgId,
   onRevoked
-}: Readonly<{ invitation: InvitationListItem; onRevoked: () => void }>) => {
-  const { revoke } = useInvitationActions()
+}: Readonly<{
+  invitation: InvitationListItem
+  orgId: string
+  onRevoked: () => void
+}>) => {
+  const { revoke } = useInvitationActions(orgId)
   const [open, setOpen] = useState(false)
 
   const confirm = () =>

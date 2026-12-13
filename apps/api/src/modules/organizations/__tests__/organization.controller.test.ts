@@ -1,9 +1,11 @@
+import { MEMBER_MESSAGES } from '@shared/config'
+import { v7 as uuidv7 } from 'uuid'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { logger } from '@/config/logger.js'
 import { organizationController } from '@/modules/organizations/organization.controller.js'
 import { ownerPrisma } from '@/test/db.js'
-import { accessLines, send } from '@/test/fixtures.js'
+import { accessLines, addMembership, seedOwner, send } from '@/test/fixtures.js'
 import type { Token } from '@/test/identities.js'
 
 const setupOrganization = (body: unknown, token: Token = 'test-token') =>
@@ -76,6 +78,31 @@ describe('organization controller', () => {
     expect(await ownerPrisma.organization.count()).toBe(1)
     expect(await ownerPrisma.user.count()).toBe(1)
   })
+
+  it.each([
+    ['without X-Org-Id', false],
+    ['with X-Org-Id of one of them', true]
+  ])(
+    'a caller with several firms gets 409 %s and nothing is created',
+    async (_case, withHeader) => {
+      const a = await seedOwner('test-token', 'Firm A')
+      const b = await seedOwner('other-token', 'Firm B')
+      await addMembership(b.orgId, 'test-token', 'ANALYST')
+
+      const res = await send(organizationController, 'POST', '/organizations', {
+        token: 'test-token',
+        body: { name: 'Third Firm' },
+        orgId: withHeader ? a.orgId : undefined
+      })
+
+      expect(res.status).toBe(409)
+      expect((await res.json()).error.message).toBe(
+        MEMBER_MESSAGES.alreadySetUp
+      )
+      expect(await ownerPrisma.organization.count()).toBe(2)
+      expect(await ownerPrisma.user.count()).toBe(3)
+    }
+  )
 
   it('ignores role, orgId, userId and cognitoSub in the body', async () => {
     const existing = await ownerPrisma.organization.create({
@@ -162,5 +189,93 @@ describe('organization controller', () => {
     await setupOrganization({ name: 'Acme CPA' })
 
     expect(accessLines(info)).toHaveLength(0)
+  })
+
+  describe('GET /organizations', () => {
+    it("returns each of the caller's firms with name and role, and no other firm", async () => {
+      const a = await seedOwner('test-token', 'Zeta Books')
+      const b = await seedOwner('other-token', 'Alder CPAs')
+      await addMembership(b.orgId, 'test-token', 'REVIEWER')
+      await seedOwner('analyst-token', 'Not Mine')
+
+      const res = await send(organizationController, 'GET', '/organizations', {
+        token: 'test-token'
+      })
+
+      expect(res.status).toBe(200)
+      expect(res.headers.get('cache-control')).toBe('private, no-store')
+      expect(await res.json()).toEqual([
+        { id: b.orgId, name: 'Alder CPAs', role: 'REVIEWER' },
+        { id: a.orgId, name: 'Zeta Books', role: 'OWNER' }
+      ])
+    })
+
+    it('returns [] before setup', async () => {
+      const res = await send(organizationController, 'GET', '/organizations', {
+        token: 'test-token'
+      })
+
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual([])
+    })
+  })
+
+  describe('POST /organizations/switch', () => {
+    it('logs actor, from, to and time without email or name', async () => {
+      const a = await seedOwner('test-token', 'Firm A')
+      const b = await seedOwner('other-token', 'Firm B')
+      const row = await addMembership(b.orgId, 'test-token', 'REVIEWER')
+      const info = vi.spyOn(logger, 'info')
+
+      const res = await send(
+        organizationController,
+        'POST',
+        '/organizations/switch',
+        {
+          token: 'test-token',
+          orgId: b.orgId,
+          body: { fromOrgId: a.orgId }
+        }
+      )
+
+      expect(res.status).toBe(204)
+      const switches = info.mock.calls
+        .map(([line]) => line as Record<string, unknown>)
+        .filter((line) => line?.msg === 'Firm switched')
+      expect(switches).toEqual([
+        {
+          msg: 'Firm switched',
+          actor: 'test-sub',
+          memberId: row.id,
+          fromOrgId: a.orgId,
+          toOrgId: b.orgId,
+          at: expect.any(String)
+        }
+      ])
+      expect(JSON.stringify(switches)).not.toMatch(/@|Test User/)
+    })
+
+    it('with a fromOrgId the caller is not in returns 404 and logs nothing', async () => {
+      const b = await seedOwner('test-token', 'Firm B')
+      const info = vi.spyOn(logger, 'info')
+
+      const res = await send(
+        organizationController,
+        'POST',
+        '/organizations/switch',
+        {
+          token: 'test-token',
+          orgId: b.orgId,
+          body: { fromOrgId: uuidv7() }
+        }
+      )
+
+      expect(res.status).toBe(404)
+      expect(
+        info.mock.calls.filter(
+          ([line]) => (line as { msg?: string })?.msg === 'Firm switched'
+        )
+      ).toEqual([])
+    })
   })
 })

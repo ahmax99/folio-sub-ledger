@@ -84,6 +84,14 @@ Requests that fail Zod validation return `400` with `{ error: { message, fields 
 
 ### Available Endpoints
 
+Organization routes act in one firm: send its id as `X-Org-Id`. Without it, a caller with one firm gets that firm and a caller with several gets 400.
+
+#### Organizations
+
+- `GET /api/v1/organizations` - List the caller's firms with their role in each (requires auth)
+- `POST /api/v1/organizations` - Set up the caller's first firm (requires auth)
+- `POST /api/v1/organizations/switch` - Record a firm switch for the audit log (requires auth)
+
 #### Users
 
 - `GET /api/v1/users` - List users (requires auth)
@@ -93,8 +101,8 @@ Requests that fail Zod validation return `400` with `{ error: { message, fields 
 - `POST /api/v1/users` - Create a user (requires auth)
 - `PUT /api/v1/users/me` - Update the signed-in user (requires auth)
 - `PUT /api/v1/users/:id` - Update a user (requires auth)
-- `DELETE /api/v1/users/me` - Delete the signed-in user's account (requires auth)
-- `DELETE /api/v1/users/:id` - Delete a user (requires auth)
+- `DELETE /api/v1/users/me` - Leave the active firm; the sign-in account is deleted only with the last firm (requires auth)
+- `DELETE /api/v1/users/:id` - Remove a member from the active firm; their sign-in account stays (requires auth)
 
 #### Images
 

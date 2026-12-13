@@ -16,14 +16,20 @@ import { PROTECTED_ROUTES } from '@/lib/routes'
 import type { AccountTab } from '../../schemas/accountSearch.schema'
 import { SettingsCard } from '../molecules/SettingsCard'
 
-import { DeleteAccountButton } from './DeleteAccountButton'
+import { LeaveOrDeleteAccount } from './LeaveOrDeleteAccount'
 
 interface AccountManagementProps {
+  orgId: string
+  firmName: string
+  isLastFirm: boolean
   activeTab: AccountTab
   onTabChange: (tab: AccountTab) => void
 }
 
 export const AccountManagement = ({
+  orgId,
+  firmName,
+  isLastFirm,
   activeTab,
   onTabChange
 }: Readonly<AccountManagementProps>) => {
@@ -53,7 +59,12 @@ export const AccountManagement = ({
         <SettingsCard
           action={
             <Button
-              onClick={() => navigate({ to: PROTECTED_ROUTES.ACCOUNT_EDIT })}
+              onClick={() =>
+                navigate({
+                  to: PROTECTED_ROUTES.FIRM_ACCOUNT_EDIT,
+                  params: { orgId }
+                })
+              }
             >
               Update Profile
             </Button>
@@ -68,11 +79,10 @@ export const AccountManagement = ({
         value="danger-zone"
       >
         <h2 className="text-2xl font-medium">Danger Zone</h2>
-        <SettingsCard
-          action={<DeleteAccountButton />}
-          description="Once you delete this account, there is no going back. Please be certain."
-          title="Delete this account"
-          variant="destructive"
+        <LeaveOrDeleteAccount
+          firmName={firmName}
+          isLastFirm={isLastFirm}
+          orgId={orgId}
         />
       </TabsContent>
     </Tabs>

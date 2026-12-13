@@ -93,9 +93,7 @@ describe('request metrics privacy', () => {
     const owner = await seedOwner()
     const attacker = uuidv7()
 
-    await request('GET', `/api/v1/users/me?orgId=${attacker}`, {
-      headers: { 'x-org-id': attacker }
-    })
+    await request('GET', `/api/v1/users/me?orgId=${attacker}`)
     await lines(1)
 
     const [line] = captureEmf().requests()
@@ -103,8 +101,23 @@ describe('request metrics privacy', () => {
     expect(captureEmf().raw().join('\n')).not.toContain(attacker)
   })
 
+  it('never writes an X-Org-Id the caller is not a member of', async () => {
+    await seedOwner()
+    const attacker = uuidv7()
+
+    await request('GET', '/api/v1/users/me', {
+      headers: { 'x-org-id': attacker }
+    })
+    await lines(1)
+
+    const [line] = captureEmf().requests()
+    expect(line?.['http.response.status_code']).toBe(404)
+    expect(line?.orgId).toBeUndefined()
+    expect(captureEmf().raw().join('\n')).not.toContain(attacker)
+  })
+
   it('writes the error class and never the error message', async () => {
-    vi.spyOn(OrganizationService, 'findMember').mockReturnValue(
+    vi.spyOn(OrganizationService, 'resolveMember').mockReturnValue(
       errAsync(
         new Error(
           `duplicate key value violates unique constraint (${EMAIL}, ${WALLET})`

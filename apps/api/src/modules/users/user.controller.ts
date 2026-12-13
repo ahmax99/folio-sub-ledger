@@ -47,8 +47,7 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .get(
     '/me',
-    async ({ user, org, userService }) =>
-      handleApiError(userService.getProfile(user.cognitoSub, org.db)),
+    async ({ org, userService }) => handleApiError(userService.getProfile(org)),
     {
       organization: true,
       response: { 200: UserModel.user },
@@ -61,10 +60,8 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .get(
     '/presigned-url',
-    async ({ query, user, org, userService }) =>
-      handleApiError(
-        userService.getAvatarUploadUrl(user.cognitoSub, query, org)
-      ),
+    async ({ query, org, userService }) =>
+      handleApiError(userService.getAvatarUploadUrl(query, org)),
     {
       query: UserModel.uploadImageQuery,
       organization: true,
@@ -127,15 +124,19 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .delete(
     '/me',
-    async ({ org, membershipService }) =>
-      handleApiError(membershipService.removeSelf(org)),
+    async ({ user, org, membershipService }) =>
+      handleApiError(
+        membershipService
+          .removeSelf(org, user.cognitoSub)
+          .map(({ accountDeleted }) => ({ accountDeleted }))
+      ),
     {
       organization: true,
-      response: { 200: UserModel.memberListItem },
+      response: { 200: UserModel.selfRemoval },
       detail: {
-        summary: 'Delete the current user',
+        summary: 'Leave the active firm',
         description:
-          'Remove the caller from their firm and delete their sign-in account. Refused if it would leave the firm without an Owner',
+          'Remove the caller from the X-Org-Id firm. Their sign-in account is deleted only when it was their last firm (accountDeleted). Refused if it would leave the firm without an Owner',
         tags: ['Users']
       }
     }
@@ -143,7 +144,9 @@ export const userController = new Elysia({ prefix: '/users' })
   .delete(
     '/:id',
     async ({ params, org, membershipService }) =>
-      handleApiError(membershipService.remove(params.id, org)),
+      handleApiError(
+        membershipService.remove(params.id, org).map(({ member }) => member)
+      ),
     {
       params: UserModel.userIdParams,
       organization: true,
@@ -151,7 +154,7 @@ export const userController = new Elysia({ prefix: '/users' })
       detail: {
         summary: 'Remove a member',
         description:
-          "Remove a member from the caller's firm and delete their sign-in account. Owners remove anyone; others only themselves. Refused if it would leave the firm without an Owner",
+          "Remove a member from the caller's firm. Their sign-in account and their other firms stay. Owners remove anyone; others only themselves. Refused if it would leave the firm without an Owner",
         tags: ['Users']
       }
     }

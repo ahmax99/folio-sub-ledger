@@ -5,13 +5,13 @@ import { sessionQueryOptions } from '@/features/auth/lib/queries'
 import { catchAsyncError } from '@/features/error/utils/catchError'
 
 const MainLayout = () => {
-  const { user } = Route.useRouteContext()
+  const { signedIn } = Route.useRouteContext()
   const isInvitation = useMatch({
     from: '/_main/invitations/accept',
     shouldThrow: false
   })
 
-  return <AppShell showSignIn={!isInvitation} user={user} />
+  return <AppShell showSignIn={!isInvitation} signedIn={signedIn} user={null} />
 }
 
 export const Route = createFileRoute('/_main')({
@@ -21,11 +21,9 @@ export const Route = createFileRoute('/_main')({
     const session = await catchAsyncError(
       context.queryClient.fetchQuery(sessionQueryOptions)
     )
-    const user = session.map((state) =>
-      state.status === 'ready' ? state.user : null
-    )
+    const signedIn = session.map((state) => state.status !== 'signed-out')
 
-    return { user: user.unwrapOr(null) }
+    return { signedIn: signedIn.unwrapOr(false) }
   },
   component: MainLayout
 })

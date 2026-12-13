@@ -17,14 +17,16 @@ import { Route as MainContactRouteImport } from './routes/_main/contact'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiImagesRouteImport } from './routes/api/images'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
-import { Route as AuthorizedAccountIndexRouteImport } from './routes/_authorized/account/index'
-import { Route as AuthorizedAccountEditRouteImport } from './routes/_authorized/account/edit'
-import { Route as AuthorizedOrganizationIndexRouteImport } from './routes/_authorized/organization/index'
-import { Route as AuthorizedOrganizationMembersRouteImport } from './routes/_authorized/organization/members'
+import { Route as AuthorizedFirmsIndexRouteImport } from './routes/_authorized/firms/index'
+import { Route as AuthorizedFirmsOrgIdRouteImport } from './routes/_authorized/firms/$orgId'
 import { Route as MainInvitationsAcceptRouteImport } from './routes/_main/invitations/accept'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
+import { Route as AuthorizedFirmsOrgIdIndexRouteImport } from './routes/_authorized/firms/$orgId/index'
+import { Route as AuthorizedFirmsOrgIdMembersRouteImport } from './routes/_authorized/firms/$orgId/members'
+import { Route as AuthorizedFirmsOrgIdAccountIndexRouteImport } from './routes/_authorized/firms/$orgId/account/index'
+import { Route as AuthorizedFirmsOrgIdAccountEditRouteImport } from './routes/_authorized/firms/$orgId/account/edit'
 
 const AuthorizedRoute = AuthorizedRouteImport.update({
   id: '/_authorized',
@@ -64,28 +66,16 @@ const AuthLoginRoute = AuthLoginRouteImport.update({
   path: '/auth/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthorizedAccountIndexRoute = AuthorizedAccountIndexRouteImport.update({
-  id: '/account/',
-  path: '/account/',
+const AuthorizedFirmsIndexRoute = AuthorizedFirmsIndexRouteImport.update({
+  id: '/firms/',
+  path: '/firms/',
   getParentRoute: () => AuthorizedRoute,
 } as any)
-const AuthorizedAccountEditRoute = AuthorizedAccountEditRouteImport.update({
-  id: '/account/edit',
-  path: '/account/edit',
+const AuthorizedFirmsOrgIdRoute = AuthorizedFirmsOrgIdRouteImport.update({
+  id: '/firms/$orgId',
+  path: '/firms/$orgId',
   getParentRoute: () => AuthorizedRoute,
 } as any)
-const AuthorizedOrganizationIndexRoute =
-  AuthorizedOrganizationIndexRouteImport.update({
-    id: '/organization/',
-    path: '/organization/',
-    getParentRoute: () => AuthorizedRoute,
-  } as any)
-const AuthorizedOrganizationMembersRoute =
-  AuthorizedOrganizationMembersRouteImport.update({
-    id: '/organization/members',
-    path: '/organization/members',
-    getParentRoute: () => AuthorizedRoute,
-  } as any)
 const MainInvitationsAcceptRoute = MainInvitationsAcceptRouteImport.update({
   id: '/invitations/accept',
   path: '/invitations/accept',
@@ -106,6 +96,30 @@ const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
   path: '/api/auth/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthorizedFirmsOrgIdIndexRoute =
+  AuthorizedFirmsOrgIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthorizedFirmsOrgIdRoute,
+  } as any)
+const AuthorizedFirmsOrgIdMembersRoute =
+  AuthorizedFirmsOrgIdMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AuthorizedFirmsOrgIdRoute,
+  } as any)
+const AuthorizedFirmsOrgIdAccountIndexRoute =
+  AuthorizedFirmsOrgIdAccountIndexRouteImport.update({
+    id: '/account/',
+    path: '/account/',
+    getParentRoute: () => AuthorizedFirmsOrgIdRoute,
+  } as any)
+const AuthorizedFirmsOrgIdAccountEditRoute =
+  AuthorizedFirmsOrgIdAccountEditRouteImport.update({
+    id: '/account/edit',
+    path: '/account/edit',
+    getParentRoute: () => AuthorizedFirmsOrgIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
@@ -114,14 +128,16 @@ export interface FileRoutesByFullPath {
   '/api/config': typeof ApiConfigRoute
   '/api/images': typeof ApiImagesRoute
   '/auth/login': typeof AuthLoginRoute
-  '/account/edit': typeof AuthorizedAccountEditRoute
-  '/organization/members': typeof AuthorizedOrganizationMembersRoute
+  '/firms/$orgId': typeof AuthorizedFirmsOrgIdRouteWithChildren
   '/invitations/accept': typeof MainInvitationsAcceptRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
-  '/account/': typeof AuthorizedAccountIndexRoute
-  '/organization/': typeof AuthorizedOrganizationIndexRoute
+  '/firms/': typeof AuthorizedFirmsIndexRoute
+  '/firms/$orgId/members': typeof AuthorizedFirmsOrgIdMembersRoute
+  '/firms/$orgId/': typeof AuthorizedFirmsOrgIdIndexRoute
+  '/firms/$orgId/account/edit': typeof AuthorizedFirmsOrgIdAccountEditRoute
+  '/firms/$orgId/account/': typeof AuthorizedFirmsOrgIdAccountIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
@@ -130,14 +146,15 @@ export interface FileRoutesByTo {
   '/api/config': typeof ApiConfigRoute
   '/api/images': typeof ApiImagesRoute
   '/auth/login': typeof AuthLoginRoute
-  '/account/edit': typeof AuthorizedAccountEditRoute
-  '/organization/members': typeof AuthorizedOrganizationMembersRoute
   '/invitations/accept': typeof MainInvitationsAcceptRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
-  '/account': typeof AuthorizedAccountIndexRoute
-  '/organization': typeof AuthorizedOrganizationIndexRoute
+  '/firms': typeof AuthorizedFirmsIndexRoute
+  '/firms/$orgId/members': typeof AuthorizedFirmsOrgIdMembersRoute
+  '/firms/$orgId': typeof AuthorizedFirmsOrgIdIndexRoute
+  '/firms/$orgId/account/edit': typeof AuthorizedFirmsOrgIdAccountEditRoute
+  '/firms/$orgId/account': typeof AuthorizedFirmsOrgIdAccountIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,14 +166,16 @@ export interface FileRoutesById {
   '/api/images': typeof ApiImagesRoute
   '/auth/login': typeof AuthLoginRoute
   '/_main/': typeof MainIndexRoute
-  '/_authorized/account/edit': typeof AuthorizedAccountEditRoute
-  '/_authorized/organization/members': typeof AuthorizedOrganizationMembersRoute
+  '/_authorized/firms/$orgId': typeof AuthorizedFirmsOrgIdRouteWithChildren
   '/_main/invitations/accept': typeof MainInvitationsAcceptRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
-  '/_authorized/account/': typeof AuthorizedAccountIndexRoute
-  '/_authorized/organization/': typeof AuthorizedOrganizationIndexRoute
+  '/_authorized/firms/': typeof AuthorizedFirmsIndexRoute
+  '/_authorized/firms/$orgId/members': typeof AuthorizedFirmsOrgIdMembersRoute
+  '/_authorized/firms/$orgId/': typeof AuthorizedFirmsOrgIdIndexRoute
+  '/_authorized/firms/$orgId/account/edit': typeof AuthorizedFirmsOrgIdAccountEditRoute
+  '/_authorized/firms/$orgId/account/': typeof AuthorizedFirmsOrgIdAccountIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -167,14 +186,16 @@ export interface FileRouteTypes {
     | '/api/config'
     | '/api/images'
     | '/auth/login'
-    | '/account/edit'
-    | '/organization/members'
+    | '/firms/$orgId'
     | '/invitations/accept'
     | '/api/auth/callback'
     | '/api/auth/login'
     | '/api/auth/logout'
-    | '/account/'
-    | '/organization/'
+    | '/firms/'
+    | '/firms/$orgId/members'
+    | '/firms/$orgId/'
+    | '/firms/$orgId/account/edit'
+    | '/firms/$orgId/account/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -183,14 +204,15 @@ export interface FileRouteTypes {
     | '/api/config'
     | '/api/images'
     | '/auth/login'
-    | '/account/edit'
-    | '/organization/members'
     | '/invitations/accept'
     | '/api/auth/callback'
     | '/api/auth/login'
     | '/api/auth/logout'
-    | '/account'
-    | '/organization'
+    | '/firms'
+    | '/firms/$orgId/members'
+    | '/firms/$orgId'
+    | '/firms/$orgId/account/edit'
+    | '/firms/$orgId/account'
   id:
     | '__root__'
     | '/_authorized'
@@ -201,14 +223,16 @@ export interface FileRouteTypes {
     | '/api/images'
     | '/auth/login'
     | '/_main/'
-    | '/_authorized/account/edit'
-    | '/_authorized/organization/members'
+    | '/_authorized/firms/$orgId'
     | '/_main/invitations/accept'
     | '/api/auth/callback'
     | '/api/auth/login'
     | '/api/auth/logout'
-    | '/_authorized/account/'
-    | '/_authorized/organization/'
+    | '/_authorized/firms/'
+    | '/_authorized/firms/$orgId/members'
+    | '/_authorized/firms/$orgId/'
+    | '/_authorized/firms/$orgId/account/edit'
+    | '/_authorized/firms/$orgId/account/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -281,32 +305,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authorized/account/': {
-      id: '/_authorized/account/'
-      path: '/account'
-      fullPath: '/account/'
-      preLoaderRoute: typeof AuthorizedAccountIndexRouteImport
+    '/_authorized/firms/': {
+      id: '/_authorized/firms/'
+      path: '/firms'
+      fullPath: '/firms/'
+      preLoaderRoute: typeof AuthorizedFirmsIndexRouteImport
       parentRoute: typeof AuthorizedRoute
     }
-    '/_authorized/account/edit': {
-      id: '/_authorized/account/edit'
-      path: '/account/edit'
-      fullPath: '/account/edit'
-      preLoaderRoute: typeof AuthorizedAccountEditRouteImport
-      parentRoute: typeof AuthorizedRoute
-    }
-    '/_authorized/organization/': {
-      id: '/_authorized/organization/'
-      path: '/organization'
-      fullPath: '/organization/'
-      preLoaderRoute: typeof AuthorizedOrganizationIndexRouteImport
-      parentRoute: typeof AuthorizedRoute
-    }
-    '/_authorized/organization/members': {
-      id: '/_authorized/organization/members'
-      path: '/organization/members'
-      fullPath: '/organization/members'
-      preLoaderRoute: typeof AuthorizedOrganizationMembersRouteImport
+    '/_authorized/firms/$orgId': {
+      id: '/_authorized/firms/$orgId'
+      path: '/firms/$orgId'
+      fullPath: '/firms/$orgId'
+      preLoaderRoute: typeof AuthorizedFirmsOrgIdRouteImport
       parentRoute: typeof AuthorizedRoute
     }
     '/_main/invitations/accept': {
@@ -337,21 +347,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authorized/firms/$orgId/': {
+      id: '/_authorized/firms/$orgId/'
+      path: '/'
+      fullPath: '/firms/$orgId/'
+      preLoaderRoute: typeof AuthorizedFirmsOrgIdIndexRouteImport
+      parentRoute: typeof AuthorizedFirmsOrgIdRoute
+    }
+    '/_authorized/firms/$orgId/members': {
+      id: '/_authorized/firms/$orgId/members'
+      path: '/members'
+      fullPath: '/firms/$orgId/members'
+      preLoaderRoute: typeof AuthorizedFirmsOrgIdMembersRouteImport
+      parentRoute: typeof AuthorizedFirmsOrgIdRoute
+    }
+    '/_authorized/firms/$orgId/account/': {
+      id: '/_authorized/firms/$orgId/account/'
+      path: '/account'
+      fullPath: '/firms/$orgId/account/'
+      preLoaderRoute: typeof AuthorizedFirmsOrgIdAccountIndexRouteImport
+      parentRoute: typeof AuthorizedFirmsOrgIdRoute
+    }
+    '/_authorized/firms/$orgId/account/edit': {
+      id: '/_authorized/firms/$orgId/account/edit'
+      path: '/account/edit'
+      fullPath: '/firms/$orgId/account/edit'
+      preLoaderRoute: typeof AuthorizedFirmsOrgIdAccountEditRouteImport
+      parentRoute: typeof AuthorizedFirmsOrgIdRoute
+    }
   }
 }
 
+interface AuthorizedFirmsOrgIdRouteChildren {
+  AuthorizedFirmsOrgIdMembersRoute: typeof AuthorizedFirmsOrgIdMembersRoute
+  AuthorizedFirmsOrgIdIndexRoute: typeof AuthorizedFirmsOrgIdIndexRoute
+  AuthorizedFirmsOrgIdAccountEditRoute: typeof AuthorizedFirmsOrgIdAccountEditRoute
+  AuthorizedFirmsOrgIdAccountIndexRoute: typeof AuthorizedFirmsOrgIdAccountIndexRoute
+}
+
+const AuthorizedFirmsOrgIdRouteChildren: AuthorizedFirmsOrgIdRouteChildren = {
+  AuthorizedFirmsOrgIdMembersRoute: AuthorizedFirmsOrgIdMembersRoute,
+  AuthorizedFirmsOrgIdIndexRoute: AuthorizedFirmsOrgIdIndexRoute,
+  AuthorizedFirmsOrgIdAccountEditRoute: AuthorizedFirmsOrgIdAccountEditRoute,
+  AuthorizedFirmsOrgIdAccountIndexRoute: AuthorizedFirmsOrgIdAccountIndexRoute,
+}
+
+const AuthorizedFirmsOrgIdRouteWithChildren =
+  AuthorizedFirmsOrgIdRoute._addFileChildren(AuthorizedFirmsOrgIdRouteChildren)
+
 interface AuthorizedRouteChildren {
-  AuthorizedAccountEditRoute: typeof AuthorizedAccountEditRoute
-  AuthorizedOrganizationMembersRoute: typeof AuthorizedOrganizationMembersRoute
-  AuthorizedAccountIndexRoute: typeof AuthorizedAccountIndexRoute
-  AuthorizedOrganizationIndexRoute: typeof AuthorizedOrganizationIndexRoute
+  AuthorizedFirmsOrgIdRoute: typeof AuthorizedFirmsOrgIdRouteWithChildren
+  AuthorizedFirmsIndexRoute: typeof AuthorizedFirmsIndexRoute
 }
 
 const AuthorizedRouteChildren: AuthorizedRouteChildren = {
-  AuthorizedAccountEditRoute: AuthorizedAccountEditRoute,
-  AuthorizedOrganizationMembersRoute: AuthorizedOrganizationMembersRoute,
-  AuthorizedAccountIndexRoute: AuthorizedAccountIndexRoute,
-  AuthorizedOrganizationIndexRoute: AuthorizedOrganizationIndexRoute,
+  AuthorizedFirmsOrgIdRoute: AuthorizedFirmsOrgIdRouteWithChildren,
+  AuthorizedFirmsIndexRoute: AuthorizedFirmsIndexRoute,
 }
 
 const AuthorizedRouteWithChildren = AuthorizedRoute._addFileChildren(

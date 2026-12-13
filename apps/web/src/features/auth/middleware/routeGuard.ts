@@ -4,15 +4,15 @@ import { getCookie } from '@tanstack/react-start/server'
 import { SESSION_COOKIE_NAME } from '@/features/auth/constants/cookie'
 import { redirectResponse } from '@/lib/redirectResponse'
 import {
-  PROTECTED_ROUTES,
+  PROTECTED_PREFIXES,
   PUBLIC_AUTH_ROUTES,
   PUBLIC_ROUTES
 } from '@/lib/routes'
 
-const protectedPaths = Object.values(PROTECTED_ROUTES)
-
 const isProtectedPath = (pathname: string) =>
-  protectedPaths.some((path) => pathname.startsWith(path))
+  PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  )
 
 export const routeGuardMiddleware = createMiddleware({
   type: 'request'

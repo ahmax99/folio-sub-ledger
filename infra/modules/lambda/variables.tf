@@ -49,6 +49,22 @@ variable "s3_bucket_name" {
   nullable    = true
 }
 
+variable "s3_delete_prefixes" {
+  description = "Key prefixes in s3_bucket_name the function may delete objects under. Empty grants no delete."
+  type        = list(string)
+
+  validation {
+    condition     = alltrue([for prefix in var.s3_delete_prefixes : endswith(prefix, "/") && !strcontains(prefix, "*")])
+    error_message = "Each prefix must end in / and contain no *."
+  }
+
+  # The delete statement lives in the s3_access policy, which exists only with a bucket.
+  validation {
+    condition     = var.s3_bucket_name != null || length(var.s3_delete_prefixes) == 0
+    error_message = "s3_delete_prefixes must be empty when s3_bucket_name is null."
+  }
+}
+
 variable "secrets_arns" {
   description = "List of Secrets Manager ARNs to grant access to"
   type        = list(string)

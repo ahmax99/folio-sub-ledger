@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { captureEmf } from '@/test/emf.js'
-import { seedOwner, send } from '@/test/fixtures.js'
+import { addMembership, seedOwner, send } from '@/test/fixtures.js'
 
 // The rule only applies in production, so this file runs the app as production does.
 vi.mock('@/config/env.js', async (importOriginal) => {
@@ -72,7 +72,7 @@ describe('API request logging in production', () => {
     const { OrganizationService } =
       await import('@/modules/organizations/organization.service.js')
     const { errAsync } = await import('neverthrow')
-    vi.spyOn(OrganizationService, 'findMember').mockReturnValue(
+    vi.spyOn(OrganizationService, 'resolveMember').mockReturnValue(
       errAsync(new Error('boom')) as never
     )
 
@@ -85,5 +85,23 @@ describe('API request logging in production', () => {
     const kept = await requestLines('/api/v1/users/me')
     expect(kept.length).toBeGreaterThanOrEqual(1)
     for (const line of kept) expect(line.requestId).toBe('bff-req-500')
+  })
+
+  it('a request line carries the X-Org-Id firm orgId and that firm member id', async () => {
+    await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    const row = await addMembership(b.orgId, 'test-token', 'REVIEWER')
+    const path = `/api/v1/users/${uuidv7()}`
+
+    const res = await send(app, 'GET', path, {
+      token: 'test-token',
+      orgId: b.orgId
+    })
+
+    expect(res.status).toBe(404)
+    const kept = await requestLines(path)
+    expect(kept.length).toBeGreaterThanOrEqual(1)
+    for (const line of kept)
+      expect(line).toMatchObject({ orgId: b.orgId, memberId: row.id })
   })
 })

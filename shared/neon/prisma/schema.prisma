@@ -36,7 +36,7 @@ model User {
   orgId        String       @map("org_id") @db.Uuid
   organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   role         Role
-  cognitoSub   String       @unique @map("cognito_sub")
+  cognitoSub   String       @map("cognito_sub")
   email        String
   name         String
   imagePath    String?
@@ -48,6 +48,7 @@ model User {
   invitationsRevoked  Invitation[] @relation("InvitationRevokedBy")
 
   @@unique([orgId, id])
+  @@unique([orgId, cognitoSub])
   @@index([cognitoSub])
   @@index([email])
   @@map("users")

@@ -6,19 +6,28 @@ import { UserInfo } from '@/features/account/components/molecules/UserInfo'
 import { AccountManagement } from '@/features/account/components/organisms/AccountManagement'
 import { accountSearchSchema } from '@/features/account/schemas/accountSearch.schema'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
-import { PUBLIC_ROUTES } from '@/lib/routes'
+import { PROTECTED_ROUTES } from '@/lib/routes'
 
 const AccountPage = () => {
-  const { user } = Route.useRouteContext()
+  const { user, firms } = Route.useRouteContext()
   const { tab } = Route.useSearch()
   const navigate = Route.useNavigate()
 
   return (
-    <PageTemplate back={{ to: PUBLIC_ROUTES.HOME, label: 'Back to Home' }}>
+    <PageTemplate
+      back={{
+        to: PROTECTED_ROUTES.FIRM_HOME,
+        params: { orgId: user.orgId },
+        label: 'Back to Firm'
+      }}
+    >
       <div className="flex flex-col gap-8">
         <UserInfo user={user} />
         <AccountManagement
           activeTab={tab ?? 'profile'}
+          firmName={user.organization.name}
+          isLastFirm={firms.length === 1}
+          orgId={user.orgId}
           onTabChange={(next) =>
             navigate({
               search: { tab: next },
@@ -80,7 +89,7 @@ const AccountSkeleton = () => {
   )
 }
 
-export const Route = createFileRoute('/_authorized/account/')({
+export const Route = createFileRoute('/_authorized/firms/$orgId/account/')({
   validateSearch: accountSearchSchema,
   head: () =>
     generatePageMetadata({

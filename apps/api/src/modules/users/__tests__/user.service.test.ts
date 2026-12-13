@@ -16,13 +16,17 @@ const query = { filename: 'my photo.png', contentType: 'image/png' }
 describe('UserService.getAvatarUploadUrl', () => {
   // Every member can update themselves today, so no HTTP caller reaches this 403.
   it("returns FORBIDDEN and signs nothing when the ability cannot update the caller's own User", async () => {
-    const { orgId } = await seedOwner()
-    const stranger = { id: uuidv7(), orgId, role: 'ANALYST' } as const
+    const owner = await seedOwner()
+    const stranger = {
+      id: uuidv7(),
+      orgId: owner.orgId,
+      role: 'ANALYST'
+    } as const
 
-    const result = await UserService.getAvatarUploadUrl('test-sub', query, {
-      member: stranger,
+    const result = await UserService.getAvatarUploadUrl(query, {
+      member: owner,
       ability: getUserPermissions(stranger),
-      db: organizationDb({ orgId })
+      db: organizationDb({ orgId: owner.orgId })
     })
 
     expect(result.isErr() && result.error.code).toBe('FORBIDDEN')
@@ -31,21 +35,22 @@ describe('UserService.getAvatarUploadUrl', () => {
   })
 
   it('returns NOT_FOUND when the caller has no user record', async () => {
-    const owner = await seedOwner()
+    const { orgId } = await seedOwner()
+    const stranger = { id: uuidv7(), orgId, role: 'ANALYST' } as const
 
-    const result = await UserService.getAvatarUploadUrl('unknown-sub', query, {
-      member: owner,
-      ability: getUserPermissions(owner),
-      db: organizationDb({ orgId: owner.orgId })
+    const result = await UserService.getAvatarUploadUrl(query, {
+      member: stranger,
+      ability: getUserPermissions(stranger),
+      db: organizationDb({ orgId })
     })
 
     expect(result.isErr() && result.error.code).toBe('NOT_FOUND')
   })
 
-  it('returns a presigned URL and a key under account/ for a caller who can update themselves', async () => {
+  it("returns a presigned URL and a key under the caller's row folder for a caller who can update themselves", async () => {
     const owner = await seedOwner()
 
-    const result = await UserService.getAvatarUploadUrl('test-sub', query, {
+    const result = await UserService.getAvatarUploadUrl(query, {
       member: owner,
       ability: getUserPermissions(owner),
       db: organizationDb({ orgId: owner.orgId })
@@ -53,7 +58,9 @@ describe('UserService.getAvatarUploadUrl', () => {
 
     expect(result.isOk() && result.value).toEqual({
       presignedUrl: 'https://s3.example.com/signed',
-      key: expect.stringMatching(/^account\/\d+-my_photo\.png$/)
+      key: expect.stringMatching(
+        new RegExp(`^account/${owner.id}/\\d+-my_photo\\.png$`)
+      )
     })
   })
 })

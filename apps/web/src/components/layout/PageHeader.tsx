@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
 
-import type { User } from '@shared/config'
+import type { FirmList, User } from '@shared/config'
 import { User as UserIcon } from 'lucide-react'
 
 import { LogoutButton } from '@/features/auth/components/atoms/LogoutButton'
+import { FirmSwitcher } from '@/features/organization/components/organisms/FirmSwitcher'
 import { ROLE_LABELS } from '@/features/organization/constants/role'
 import {
   PROTECTED_ROUTES,
@@ -17,11 +18,18 @@ import { Logo } from '../molecules/Logo'
 
 interface PageHeaderProps {
   user: User | null
+  firms?: FirmList
+  signedIn: boolean
   // Off on pages whose own sign-in action must keep its callback.
   showSignIn?: boolean
 }
 
-const PageHeader = ({ user, showSignIn = true }: Readonly<PageHeaderProps>) => {
+const PageHeader = ({
+  user,
+  firms = [],
+  signedIn,
+  showSignIn = true
+}: Readonly<PageHeaderProps>) => {
   const navItems = [{ name: 'Contact', href: PUBLIC_ROUTES.CONTACT_US }]
 
   return (
@@ -50,21 +58,33 @@ const PageHeader = ({ user, showSignIn = true }: Readonly<PageHeaderProps>) => {
         <div className="flex min-w-0 items-center gap-2">
           {user ? (
             <>
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="min-w-0 truncate text-sm font-medium sm:max-w-56">
-                  {user.organization.name}
-                </span>
-                <Badge className="shrink-0" variant="secondary">
-                  {ROLE_LABELS[user.role]}
-                </Badge>
-              </div>
+              {firms.length > 1 ? (
+                <FirmSwitcher firms={firms} user={user} />
+              ) : (
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="min-w-0 truncate text-sm font-medium sm:max-w-56">
+                    {user.organization.name}
+                  </span>
+                  <Badge className="shrink-0" variant="secondary">
+                    {ROLE_LABELS[user.role]}
+                  </Badge>
+                </div>
+              )}
               <ButtonLink
                 aria-label="Go to Account"
                 className="shrink-0"
-                to={PROTECTED_ROUTES.ACCOUNT}
+                params={{ orgId: user.orgId }}
+                to={PROTECTED_ROUTES.FIRM_ACCOUNT}
               >
                 <UserIcon className="size-4 sm:hidden" />
                 <span className="hidden sm:inline">Go to Account</span>
+              </ButtonLink>
+              <LogoutButton />
+            </>
+          ) : signedIn ? (
+            <>
+              <ButtonLink to={PROTECTED_ROUTES.FIRMS} variant="outline">
+                Your firms
               </ButtonLink>
               <LogoutButton />
             </>

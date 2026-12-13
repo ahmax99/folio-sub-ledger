@@ -8,6 +8,7 @@ interface PageTemplateProps {
   alignment?: 'left' | 'center'
   back?: {
     to: LinkComponentProps['to']
+    params?: LinkComponentProps['params']
     label: string
   }
   maxWidth?: 'regular' | 'wide'
@@ -47,6 +48,7 @@ const PageTemplate = ({
           <Link
             aria-label={back.label}
             className="inline-flex items-center"
+            params={back.params}
             to={back.to}
           >
             <ArrowLeft className="mr-2 size-4" />

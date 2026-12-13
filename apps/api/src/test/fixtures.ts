@@ -1,3 +1,4 @@
+import { ORG_ID_HEADER } from '@shared/config'
 import { v7 as uuidv7 } from 'uuid'
 
 import { createInvitationToken } from '@/modules/invitations/invitation.token.js'
@@ -35,6 +36,13 @@ export const addReviewer = (orgId: string) =>
     data: { ...userOf('reviewer-token'), role: 'REVIEWER', orgId }
   })
 
+// A second firm's row for an identity that already has one (several firms per user).
+export const addMembership = (
+  orgId: string,
+  token: Token,
+  role: 'OWNER' | 'ANALYST' | 'REVIEWER'
+) => ownerPrisma.user.create({ data: { ...userOf(token), role, orgId } })
+
 // Bulk Analysts without a test identity, for list ordering and size tests.
 export const addMembers = (
   orgId: string,
@@ -56,8 +64,14 @@ export const send = (
   {
     token,
     body,
+    orgId,
     headers
-  }: { token?: Token; body?: unknown; headers?: Record<string, string> } = {}
+  }: {
+    token?: Token
+    body?: unknown
+    orgId?: string
+    headers?: Record<string, string>
+  } = {}
 ) =>
   app.handle(
     new Request(`http://localhost${path}`, {
@@ -65,6 +79,7 @@ export const send = (
       headers: {
         'content-type': 'application/json',
         ...(token && { authorization: `Bearer ${token}` }),
+        ...(orgId && { [ORG_ID_HEADER]: orgId }),
         ...headers
       },
       ...(body !== undefined && { body: JSON.stringify(body) })

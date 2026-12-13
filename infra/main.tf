@@ -174,7 +174,8 @@ module "cognito" {
     temporary_password_validity_days = 7
   }
 
-  mfa_configuration      = "OPTIONAL"
+  # One login reaches several firms, so every login needs a second factor (TOTP).
+  mfa_configuration      = "ON"
   advanced_security_mode = "OFF"
   deletion_protection    = local.env.cognito_deletion_protection
 
@@ -218,6 +219,7 @@ module "backend" {
   provisioned_concurrent_executions = local.provisioned_concurrent_executions
 
   s3_bucket_name        = local.s3_uploads_bucket_name
+  s3_delete_prefixes    = ["account/"] # replaced and removed profile photos (#146)
   cognito_user_pool_arn = module.cognito.user_pool_arn
   cognito_actions       = ["cognito-idp:AdminDeleteUser"]
 
@@ -277,6 +279,7 @@ module "frontend" {
   provisioned_concurrent_executions = local.provisioned_concurrent_executions
 
   s3_bucket_name        = null
+  s3_delete_prefixes    = []
   cognito_user_pool_arn = module.cognito.user_pool_arn
   cognito_actions = [
     "cognito-idp:AdminAddUserToGroup",

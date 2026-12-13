@@ -1,6 +1,6 @@
 import { Outlet } from '@tanstack/react-router'
 
-import type { User } from '@shared/config'
+import type { FirmList, User } from '@shared/config'
 
 import { getUserPermissions } from '@/features/auth/lib/permission'
 import { AbilityProvider } from '@/features/auth/providers/PermissionProvider'
@@ -10,19 +10,30 @@ import { PageHeader } from './PageHeader'
 
 interface AppShellProps {
   user: User | null
+  firms?: FirmList
+  signedIn?: boolean
   showSignIn?: boolean
+  children?: React.ReactNode
 }
 
 // The frame every layout route renders: error screen, header, and the caller's permissions around the page.
 export const AppShell = ({
   user,
-  showSignIn = true
+  firms,
+  signedIn,
+  showSignIn = true,
+  children
 }: Readonly<AppShellProps>) => (
   <>
     <ErrorScreenProvider />
-    <PageHeader showSignIn={showSignIn} user={user} />
+    <PageHeader
+      firms={firms}
+      showSignIn={showSignIn}
+      signedIn={signedIn ?? user !== null}
+      user={user}
+    />
     <AbilityProvider rules={getUserPermissions(user ?? undefined).rules}>
-      <Outlet />
+      {children ?? <Outlet />}
     </AbilityProvider>
   </>
 )

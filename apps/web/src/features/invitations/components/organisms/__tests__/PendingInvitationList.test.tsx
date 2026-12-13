@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { renderWithProviders } from '@/test/render'
 
+const ORG_ID = '0193a000-0000-7000-8000-0000000000aa'
+
 import {
   fetchInvitations,
   revokeInvitation
@@ -26,7 +28,7 @@ const renderList = (invitations: InvitationListItem[]) => {
   return renderWithProviders(
     // A route match supplies this boundary in the app.
     <Suspense fallback={null}>
-      <PendingInvitationList />
+      <PendingInvitationList orgId={ORG_ID} />
     </Suspense>
   )
 }
@@ -68,7 +70,7 @@ describe('PendingInvitationList', () => {
     )
 
     expect(revokeInvitation).toHaveBeenCalledWith({
-      data: { id: invitation(1).id }
+      data: { orgId: ORG_ID, id: invitation(1).id }
     })
   })
 })

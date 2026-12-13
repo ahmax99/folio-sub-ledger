@@ -17,7 +17,11 @@ export const useAcceptInvitation = () => {
       await queryClient.invalidateQueries({
         queryKey: sessionQueryOptions.queryKey
       })
-      await navigate({ to: PROTECTED_ROUTES.ORGANIZATION_HOME, replace: true })
+      await navigate({
+        to: PROTECTED_ROUTES.FIRM_HOME,
+        params: { orgId: outcome.orgId },
+        replace: true
+      })
     }
   })
 }

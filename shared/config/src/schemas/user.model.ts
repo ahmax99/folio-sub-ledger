@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { MediaModel } from './media.model.js'
 import { OrganizationModel } from './organization.model.js'
 
 const memberListItem = z.object({
@@ -30,7 +31,7 @@ export const UserModel = {
   // Strict so a role sent here is rejected: role changes go through changeRoleBody.
   updateUserBody: z.strictObject({
     name: z.string().optional(),
-    imagePath: z.string().optional()
+    imagePath: MediaModel.imagePath.optional()
   }),
   changeRoleBody: z.object({
     role: OrganizationModel.role
@@ -45,6 +46,7 @@ export const UserModel = {
       z.string().regex(/^image\//)
     )
   }),
+  selfRemoval: z.object({ accountDeleted: z.boolean() }),
   presignedUpload: z.object({
     presignedUrl: z.url(),
     key: z.string()
@@ -58,4 +60,5 @@ export type UserIdParams = z.infer<typeof UserModel.userIdParams>
 export type UpdateUserBody = z.infer<typeof UserModel.updateUserBody>
 export type ChangeRoleBody = z.infer<typeof UserModel.changeRoleBody>
 export type UploadImageQuery = z.infer<typeof UserModel.uploadImageQuery>
+export type SelfRemoval = z.infer<typeof UserModel.selfRemoval>
 export type PresignedUpload = z.infer<typeof UserModel.presignedUpload>

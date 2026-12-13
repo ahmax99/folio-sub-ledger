@@ -61,6 +61,8 @@ const landing = {
   expiresAt: '2026-12-12T00:00:00.000Z'
 }
 
+const ORG_ID = '0193a000-0000-7000-8000-0000000000aa'
+
 const respondEmpty = (status: number) =>
   fetchMock.mockResolvedValueOnce(new Response(null, { status }))
 
@@ -75,7 +77,7 @@ describe('inviteMember', () => {
       okAsync({ id: 'email-1' })
     )
 
-    const result = await inviteMember({
+    const result = await inviteMember(ORG_ID, {
       email: 'new@acme.test',
       role: 'ANALYST'
     })
@@ -84,6 +86,7 @@ describe('inviteMember', () => {
     expect(JSON.stringify(result)).not.toContain('secret-part')
     expect(lastRequest().method).toBe('POST')
     expect(lastRequest().url).toBe('http://api.test/invitations')
+    expect(lastRequest().headers.get('x-org-id')).toBe(ORG_ID)
     expect(deliverInvitationEmail).toHaveBeenCalledWith({
       email: 'new@acme.test',
       organizationName: 'Acme',
@@ -100,7 +103,7 @@ describe('inviteMember', () => {
     )
 
     expect(
-      await inviteMember({ email: 'new@acme.test', role: 'ANALYST' })
+      await inviteMember(ORG_ID, { email: 'new@acme.test', role: 'ANALYST' })
     ).toEqual({
       status: 'refused',
       reason: 'email_not_sent',
@@ -122,7 +125,7 @@ describe('inviteMember', () => {
       respondWith({ error: { message } }, status)
 
       expect(
-        await inviteMember({ email: 'new@acme.test', role: 'ANALYST' })
+        await inviteMember(ORG_ID, { email: 'new@acme.test', role: 'ANALYST' })
       ).toEqual({ status: 'refused', reason, message })
       expect(deliverInvitationEmail).not.toHaveBeenCalled()
     }
@@ -133,8 +136,9 @@ describe('listInvitations', () => {
   it('GETs invitations and marks the response private, no-store', async () => {
     respondWith([invitation])
 
-    expect(await listInvitations()).toEqual([invitation])
+    expect(await listInvitations(ORG_ID)).toEqual([invitation])
     expect(lastRequest().url).toBe('http://api.test/invitations')
+    expect(lastRequest().headers.get('x-org-id')).toBe(ORG_ID)
     expect(setResponseHeader).toHaveBeenCalledWith(
       'Cache-Control',
       'private, no-store'
@@ -146,12 +150,13 @@ describe('revokeInvitation', () => {
   it('DELETEs the invitation', async () => {
     respondEmpty(204)
 
-    await revokeInvitation({ id: invitation.id })
+    await revokeInvitation(ORG_ID, { id: invitation.id })
 
     expect(lastRequest().method).toBe('DELETE')
     expect(lastRequest().url).toBe(
       `http://api.test/invitations/${invitation.id}`
     )
+    expect(lastRequest().headers.get('x-org-id')).toBe(ORG_ID)
   })
 })
 
