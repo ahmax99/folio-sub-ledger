@@ -91,7 +91,9 @@ Requests that fail Zod validation return `400` with `{ error: { message, fields 
 - `GET /api/v1/users/:id` - Get user by ID (requires auth)
 - `GET /api/v1/users/presigned-url` - Get S3 presigned URL for an avatar upload (requires auth)
 - `POST /api/v1/users` - Create a user (requires auth)
+- `PUT /api/v1/users/me` - Update the signed-in user (requires auth)
 - `PUT /api/v1/users/:id` - Update a user (requires auth)
+- `DELETE /api/v1/users/me` - Delete the signed-in user's account (requires auth)
 - `DELETE /api/v1/users/:id` - Delete a user (requires auth)
 
 #### Images

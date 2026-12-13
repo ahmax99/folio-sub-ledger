@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { lastRequest, lastRoute, respondWith } from '@/test/http'
+import { fetchMock, lastRequest, lastRoute, respondWith } from '@/test/http'
 
 import { deleteUser, fetchPresignedUrl, updateUser } from '../account.server'
 
@@ -11,31 +11,35 @@ vi.mock('@/lib/serverApiClient.server', async () => {
 })
 
 describe('account server api', () => {
-  it('updates a user by id', async () => {
+  it("updates the caller's profile with exactly one backend request", async () => {
+    fetchMock.mockClear()
     respondWith({ id: 'u1', name: 'New' })
 
-    await updateUser('u1', { name: 'New' })
+    await updateUser({ name: 'New' })
 
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(lastRequest().method).toBe('PUT')
-    expect(lastRequest().url).toBe('http://api.test/users/u1')
+    expect(lastRequest().url).toBe('http://api.test/users/me')
     expect(await lastRequest().json()).toEqual({ name: 'New' })
-    expect(lastRoute()).toBe('/api/v1/users/:id')
+    expect(lastRoute()).toBe('/api/v1/users/me')
   })
 
-  it('deletes a user by id', async () => {
-    respondWith({ success: true })
+  it("deletes the caller's account with exactly one backend request", async () => {
+    fetchMock.mockClear()
+    respondWith({ id: 'u1' })
 
-    await deleteUser('u1')
+    await deleteUser()
 
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(lastRequest().method).toBe('DELETE')
-    expect(lastRequest().url).toBe('http://api.test/users/u1')
-    expect(lastRoute()).toBe('/api/v1/users/:id')
+    expect(lastRequest().url).toBe('http://api.test/users/me')
+    expect(lastRoute()).toBe('/api/v1/users/me')
   })
 
   it('rejects when the backend refuses the update', async () => {
     respondWith({ error: { message: 'Forbidden' } }, 403)
 
-    await expect(updateUser('u1', { name: 'New' })).rejects.toThrow()
+    await expect(updateUser({ name: 'New' })).rejects.toThrow()
   })
 
   it('requests a presigned upload URL', async () => {

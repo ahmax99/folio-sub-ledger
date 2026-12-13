@@ -85,12 +85,22 @@ export const UserService = {
       'User not found'
     ),
 
+  // Before firm setup the caller has no member row to act on.
+  selfId: ({ member }: OrgContext) =>
+    requireFound(
+      okAsync<string | null, AppError>(member?.id ?? null),
+      'User not found'
+    ),
+
   update: (id: UserIdParams['id'], input: UpdateUserBody, ctx: OrgContext) =>
     UserService.findUser(id, 'update', ctx).andThen(() =>
       ctx.db.run((tx) =>
         tx.user.update({ where: { id }, data: input, select: memberSelect })
       )
     ),
+
+  updateSelf: (input: UpdateUserBody, ctx: OrgContext) =>
+    UserService.selfId(ctx).andThen((id) => UserService.update(id, input, ctx)),
 
   // JSON has no Date: send the ISO strings UserModel.user describes.
   getProfile: (cognitoSub: AuthUser['cognitoSub'], db: OrganizationDb) =>
