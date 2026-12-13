@@ -1,4 +1,5 @@
 import { ActionButton } from '@/components/organisms'
+import { mapToAppError } from '@/lib/mapToAppError'
 
 import { useAccountActions } from '../../hooks/useAccountActions'
 import { SettingsCard } from '../molecules/SettingsCard'
@@ -29,6 +30,9 @@ export const LeaveOrDeleteAccount = ({
 }: Readonly<{ orgId: string; firmName: string; isLastFirm: boolean }>) => {
   const { leaveOrDelete } = useAccountActions(orgId)
   const text = copy(firmName, isLastFirm)
+  const error = leaveOrDelete.error
+    ? mapToAppError(leaveOrDelete.error).message
+    : undefined
 
   return (
     <SettingsCard
@@ -38,6 +42,7 @@ export const LeaveOrDeleteAccount = ({
           areYouSureDescription={text.confirmDescription}
           areYouSureTitle={text.confirmTitle}
           confirmLabel={text.action}
+          error={error}
           isPending={leaveOrDelete.isPending}
           requireAreYouSure
           variant="destructive"

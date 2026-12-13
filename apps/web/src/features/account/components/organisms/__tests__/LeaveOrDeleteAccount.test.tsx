@@ -1,3 +1,4 @@
+import { AppError, MEMBER_MESSAGES } from '@shared/config'
 import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -104,5 +105,31 @@ describe('LeaveOrDeleteAccount', () => {
     await confirm(user, 'Leave firm')
 
     await waitFor(() => expect(signOut).toHaveBeenCalledOnce())
+  })
+
+  it('shows a refused leave in the confirmation dialog, not as a toast', async () => {
+    vi.mocked(deleteUser).mockRejectedValue(
+      new AppError('BAD_REQUEST', MEMBER_MESSAGES.lastOwner)
+    )
+    const { user, router, queryClient } = await renderCard(false)
+
+    const dialog = await confirm(user, 'Leave firm')
+
+    // The dialog stays open on failure, so the error shows where the user is looking.
+    expect((await within(dialog).findByRole('alert')).textContent).toBe(
+      MEMBER_MESSAGES.lastOwner
+    )
+    // The MutationCache toasts every failure without this flag.
+    expect(queryClient.getMutationCache().getAll()[0]?.meta).toEqual({
+      inlineError: true
+    })
+    expect(router.state.location.pathname).toBe('/')
+    expect(signOut).not.toHaveBeenCalled()
+  })
+
+  it('shows no error before a leave fails', async () => {
+    await renderCard(false)
+
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

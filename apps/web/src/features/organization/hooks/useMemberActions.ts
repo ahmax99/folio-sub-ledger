@@ -24,8 +24,7 @@ export const useMemberActions = ({
 }) => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  // The dialog shows a refused leave inline, like any other removal.
-  const leaveFirm = useLeaveFirm(orgId, { inlineError: true })
+  const leaveFirm = useLeaveFirm(orgId)
 
   // Success or failure, show the real state: a refused or partial change may still have moved something.
   const refresh = (id: Target['id']) =>

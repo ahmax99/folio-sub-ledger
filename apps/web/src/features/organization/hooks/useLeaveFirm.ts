@@ -10,15 +10,13 @@ import { signOut } from '@/features/auth/lib/signOut'
 import { PROTECTED_ROUTES } from '@/lib/routes'
 
 // Leaves the firm. The API deletes the login with the last firm, so its answer, not the UI's count, decides the outcome.
-export const useLeaveFirm = (
-  orgId: OrgIdParams['orgId'],
-  { inlineError = false } = {}
-) => {
+// Every caller shows a failure next to its own button, so the global toast stays quiet.
+export const useLeaveFirm = (orgId: OrgIdParams['orgId']) => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   return useMutation({
-    meta: { inlineError },
+    meta: { inlineError: true },
     mutationFn: () => deleteUser({ data: { orgId } }),
     onSuccess: async ({ accountDeleted }) => {
       if (accountDeleted) return signOut()

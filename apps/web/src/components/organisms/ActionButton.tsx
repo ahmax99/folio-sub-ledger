@@ -28,6 +28,8 @@ interface ActionButtonProps
   areYouSureTitle?: React.ReactNode
   areYouSureDescription?: React.ReactNode
   confirmLabel?: React.ReactNode
+  // Shown in the confirmation dialog, which stays open after a failed action.
+  error?: string
   children?: React.ReactNode
 }
 
@@ -38,6 +40,7 @@ const ActionButton = ({
   areYouSureTitle = 'Are you sure?',
   areYouSureDescription = 'This action cannot be undone.',
   confirmLabel = 'Yes',
+  error,
   variant,
   size,
   disabled,
@@ -67,6 +70,11 @@ const ActionButton = ({
               {areYouSureDescription}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {error && (
+            <p className="text-destructive text-sm" role="alert">
+              {error}
+            </p>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
