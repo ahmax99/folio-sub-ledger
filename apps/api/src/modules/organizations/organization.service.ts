@@ -3,12 +3,14 @@ import {
   AppError,
   MEMBER_MESSAGES
 } from '@shared/config'
-import { errAsync, okAsync } from 'neverthrow'
+import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 import { v7 as uuidv7 } from 'uuid'
 
+import { logger } from '@/config/logger.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import type { Member } from '@/modules/auth/permission.js'
 import { organizationDb } from '@/modules/organizations/organization.db.js'
+import type { OrgContext } from '@/modules/organizations/organization.plugin.js'
 import { accessLogger } from '@/modules/users/accessLog.js'
 
 type Identity = Pick<AuthUser, 'cognitoSub' | 'email' | 'name'>
@@ -42,6 +44,49 @@ export const OrganizationService = {
 
         return okAsync<Member | null, AppError>(first ?? null)
       }),
+
+  // The caller's own firms only; RLS on organizations is per firm, so one read per firm.
+  listFirmsOf: (cognitoSub: Identity['cognitoSub']) =>
+    organizationDb({ cognitoSub })
+      .run((tx) =>
+        tx.user.findMany({ where: { cognitoSub }, select: memberFields })
+      )
+      .andThen((members) =>
+        ResultAsync.combine(
+          members.map((member) =>
+            OrganizationService.findOrganizationOf(member).map((firm) => ({
+              id: member.orgId,
+              name: firm?.name ?? '',
+              role: member.role
+            }))
+          )
+        )
+      )
+      .map((firms) => firms.sort((a, b) => a.name.localeCompare(b.name))),
+
+  // The API cannot see a switch in stateless requests, so the web reports it here.
+  recordSwitch: (
+    fromOrgId: string | null,
+    cognitoSub: Identity['cognitoSub'],
+    { member }: OrgContext
+  ) => {
+    if (!member)
+      return errAsync(new AppError('NOT_FOUND', MEMBER_MESSAGES.firmNotFound))
+    const from = fromOrgId
+      ? OrganizationService.resolveMember(cognitoSub, fromOrgId)
+      : okAsync(null)
+
+    return from.map(() => {
+      logger.info({
+        msg: 'Firm switched',
+        actor: cognitoSub,
+        memberId: member.id,
+        fromOrgId,
+        toOrgId: member.orgId,
+        at: new Date().toISOString()
+      })
+    })
+  },
 
   // A caller with no member has no firm yet.
   findOrganizationOf: (member: Member | null) =>
