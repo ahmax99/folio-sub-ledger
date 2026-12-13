@@ -8,11 +8,10 @@ import { recordDocumentLoads, renderWithProviders } from '@/test/render'
 import { deleteUser } from '../../../account.functions'
 import { LeaveOrDeleteAccount } from '../LeaveOrDeleteAccount'
 
-vi.mock('../../../account.functions', () => ({
-  updateUser: vi.fn(),
-  deleteUser: vi.fn(),
-  fetchPresignedUrl: vi.fn()
-}))
+vi.mock(
+  '../../../account.functions',
+  () => import('@/test/mocks/accountFunctions')
+)
 vi.mock('@/features/auth/auth.functions', () => ({
   fetchSessionState: vi.fn()
 }))

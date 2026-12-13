@@ -23,9 +23,10 @@ vi.mock('../../../organization.functions', () => ({
   removeMember: vi.fn(),
   fetchMembers: vi.fn()
 }))
-vi.mock('@/features/account/account.functions', () => ({
-  deleteUser: vi.fn()
-}))
+vi.mock(
+  '@/features/account/account.functions',
+  () => import('@/test/mocks/accountFunctions')
+)
 vi.mock('@/features/auth/auth.functions', () => ({
   fetchSessionState: vi.fn()
 }))

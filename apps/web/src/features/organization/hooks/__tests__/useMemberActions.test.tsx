@@ -20,9 +20,10 @@ vi.mock('../../organization.functions', () => ({
 vi.mock('@/features/auth/auth.functions', () => ({
   fetchSessionState: vi.fn()
 }))
-vi.mock('@/features/account/account.functions', () => ({
-  deleteUser: vi.fn()
-}))
+vi.mock(
+  '@/features/account/account.functions',
+  () => import('@/test/mocks/accountFunctions')
+)
 vi.mock('sonner', () => ({ toast: { success: vi.fn() } }))
 
 const ORG = '0193a000-0000-7000-8000-0000000000ff'

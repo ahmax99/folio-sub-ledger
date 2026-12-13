@@ -7,11 +7,10 @@ import { renderWithProviders } from '@/test/render'
 import { fetchPresignedUrl, updateUser } from '../../../account.functions'
 import { AccountForm } from '../AccountForm'
 
-vi.mock('../../../account.functions', () => ({
-  updateUser: vi.fn(),
-  deleteUser: vi.fn(),
-  fetchPresignedUrl: vi.fn()
-}))
+vi.mock(
+  '../../../account.functions',
+  () => import('@/test/mocks/accountFunctions')
+)
 vi.mock('@/features/auth/auth.functions', () => ({
   fetchSessionState: vi.fn()
 }))
