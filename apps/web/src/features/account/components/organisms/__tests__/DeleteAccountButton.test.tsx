@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { logout } from '@/features/auth/auth.functions'
+import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
 import { renderWithProviders } from '@/test/render'
 
 import { deleteUser } from '../../../account.functions'
@@ -13,13 +13,13 @@ vi.mock('../../../account.functions', () => ({
   fetchPresignedUrl: vi.fn()
 }))
 vi.mock('@/features/auth/auth.functions', () => ({ logout: vi.fn() }))
+vi.mock('@/features/auth/lib/leaveAndSignOut', () => ({
+  leaveAndSignOut: vi.fn((leave: () => Promise<unknown>) => leave())
+}))
 
 describe('DeleteAccountButton', () => {
   it('deletes the account and signs out after confirmation', async () => {
-    const assign = vi.fn()
-    vi.stubGlobal('location', { assign })
     vi.mocked(deleteUser).mockResolvedValue(undefined)
-    vi.mocked(logout).mockResolvedValue({ logoutUrl: 'https://auth.test/out' })
     const { user } = await renderWithProviders(<DeleteAccountButton />)
 
     await user.click(
@@ -27,9 +27,7 @@ describe('DeleteAccountButton', () => {
     )
     await user.click(await screen.findByRole('button', { name: /yes/i }))
 
-    await waitFor(() =>
-      expect(assign).toHaveBeenCalledWith('https://auth.test/out')
-    )
+    await waitFor(() => expect(leaveAndSignOut).toHaveBeenCalledOnce())
     expect(deleteUser).toHaveBeenCalledOnce()
   })
 
