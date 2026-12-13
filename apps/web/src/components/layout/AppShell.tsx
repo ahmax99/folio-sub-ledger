@@ -10,7 +10,6 @@ import { PageHeader } from './PageHeader'
 
 interface AppShellProps {
   user: User | null
-  // Off on pages whose own sign-in action must keep its callback.
   showSignIn?: boolean
 }
 
