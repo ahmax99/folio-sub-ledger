@@ -18,6 +18,7 @@ import { sendWithTimeout } from '@/lib/cognito.js'
 import type { AuthUser } from '@/modules/auth/auth.plugin.js'
 import { organizationDb } from '@/modules/organizations/organization.db.js'
 import type { OrgContext } from '@/modules/organizations/organization.plugin.js'
+import { UploadService } from '@/modules/upload/upload.service.js'
 import { type AccessLog, accessLogger } from '@/modules/users/accessLog.js'
 import { memberSelect, UserService } from '@/modules/users/user.service.js'
 
@@ -52,7 +53,7 @@ const settle = <T>(outcome: Guarded<T>, log: AccessLog) => {
   }
 }
 
-// What a removal deleted; #146 deletes the photo after the row commits.
+// What a removal deleted.
 export type Removal = { member: MemberListItem; imagePath: string | null }
 
 // A missing identity is already deleted, so it counts as success.
@@ -71,6 +72,7 @@ const deleteIdentity = (cognitoSub: AuthUser['cognitoSub']) =>
   ).map(() => true)
 
 // Deletes one row of the active firm under the organization lock; the firm's only member takes the firm with them.
+// The row's photo goes after the commit and before any Cognito step, so a failed login delete still removes it.
 const deleteRow = (id: UserIdParams['id'], ctx: OrgContext, log: AccessLog) => {
   const { db, ability } = ctx
 
@@ -104,6 +106,9 @@ const deleteRow = (id: UserIdParams['id'], ctx: OrgContext, log: AccessLog) => {
     )
     .orTee((error) => log(error.code))
     .andThen((outcome) => settle(outcome, log))
+    .andThen((settled) =>
+      UploadService.deleteAvatars([settled.value]).map(() => settled)
+    )
     .map(({ oldRole, value: { imagePath, ...member } }) => ({
       oldRole,
       removal: { member, imagePath } satisfies Removal

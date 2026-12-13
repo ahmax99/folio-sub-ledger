@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { isPublicImageKey, MediaModel } from '../media.model.js'
+import {
+  avatarPrefix,
+  isLegacyAvatarKey,
+  isPublicImageKey,
+  MediaModel
+} from '../media.model.js'
 
 describe('MediaModel.imagePath', () => {
   it.each(['account/a.png', 'account/1700000000-a_b.png', 'a'])(
@@ -44,5 +49,21 @@ describe('isPublicImageKey', () => {
     ['account', false]
   ])('%s → %s', (key, expected) => {
     expect(isPublicImageKey(key)).toBe(expected)
+  })
+})
+
+describe('avatar keys', () => {
+  it('puts each row in its own public folder', () => {
+    expect(avatarPrefix('u1')).toBe('account/u1/')
+    expect(isPublicImageKey(`${avatarPrefix('u1')}1-a.png`)).toBe(true)
+  })
+
+  it.each([
+    ['account/1700000000000-a.png', true],
+    ['account/u1/1-a.png', false],
+    ['reports/1-a.png', false],
+    ['account/abc-a.png', false]
+  ])('isLegacyAvatarKey(%s) is %s', (key, expected) => {
+    expect(isLegacyAvatarKey(key)).toBe(expected)
   })
 })

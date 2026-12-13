@@ -47,7 +47,7 @@ describe('UserService.getAvatarUploadUrl', () => {
     expect(result.isErr() && result.error.code).toBe('NOT_FOUND')
   })
 
-  it('returns a presigned URL and a key under account/ for a caller who can update themselves', async () => {
+  it("returns a presigned URL and a key under the caller's row folder for a caller who can update themselves", async () => {
     const owner = await seedOwner()
 
     const result = await UserService.getAvatarUploadUrl(query, {
@@ -58,7 +58,9 @@ describe('UserService.getAvatarUploadUrl', () => {
 
     expect(result.isOk() && result.value).toEqual({
       presignedUrl: 'https://s3.example.com/signed',
-      key: expect.stringMatching(/^account\/\d+-my_photo\.png$/)
+      key: expect.stringMatching(
+        new RegExp(`^account/${owner.id}/\\d+-my_photo\\.png$`)
+      )
     })
   })
 })

@@ -1,9 +1,11 @@
+import { DeleteObjectCommand } from '@aws-sdk/client-s3'
 import type { Role } from '@shared/config'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { logger } from '@/config/logger.js'
 import { captureError } from '@/error/utils/captureError.js'
 import { cognitoClient } from '@/lib/cognito.js'
+import { s3Client } from '@/lib/s3.js'
 import { getUserPermissions } from '@/modules/auth/permission.js'
 import { organizationDb } from '@/modules/organizations/organization.db.js'
 import { MembershipService } from '@/modules/users/membership.service.js'
@@ -53,6 +55,21 @@ const deletedSubs = () =>
   cognitoSend.mock.calls.map(
     ([command]) => (command.input as { Username?: string }).Username
   )
+
+// oxlint-disable-next-line typescript/unbound-method
+const s3Send = vi.mocked(s3Client.send)
+
+const deletedKeys = () =>
+  s3Send.mock.calls
+    .map(([command]) => command)
+    .filter((command) => command instanceof DeleteObjectCommand)
+    .map((command) => command.input.Key)
+
+const withPhoto = (id: string) =>
+  ownerPrisma.user.update({
+    where: { id },
+    data: { imagePath: `account/${id}/1-a.png` }
+  })
 
 const setRole = (id: string, role: Role, token: Token = 'test-token') =>
   call('PATCH', `/users/${id}/role`, token, { role })
@@ -547,5 +564,86 @@ describe('MembershipService results', () => {
       imagePath: 'account/photo.png',
       accountDeleted: true
     })
+  })
+})
+
+describe('removal photos', () => {
+  it("DELETE /users/:id by an Owner deletes the removed member's photo and no other", async () => {
+    const owner = await seedOwner()
+    const analyst = await addAnalyst(owner.orgId)
+    await withPhoto(owner.id)
+    await withPhoto(analyst.id)
+
+    const res = await remove(analyst.id)
+
+    expect(res.status).toBe(200)
+    expect(deletedKeys()).toEqual([`account/${analyst.id}/1-a.png`])
+  })
+
+  it("DELETE /users/me leaving one of several firms deletes only the active row's photo and keeps the identity", async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    const inB = await addMembership(b.orgId, 'test-token', 'ANALYST')
+    await withPhoto(a.id)
+    await withPhoto(inB.id)
+
+    await leave('test-token', b.orgId)
+
+    expect(deletedKeys()).toEqual([`account/${inB.id}/1-a.png`])
+    expect(cognitoSend).not.toHaveBeenCalled()
+  })
+
+  it('DELETE /users/me on the last firm deletes the photo and the identity', async () => {
+    const owner = await seedOwner()
+    await withPhoto(owner.id)
+
+    await leave()
+
+    expect(deletedKeys()).toEqual([`account/${owner.id}/1-a.png`])
+    expect(deletedSubs()).toEqual([owner.cognitoSub])
+  })
+
+  it('a member with no photo is removed without an S3 call', async () => {
+    const owner = await seedOwner()
+    const analyst = await addAnalyst(owner.orgId)
+
+    await remove(analyst.id)
+
+    expect(s3Send).not.toHaveBeenCalled()
+  })
+
+  it('a refused removal deletes nothing', async () => {
+    const owner = await seedOwner()
+    await addAnalyst(owner.orgId)
+    await withPhoto(owner.id)
+
+    const res = await remove(owner.id)
+
+    expect(res.status).toBe(400)
+    expect(deletedKeys()).toEqual([])
+  })
+
+  it('returns 200 and reports to Sentry when the S3 delete rejects', async () => {
+    const owner = await seedOwner()
+    const analyst = await addAnalyst(owner.orgId)
+    await withPhoto(analyst.id)
+    s3Send.mockRejectedValueOnce(new Error('S3 down') as never)
+
+    const res = await remove(analyst.id)
+
+    expect(res.status).toBe(200)
+    expect(captureError).toHaveBeenCalledWith(expect.any(Error))
+  })
+
+  it('a failed Cognito delete still deletes the photo', async () => {
+    const owner = await seedOwner()
+    const analyst = await addAnalyst(owner.orgId)
+    await withPhoto(analyst.id)
+    cognitoSend.mockRejectedValueOnce(new Error('boom'))
+
+    const res = await leave('analyst-token')
+
+    expect(res.status).toBe(500)
+    expect(deletedKeys()).toEqual([`account/${analyst.id}/1-a.png`])
   })
 })

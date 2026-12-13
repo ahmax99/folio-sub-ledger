@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { MediaModel } from './media.model.js'
 import { OrganizationModel } from './organization.model.js'
 
 const memberListItem = z.object({
@@ -30,7 +31,7 @@ export const UserModel = {
   // Strict so a role sent here is rejected: role changes go through changeRoleBody.
   updateUserBody: z.strictObject({
     name: z.string().optional(),
-    imagePath: z.string().optional()
+    imagePath: MediaModel.imagePath.optional()
   }),
   changeRoleBody: z.object({
     role: OrganizationModel.role

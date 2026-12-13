@@ -3,7 +3,8 @@ import {
   type UpdateUserBody,
   type UploadImageQuery,
   type UserIdParams,
-  AppError
+  AppError,
+  avatarPrefix
 } from '@shared/config'
 import { errAsync, okAsync } from 'neverthrow'
 
@@ -92,12 +93,28 @@ export const UserService = {
       'User not found'
     ),
 
+  // A new photo must come from this row's own upload folder; the one it replaces is deleted once the update commits.
   update: (id: UserIdParams['id'], input: UpdateUserBody, ctx: OrgContext) =>
-    UserService.findUser(id, 'update', ctx).andThen(() =>
-      ctx.db.run((tx) =>
-        tx.user.update({ where: { id }, data: input, select: memberSelect })
-      )
-    ),
+    UserService.findUser(id, 'update', ctx).andThen((previous) => {
+      const { imagePath } = input
+      if (imagePath !== undefined && !imagePath.startsWith(avatarPrefix(id)))
+        return errAsync(
+          new AppError(
+            'BAD_REQUEST',
+            'Upload the photo through /users/presigned-url first'
+          )
+        )
+
+      return ctx.db
+        .run((tx) =>
+          tx.user.update({ where: { id }, data: input, select: memberSelect })
+        )
+        .andThen((member) =>
+          imagePath !== undefined && previous.imagePath !== imagePath
+            ? UploadService.deleteAvatars([previous]).map(() => member)
+            : okAsync(member)
+        )
+    }),
 
   updateSelf: (input: UpdateUserBody, ctx: OrgContext) =>
     UserService.selfId(ctx).andThen((id) => UserService.update(id, input, ctx)),
@@ -119,9 +136,13 @@ export const UserService = {
         requirePermission(
           ctx.ability.can('update', subject('User', self)),
           'Cannot upload files'
-        )
+        ).map(() => self)
       )
-      .andThen(() =>
-        UploadService.getPresignedUrl('account', filename, contentType)
+      .andThen((self) =>
+        UploadService.getPresignedUrl(
+          avatarPrefix(self.id),
+          filename,
+          contentType
+        )
       )
 } as const

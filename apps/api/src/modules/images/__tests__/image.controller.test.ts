@@ -33,6 +33,22 @@ describe('image controller', () => {
     })
   })
 
+  it('streams a photo under a per-row folder', async () => {
+    s3Send.mockResolvedValueOnce({
+      Body: new TextEncoder().encode('bytes'),
+      ContentType: 'image/png'
+    } as never)
+
+    const res = await send(
+      imageController,
+      'GET',
+      '/images/account/0193a000-0000-7000-8000-000000000001/1-a.png'
+    )
+
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('bytes')
+  })
+
   it.each([
     ['no content type', undefined],
     ['an SVG, which can carry script', 'image/svg+xml'],

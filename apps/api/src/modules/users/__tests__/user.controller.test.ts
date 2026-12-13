@@ -404,8 +404,8 @@ describe('user controller', () => {
     })
   })
 
-  it('GET /users/presigned-url returns an upload URL under the account folder', async () => {
-    await seedOwner()
+  it("GET /users/presigned-url returns an upload URL under the caller's row folder", async () => {
+    const owner = await seedOwner()
 
     const res = await call(
       'GET',
@@ -416,7 +416,9 @@ describe('user controller', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({
       presignedUrl: 'https://s3.example.com/signed',
-      key: expect.stringMatching(/^account\/\d+-my_photo\.png$/)
+      key: expect.stringMatching(
+        new RegExp(`^account/${owner.id}/\\d+-my_photo\\.png$`)
+      )
     })
   })
 })
