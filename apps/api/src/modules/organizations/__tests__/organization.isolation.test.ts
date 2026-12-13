@@ -2,8 +2,15 @@ import { type Prisma, prisma } from '@shared/neon'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { organizationDb } from '@/modules/organizations/organization.db.js'
+import { userController } from '@/modules/users/user.controller.js'
 import { ownerPrisma } from '@/test/db.js'
-import { addOwner, seedOwner } from '@/test/fixtures.js'
+import {
+  addAnalyst,
+  addMembership,
+  addOwner,
+  seedOwner,
+  send
+} from '@/test/fixtures.js'
 
 const asApp = <T>(
   orgId: string | null,
@@ -286,5 +293,58 @@ describe('runtime login roles', () => {
     await expect(
       prisma.$executeRawUnsafe(`SET ROLE "${table?.owner}"`)
     ).rejects.toThrow(/permission denied to set role/)
+  })
+})
+
+// One identity, OWNER in firm A and REVIEWER in firm B (docs/decisions/2026-12-05-several-firms-per-user.md).
+describe('two-firm member', () => {
+  const seedTwoFirms = async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    await addMembership(b.orgId, 'test-token', 'REVIEWER')
+    const bAnalyst = await addAnalyst(b.orgId)
+
+    return { a, b, bAnalyst }
+  }
+
+  it('with X-Org-Id A, GET /users lists only firm A members', async () => {
+    const { a } = await seedTwoFirms()
+
+    const res = await send(userController, 'GET', '/users', {
+      token: 'test-token',
+      orgId: a.orgId
+    })
+
+    expect(res.status).toBe(200)
+    expect((await res.json()).map(({ id }: { id: string }) => id)).toEqual([
+      a.id
+    ])
+  })
+
+  it('with X-Org-Id B, changing a firm B member role returns 403 (firm A OWNER role is not applied)', async () => {
+    const { b, bAnalyst } = await seedTwoFirms()
+
+    const res = await send(
+      userController,
+      'PATCH',
+      `/users/${bAnalyst.id}/role`,
+      { token: 'test-token', orgId: b.orgId, body: { role: 'OWNER' } }
+    )
+
+    expect(res.status).toBe(403)
+    expect(
+      await ownerPrisma.user.findUniqueOrThrow({ where: { id: bAnalyst.id } })
+    ).toMatchObject({ role: 'ANALYST' })
+  })
+
+  it('with X-Org-Id A, GET /users/:id of a firm B member returns 404', async () => {
+    const { a, bAnalyst } = await seedTwoFirms()
+
+    const res = await send(userController, 'GET', `/users/${bAnalyst.id}`, {
+      token: 'test-token',
+      orgId: a.orgId
+    })
+
+    expect(res.status).toBe(404)
   })
 })
