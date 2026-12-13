@@ -1,9 +1,14 @@
-import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vite-plus/test'
+import { screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { renderWithProviders } from '@/test/render'
 
+import { recordFirmSwitch } from '../../../organization.functions'
 import { FirmChooser } from '../FirmChooser'
+
+vi.mock('../../../organization.functions', () => ({
+  recordFirmSwitch: vi.fn().mockResolvedValue(undefined)
+}))
 
 const firms = [
   { id: '0193a000-0000-7000-8000-0000000000aa', name: 'Acme', role: 'OWNER' },
@@ -22,13 +27,18 @@ describe('FirmChooser', () => {
     ])
   })
 
-  it('choosing a firm navigates to /firms/$orgId', async () => {
+  it('choosing a firm records the switch from no firm, then navigates to /firms/$orgId', async () => {
     const { user, router } = await renderWithProviders(
       <FirmChooser firms={[...firms]} />
     )
 
     await user.click(screen.getByRole('button', { name: /Bolt/ }))
 
-    expect(router.state.location.pathname).toBe(`/firms/${firms[1].id}`)
+    expect(recordFirmSwitch).toHaveBeenCalledWith({
+      data: { orgId: firms[1].id, fromOrgId: null }
+    })
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/firms/${firms[1].id}`)
+    )
   })
 })

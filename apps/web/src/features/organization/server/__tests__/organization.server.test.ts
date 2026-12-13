@@ -4,11 +4,12 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { captureError } from '@/features/error/utils/captureError'
 import { catchAsyncError } from '@/features/error/utils/catchError'
-import { lastRequest, lastRoute, respondWith } from '@/test/http'
+import { fetchMock, lastRequest, lastRoute, respondWith } from '@/test/http'
 
 import {
   changeMemberRole,
   listMembers,
+  recordFirmSwitch,
   removeMember,
   setupOrganization
 } from '../organization.server'
@@ -104,6 +105,19 @@ describe('changeMemberRole', () => {
     expect(lastRequest().method).toBe('PATCH')
     expect(lastRequest().url).toBe(`http://api.test/users/${member.id}/role`)
     expect(await lastRequest().json()).toEqual({ role: 'ANALYST' })
+    expect(lastRequest().headers.get('x-org-id')).toBe(ORG_ID)
+  })
+})
+
+describe('recordFirmSwitch', () => {
+  it('POSTs the from-firm to organizations/switch with the destination as X-Org-Id', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    await recordFirmSwitch(ORG_ID, { fromOrgId: null })
+
+    expect(lastRequest().method).toBe('POST')
+    expect(lastRequest().url).toBe('http://api.test/organizations/switch')
+    expect(await lastRequest().json()).toEqual({ fromOrgId: null })
     expect(lastRequest().headers.get('x-org-id')).toBe(ORG_ID)
   })
 })

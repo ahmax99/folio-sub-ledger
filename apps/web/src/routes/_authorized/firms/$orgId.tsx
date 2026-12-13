@@ -4,9 +4,9 @@ import { AppShell } from '@/components/layout'
 import { currentMemberQueryOptions } from '@/features/organization/lib/queries'
 
 const FirmLayout = () => {
-  const { user } = Route.useRouteContext()
+  const { user, firms } = Route.useRouteContext()
 
-  return <AppShell user={user} />
+  return <AppShell firms={firms} user={user} />
 }
 
 export const Route = createFileRoute('/_authorized/firms/$orgId')({

@@ -26,6 +26,14 @@ export const fetchCurrentMember = createServerFn()
     callApi(organizationApi.getCurrentMember(orgId))
   )
 
+export const recordFirmSwitch = createServerFn({ method: 'POST' })
+  .validator(
+    OrganizationModel.orgIdParams.extend(OrganizationModel.firmSwitchBody.shape)
+  )
+  .handler(async ({ data: { orgId, fromOrgId } }) =>
+    callApi(organizationApi.recordFirmSwitch(orgId, { fromOrgId }))
+  )
+
 export const changeMemberRole = createServerFn({ method: 'POST' })
   .validator(memberInput.extend(UserModel.changeRoleBody.shape))
   .handler(async ({ data: { orgId, id, role } }) =>

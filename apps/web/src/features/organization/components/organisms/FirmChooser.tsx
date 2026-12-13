@@ -1,13 +1,10 @@
-import { useNavigate } from '@tanstack/react-router'
-
 import type { FirmList as Firms } from '@shared/config'
 
-import { PROTECTED_ROUTES } from '@/lib/routes'
-
+import { useFirmSwitch } from '../../hooks/useFirmSwitch'
 import { FirmList } from '../molecules/FirmList'
 
 export const FirmChooser = ({ firms }: Readonly<{ firms: Firms }>) => {
-  const navigate = useNavigate()
+  const switchFirm = useFirmSwitch(null)
 
   return (
     <section
@@ -23,10 +20,9 @@ export const FirmChooser = ({ firms }: Readonly<{ firms: Firms }>) => {
         </p>
       </div>
       <FirmList
+        disabled={switchFirm.isPending}
         firms={firms}
-        onChoose={({ id }) =>
-          navigate({ to: PROTECTED_ROUTES.FIRM_HOME, params: { orgId: id } })
-        }
+        onChoose={({ id }) => switchFirm.mutate(id)}
       />
     </section>
   )

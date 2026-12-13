@@ -2,6 +2,7 @@ import { setResponseHeader } from '@tanstack/react-start/server'
 
 import type {
   ChangeRoleBody,
+  FirmSwitchBody,
   MemberList,
   MemberListItem,
   Organization,
@@ -50,6 +51,17 @@ export const removeMember = async (
   serverAuthApiClient
     .delete(`users/${id}`, { headers: orgHeaders(orgId) })
     .json<MemberListItem>()
+
+// Writes the API's audit line for a switch into orgId, the destination firm.
+export const recordFirmSwitch = async (
+  orgId: OrgIdParams['orgId'],
+  body: FirmSwitchBody
+) => {
+  await serverAuthApiClient.post('organizations/switch', {
+    json: body,
+    headers: orgHeaders(orgId)
+  })
+}
 
 // The caller's own row in this firm, for the firm layout.
 export const getCurrentMember = async (orgId: OrgIdParams['orgId']) =>

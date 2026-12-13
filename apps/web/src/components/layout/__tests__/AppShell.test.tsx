@@ -1,10 +1,15 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { testUser } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
 import { AppShell } from '../AppShell'
+
+// The header's firm switcher reaches a server function; these tests never switch.
+vi.mock('@/features/organization/organization.functions', () => ({
+  recordFirmSwitch: vi.fn()
+}))
 
 describe('AppShell', () => {
   it('offers sign in to a visitor', async () => {

@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
 
-import type { User } from '@shared/config'
+import type { FirmList, User } from '@shared/config'
 import { User as UserIcon } from 'lucide-react'
 
 import { LogoutButton } from '@/features/auth/components/atoms/LogoutButton'
+import { FirmSwitcher } from '@/features/organization/components/organisms/FirmSwitcher'
 import { ROLE_LABELS } from '@/features/organization/constants/role'
 import {
   PROTECTED_ROUTES,
@@ -17,6 +18,8 @@ import { Logo } from '../molecules/Logo'
 
 interface PageHeaderProps {
   user: User | null
+  // The caller's firms; with more than one the firm name opens a switcher.
+  firms?: FirmList
   signedIn: boolean
   // Off on pages whose own sign-in action must keep its callback.
   showSignIn?: boolean
@@ -24,6 +27,7 @@ interface PageHeaderProps {
 
 const PageHeader = ({
   user,
+  firms = [],
   signedIn,
   showSignIn = true
 }: Readonly<PageHeaderProps>) => {
@@ -55,14 +59,18 @@ const PageHeader = ({
         <div className="flex min-w-0 items-center gap-2">
           {user ? (
             <>
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="min-w-0 truncate text-sm font-medium sm:max-w-56">
-                  {user.organization.name}
-                </span>
-                <Badge className="shrink-0" variant="secondary">
-                  {ROLE_LABELS[user.role]}
-                </Badge>
-              </div>
+              {firms.length > 1 ? (
+                <FirmSwitcher firms={firms} user={user} />
+              ) : (
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="min-w-0 truncate text-sm font-medium sm:max-w-56">
+                    {user.organization.name}
+                  </span>
+                  <Badge className="shrink-0" variant="secondary">
+                    {ROLE_LABELS[user.role]}
+                  </Badge>
+                </div>
+              )}
               <ButtonLink
                 aria-label="Go to Account"
                 className="shrink-0"
