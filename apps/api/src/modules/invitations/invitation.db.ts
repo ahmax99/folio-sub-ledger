@@ -67,7 +67,7 @@ export const InvitationDb = {
         : null
     ),
 
-  /** Returns 'accepted', 'already_member' (nothing written) or 'lost_race' (rolled back). */
+  /** Returns 'accepted', 'already_member' (the identity already has a row in this firm; nothing written) or 'lost_race' (rolled back). */
   accept: ({
     orgId,
     invitationId,

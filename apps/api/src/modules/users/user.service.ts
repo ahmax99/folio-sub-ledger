@@ -10,8 +10,6 @@ import { errAsync, okAsync } from 'neverthrow'
 import { MEMBER_LIST_LIMIT } from '@/constants/index.js'
 import { subject } from '@/lib/casl-prisma.js'
 import { requireFound, requirePermission } from '@/lib/guards.js'
-import type { AuthUser } from '@/modules/auth/auth.plugin.js'
-import type { OrganizationDb } from '@/modules/organizations/organization.db.js'
 import type { OrgContext } from '@/modules/organizations/organization.plugin.js'
 import { UploadService } from '@/modules/upload/upload.service.js'
 
@@ -74,15 +72,17 @@ export const UserService = {
       role
     })),
 
-  getMe: (cognitoSub: AuthUser['cognitoSub'], db: OrganizationDb) =>
-    requireFound(
-      db.run((tx) =>
-        tx.user.findUnique({
-          where: { cognitoSub },
-          include: { organization: { select: { id: true, name: true } } }
-        })
-      ),
-      'User not found'
+  getMe: (ctx: OrgContext) =>
+    UserService.selfId(ctx).andThen((id) =>
+      requireFound(
+        ctx.db.run((tx) =>
+          tx.user.findUnique({
+            where: { id },
+            include: { organization: { select: { id: true, name: true } } }
+          })
+        ),
+        'User not found'
+      )
     ),
 
   // Before firm setup the caller has no member row to act on.
@@ -103,24 +103,21 @@ export const UserService = {
     UserService.selfId(ctx).andThen((id) => UserService.update(id, input, ctx)),
 
   // JSON has no Date: send the ISO strings UserModel.user describes.
-  getProfile: (cognitoSub: AuthUser['cognitoSub'], db: OrganizationDb) =>
-    UserService.getMe(cognitoSub, db).map(
-      ({ createdAt, updatedAt, ...user }) => ({
-        ...user,
-        createdAt: createdAt.toISOString(),
-        updatedAt: updatedAt.toISOString()
-      })
-    ),
+  getProfile: (ctx: OrgContext) =>
+    UserService.getMe(ctx).map(({ createdAt, updatedAt, ...user }) => ({
+      ...user,
+      createdAt: createdAt.toISOString(),
+      updatedAt: updatedAt.toISOString()
+    })),
 
   getAvatarUploadUrl: (
-    cognitoSub: AuthUser['cognitoSub'],
     { filename, contentType }: UploadImageQuery,
-    { db, ability }: OrgContext
+    ctx: OrgContext
   ) =>
-    UserService.getMe(cognitoSub, db)
+    UserService.getMe(ctx)
       .andThen((self) =>
         requirePermission(
-          ability.can('update', subject('User', self)),
+          ctx.ability.can('update', subject('User', self)),
           'Cannot upload files'
         )
       )

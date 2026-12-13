@@ -104,7 +104,7 @@ describe('request metrics privacy', () => {
   })
 
   it('writes the error class and never the error message', async () => {
-    vi.spyOn(OrganizationService, 'findMember').mockReturnValue(
+    vi.spyOn(OrganizationService, 'resolveMember').mockReturnValue(
       errAsync(
         new Error(
           `duplicate key value violates unique constraint (${EMAIL}, ${WALLET})`

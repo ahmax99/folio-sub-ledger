@@ -72,7 +72,7 @@ describe('API request logging in production', () => {
     const { OrganizationService } =
       await import('@/modules/organizations/organization.service.js')
     const { errAsync } = await import('neverthrow')
-    vi.spyOn(OrganizationService, 'findMember').mockReturnValue(
+    vi.spyOn(OrganizationService, 'resolveMember').mockReturnValue(
       errAsync(new Error('boom')) as never
     )
 

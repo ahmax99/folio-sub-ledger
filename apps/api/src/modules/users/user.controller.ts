@@ -47,8 +47,7 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .get(
     '/me',
-    async ({ user, org, userService }) =>
-      handleApiError(userService.getProfile(user.cognitoSub, org.db)),
+    async ({ org, userService }) => handleApiError(userService.getProfile(org)),
     {
       organization: true,
       response: { 200: UserModel.user },
@@ -61,10 +60,8 @@ export const userController = new Elysia({ prefix: '/users' })
   )
   .get(
     '/presigned-url',
-    async ({ query, user, org, userService }) =>
-      handleApiError(
-        userService.getAvatarUploadUrl(user.cognitoSub, query, org)
-      ),
+    async ({ query, org, userService }) =>
+      handleApiError(userService.getAvatarUploadUrl(query, org)),
     {
       query: UserModel.uploadImageQuery,
       organization: true,

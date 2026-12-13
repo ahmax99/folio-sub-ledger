@@ -25,7 +25,7 @@ export const organizationPlugin = new Elysia({ name: 'organization-plugin' })
     auth: true,
     async resolve({ user }) {
       const member = await handleApiError(
-        OrganizationService.findMember(user.cognitoSub)
+        OrganizationService.resolveMember(user.cognitoSub, undefined)
       )
       if (member) addMemberToRequestContext(member)
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { organizationDb } from '@/modules/organizations/organization.db.js'
 import { ownerPrisma } from '@/test/db.js'
-import { seedOwner } from '@/test/fixtures.js'
+import { addOwner, seedOwner } from '@/test/fixtures.js'
 
 const asApp = <T>(
   orgId: string | null,
@@ -150,6 +150,38 @@ describe('organizationDb', () => {
     expect(users._unsafeUnwrap().map(({ cognitoSub }) => cognitoSub)).toEqual([
       'other-sub'
     ])
+  })
+
+  it('the database accepts the same cognito_sub in two firms and refuses it twice in one', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+
+    await addOwner(b.orgId, 'test-token')
+
+    await expect(addOwner(a.orgId, 'test-token')).rejects.toThrow()
+    expect(
+      await ownerPrisma.user.count({ where: { cognitoSub: 'test-sub' } })
+    ).toBe(2)
+  })
+
+  it('organizationDb with orgId and cognitoSub sees the bound firm rows plus only the caller own rows elsewhere', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    const c = await seedOwner('analyst-token', 'Firm C')
+    await addOwner(c.orgId, 'test-token')
+
+    const users = await organizationDb({
+      orgId: b.orgId,
+      cognitoSub: 'test-sub'
+    }).run((tx) => tx.user.findMany({ select: { orgId: true } }))
+
+    expect(
+      users
+        ._unsafeUnwrap()
+        .map(({ orgId }) => orgId)
+        .sort()
+    ).toEqual([a.orgId, b.orgId, c.orgId].sort())
+    expect(users._unsafeUnwrap()).toHaveLength(3)
   })
 
   it('leaves no organization setting on the connection afterwards', async () => {
