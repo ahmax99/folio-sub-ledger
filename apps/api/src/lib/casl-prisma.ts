@@ -1,11 +1,10 @@
 import type { Ability } from '@casl/ability'
 import type { PrismaQueryOf, Subjects } from '@casl/prisma'
+import type { PermissionAction } from '@shared/config'
 import type { Prisma } from '@shared/neon'
 
 export { subject } from '@casl/ability'
 export { createPrismaAbility } from '@casl/prisma'
-
-type Action = 'create' | 'read' | 'update' | 'delete' | 'manage'
 
 type AppSubjects =
   | 'all'
@@ -16,6 +15,6 @@ type AppSubjects =
     }>
 
 export type AppAbility = Ability<
-  [Action, AppSubjects],
+  [PermissionAction, AppSubjects],
   PrismaQueryOf<Prisma.TypeMap>
 >

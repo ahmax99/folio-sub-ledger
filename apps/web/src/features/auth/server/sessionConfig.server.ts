@@ -2,16 +2,21 @@ import type { SessionOptions } from 'iron-session'
 
 import { env } from '@/config/env.server'
 
-import { COOKIE_OPTIONS, PKCE_COOKIE_OPTIONS } from '../constants/cookie'
+import {
+  PKCE_COOKIE_NAME,
+  PKCE_COOKIE_OPTIONS,
+  SESSION_COOKIE_NAME,
+  SESSION_COOKIE_OPTIONS
+} from '../constants/cookie'
 
 export const SESSION_CONFIG = {
   password: env.SESSION_SECRET,
-  cookieName: 'auth_session',
-  cookieOptions: COOKIE_OPTIONS
-} as SessionOptions
+  cookieName: SESSION_COOKIE_NAME,
+  cookieOptions: SESSION_COOKIE_OPTIONS
+} satisfies SessionOptions
 
 export const PKCE_CONFIG = {
   password: env.SESSION_SECRET,
-  cookieName: 'auth_pkce',
+  cookieName: PKCE_COOKIE_NAME,
   cookieOptions: PKCE_COOKIE_OPTIONS
-} as SessionOptions
+} satisfies SessionOptions

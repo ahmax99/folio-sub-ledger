@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import {
   destroyPKCESession,
@@ -10,13 +10,52 @@ import {
 } from '../session.server'
 
 const jar = vi.hoisted(() => new Map<string, string>())
+const options = vi.hoisted(() => new Map<string, unknown>())
 
 vi.mock('@tanstack/react-start/server', () => ({
   getCookie: (name: string) => jar.get(name),
   getCookies: () => Object.fromEntries(jar),
-  setCookie: (name: string, value: string) =>
-    value ? jar.set(name, value) : jar.delete(name)
+  setCookie: (name: string, value: string, cookieOptions: unknown) => {
+    options.set(name, cookieOptions)
+
+    return value ? jar.set(name, value) : jar.delete(name)
+  }
 }))
+
+beforeEach(() => {
+  jar.clear()
+  options.clear()
+})
+
+// The names stay literal here: a deployed cookie's name is a contract.
+describe('cookie options', () => {
+  it('writes auth_session with a 30-day maxAge, HttpOnly, SameSite=Lax, path /', async () => {
+    await setSessionData({ refreshToken: 'refresh-1' })
+
+    expect(options.get('auth_session')).toMatchObject({
+      maxAge: 60 * 60 * 24 * 30,
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/'
+    })
+  })
+
+  it('writes auth_pkce with a 10-minute maxAge, HttpOnly, SameSite=Lax, path /', async () => {
+    await setPKCEData({
+      codeVerifier: 'verifier',
+      state: 'state',
+      nonce: 'nonce',
+      callbackUrl: '/account'
+    })
+
+    expect(options.get('auth_pkce')).toMatchObject({
+      maxAge: 60 * 10,
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/'
+    })
+  })
+})
 
 describe('auth session cookie', () => {
   it('round-trips the refresh token through an encrypted cookie', async () => {

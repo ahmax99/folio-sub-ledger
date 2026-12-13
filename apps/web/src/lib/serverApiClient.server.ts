@@ -1,4 +1,4 @@
-import { AppError } from '@shared/config'
+import { AppError, ID_TOKEN_HEADER } from '@shared/config'
 import ky from 'ky'
 
 import { env } from '@/config/env.server'
@@ -12,12 +12,6 @@ import { forwardRequestContext } from '@/lib/requestContext.server'
 import { logAfterResponse, logBeforeRequest } from '@/lib/requestLogging.server'
 
 import { signingHook } from './sig4.server'
-
-// SigV4 (when calling Lambda Function URL with AWS_IAM auth) takes the
-// `Authorization` header for itself, so we send the Cognito ID token in a
-// custom header. The backend reads it from `Authorization` (Bearer) first and
-// falls back to this header for SSR-originated calls.
-export const ID_TOKEN_HEADER = 'X-Id-Token'
 
 const isProduction = env.NODE_ENV === 'production'
 

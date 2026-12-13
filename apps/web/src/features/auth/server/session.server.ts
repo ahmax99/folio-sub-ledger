@@ -20,47 +20,28 @@ const requestCookieJar: CookieJar = {
 export const openSession = <T extends object>(config: SessionOptions) =>
   getIronSession<T>(requestCookieJar, config)
 
-export const getSession = async () => openSession<SessionData>(SESSION_CONFIG)
+// One encrypted cookie: read its data, merge-and-save, or clear it.
+export const cookieSession = <T extends object>(config: SessionOptions) => ({
+  // iron-session's save/destroy are non-enumerable, so the spread holds only the cookie's data.
+  get: async (): Promise<Partial<T>> => ({
+    ...(await openSession<T>(config))
+  }),
+  set: async (data: T) => {
+    const session = await openSession<T>(config)
+    Object.assign(session, data)
+    await session.save()
+  },
+  destroy: async () => (await openSession<T>(config)).destroy()
+})
 
-export const setSessionData = async (data: SessionData) => {
-  const session = await getSession()
-  Object.assign(session, data)
-  await session.save()
-}
+export const {
+  get: getSessionData,
+  set: setSessionData,
+  destroy: destroySession
+} = cookieSession<SessionData>(SESSION_CONFIG)
 
-export const getSessionData = async () => {
-  const session = await getSession()
-
-  return {
-    refreshToken: session.refreshToken
-  }
-}
-
-export const destroySession = async () => {
-  const session = await getSession()
-  session.destroy()
-}
-
-const getPKCESession = async () => openSession<PKCEData>(PKCE_CONFIG)
-
-export const setPKCEData = async (data: PKCEData) => {
-  const session = await getPKCESession()
-  Object.assign(session, data)
-  await session.save()
-}
-
-export const getPKCEData = async () => {
-  const session = await getPKCESession()
-
-  return {
-    codeVerifier: session.codeVerifier,
-    state: session.state,
-    nonce: session.nonce,
-    callbackUrl: session.callbackUrl
-  }
-}
-
-export const destroyPKCESession = async () => {
-  const session = await getPKCESession()
-  session.destroy()
-}
+export const {
+  get: getPKCEData,
+  set: setPKCEData,
+  destroy: destroyPKCESession
+} = cookieSession<PKCEData>(PKCE_CONFIG)

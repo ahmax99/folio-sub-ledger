@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { AppError } from '@shared/config'
 import { toast } from 'sonner'
 
-import { logout } from '@/features/auth/auth.functions'
+import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
 import { PROTECTED_ROUTES } from '@/lib/routes'
 
@@ -46,15 +46,12 @@ export const useAccountActions = () => {
   })
 
   const deleteAccount = useMutation({
-    mutationFn: async () => {
-      await deleteUser()
-      const { logoutUrl } = await logout()
-
-      return logoutUrl
-    },
-    onSuccess: (logoutUrl) => {
+    mutationFn: () => leaveAndSignOut(() => deleteUser()),
+    onSuccess: async () => {
       toast.success('Account deleted successfully')
-      globalThis.location.assign(logoutUrl)
+      await queryClient.invalidateQueries({
+        queryKey: sessionQueryOptions.queryKey
+      })
     }
   })
 

@@ -7,7 +7,7 @@ import { Button } from '@/components/atoms'
 import { buttonVariants } from '@/components/atoms/Button.variants'
 import { LoadingSwap } from '@/components/molecules'
 import type { SessionState } from '@/features/auth/lib/access'
-import { PUBLIC_ROUTES } from '@/lib/routes'
+import { loginHref, PUBLIC_ROUTES } from '@/lib/routes'
 
 import { useAcceptInvitation } from '../../hooks/useAcceptInvitation'
 import { InvitationDetails } from '../molecules/InvitationDetails'
@@ -15,10 +15,10 @@ import { LandingCard } from '../molecules/LandingCard'
 
 import { RefusalCard } from './RefusalCard'
 
-const SIGN_IN_HREF = `/api/auth/login?${new URLSearchParams({
-  callbackUrl: PUBLIC_ROUTES.INVITATION_ACCEPT
-})}`
-const SIGN_UP_HREF = `${SIGN_IN_HREF}&screen=signup`
+const SIGN_IN_HREF = loginHref(PUBLIC_ROUTES.INVITATION_ACCEPT)
+const SIGN_UP_HREF = loginHref(PUBLIC_ROUTES.INVITATION_ACCEPT, {
+  signUp: true
+})
 
 export const InvitationLanding = ({
   landing,

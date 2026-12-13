@@ -1,10 +1,8 @@
-import { AppError } from '@shared/config'
+import { AppError, type EmailUser } from '@shared/config'
 import { type CreateEmailResponse, Resend } from 'resend'
 
 import { env } from '@/config/env.server'
 import { catchAsyncError } from '@/features/error/utils/catchError'
-
-import type { EmailUser } from '../schemas/email.schema'
 
 const resend = new Resend(env.RESEND_API_KEY)
 

@@ -37,6 +37,21 @@ describe('authPlugin', () => {
     expect(await res.json()).toEqual({ name: 'nameless@example.com' })
   })
 
+  it('resolves the user from the X-Id-Token header when no Bearer token is sent', async () => {
+    const res = await send(app, 'GET', '/name', {
+      headers: { 'X-Id-Token': 'test-token' }
+    })
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ name: 'Test User' })
+  })
+
+  it('returns 401 when neither a Bearer token nor X-Id-Token is sent', async () => {
+    const res = await send(app, 'GET', '/name')
+
+    expect(res.status).toBe(401)
+  })
+
   it('uses the name claim when present', async () => {
     const res = await send(app, 'GET', '/name', { token: 'test-token' })
 

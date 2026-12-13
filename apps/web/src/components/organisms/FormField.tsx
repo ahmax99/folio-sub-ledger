@@ -79,24 +79,31 @@ const FormField = ({ label, children }: Readonly<FormFieldProps>) => {
   )
 }
 
+// The field binding a text control needs; FormField renders the label and errors.
+const useControlProps = () => {
+  const field = useFieldContext<string>()
+  const isInvalid = useFieldErrors().length > 0
+
+  return {
+    id: field.name,
+    name: field.name,
+    value: field.state.value,
+    onBlur: field.handleBlur,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      field.handleChange(e.target.value),
+    'aria-invalid': isInvalid
+  }
+}
+
 const FormInput = ({
   label,
   ...props
 }: Readonly<ControlProps<typeof Input>>) => {
-  const field = useFieldContext<string>()
-  const isInvalid = useFieldErrors().length > 0
+  const control = useControlProps()
 
   return (
     <FormField label={label}>
-      <Input
-        {...props}
-        aria-invalid={isInvalid}
-        id={field.name}
-        name={field.name}
-        onBlur={field.handleBlur}
-        onChange={(e) => field.handleChange(e.target.value)}
-        value={field.state.value}
-      />
+      <Input {...props} {...control} />
     </FormField>
   )
 }
@@ -105,20 +112,11 @@ const FormTextarea = ({
   label,
   ...props
 }: Readonly<ControlProps<typeof Textarea>>) => {
-  const field = useFieldContext<string>()
-  const isInvalid = useFieldErrors().length > 0
+  const control = useControlProps()
 
   return (
     <FormField label={label}>
-      <Textarea
-        {...props}
-        aria-invalid={isInvalid}
-        id={field.name}
-        name={field.name}
-        onBlur={field.handleBlur}
-        onChange={(e) => field.handleChange(e.target.value)}
-        value={field.state.value}
-      />
+      <Textarea {...props} {...control} />
     </FormField>
   )
 }

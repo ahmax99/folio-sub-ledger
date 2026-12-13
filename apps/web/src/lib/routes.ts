@@ -31,3 +31,22 @@ export const SERVER_ROUTES = {
   API_CONFIG: '/api/config',
   API_IMAGES: '/api/images'
 } as const
+
+// The login page with an error shown, so a failing sign-in stops instead of looping through Cognito.
+export const loginErrorPath = (code: string) =>
+  `${PUBLIC_AUTH_ROUTES.LOGIN}?error=${encodeURIComponent(code)}`
+
+// The BFF route that starts sign-in (or sign-up) and returns to callbackUrl.
+export const loginHref = (
+  callbackUrl?: string,
+  { signUp = false }: { signUp?: boolean } = {}
+) => {
+  const params = new URLSearchParams()
+  if (callbackUrl) params.set('callbackUrl', callbackUrl)
+  if (signUp) params.set('screen', 'signup')
+  const query = params.toString()
+
+  return query
+    ? `${SERVER_ROUTES.API_AUTH_LOGIN}?${query}`
+    : SERVER_ROUTES.API_AUTH_LOGIN
+}

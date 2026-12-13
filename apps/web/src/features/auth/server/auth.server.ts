@@ -8,7 +8,12 @@ import { env } from '@/config/env.server'
 import { logger } from '@/config/logger.server'
 import { catchAsyncError } from '@/features/error/utils/catchError'
 import { clearInvitationToken } from '@/features/invitations/server/invitationCookie.server'
-import { COGNITO_ROUTES, PROTECTED_ROUTES, PUBLIC_ROUTES } from '@/lib/routes'
+import {
+  COGNITO_ROUTES,
+  loginErrorPath,
+  PROTECTED_ROUTES,
+  PUBLIC_ROUTES
+} from '@/lib/routes'
 
 import type { CallbackParams, PKCEData } from '../schemas/auth.schema'
 import { generateNonce, generatePKCE, generateState } from '../utils/pkce'
@@ -93,7 +98,7 @@ const validateSession = (pkce: PKCEData, state: string) => {
   if (failed) {
     log.warn(failed.message)
 
-    return `/auth/login?error=${failed.error}`
+    return loginErrorPath(failed.error)
   }
 
   return null
@@ -107,7 +112,7 @@ export const handleCallback = async (
     log.warn({ error: params.error }, 'OAuth callback returned error')
 
     return {
-      redirectUrl: `/auth/login?error=${encodeURIComponent(params.error)}`
+      redirectUrl: loginErrorPath(params.error)
     }
   }
 
@@ -126,7 +131,7 @@ export const handleCallback = async (
   if (grant.isErr()) {
     log.warn({ error: grant.error.message }, 'OAuth token exchange failed')
 
-    return { redirectUrl: '/auth/login?error=invalid_token' }
+    return { redirectUrl: loginErrorPath('invalid_token') }
   }
 
   const tokens = grant.value
@@ -134,7 +139,7 @@ export const handleCallback = async (
   if (!tokenData) {
     log.warn('OAuth token exchange returned invalid claims or missing id_token')
 
-    return { redirectUrl: '/auth/login?error=invalid_token' }
+    return { redirectUrl: loginErrorPath('invalid_token') }
   }
 
   const { claims, idToken } = tokenData

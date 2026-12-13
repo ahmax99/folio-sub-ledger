@@ -1,4 +1,4 @@
-import { MediaModel } from '@shared/config'
+import { IMAGE_CACHE_MAX_AGE, MediaModel } from '@shared/config'
 
 import { serverApiClient } from '@/lib/serverApiClient.server'
 
@@ -19,7 +19,7 @@ export const serveImage = async (searchParams: URLSearchParams) => {
     headers: {
       'Content-Type':
         upstream.headers.get('Content-Type') ?? 'application/octet-stream',
-      'Cache-Control': 'public, max-age=31536000, immutable'
+      'Cache-Control': `public, max-age=${IMAGE_CACHE_MAX_AGE}, immutable`
     }
   })
 }

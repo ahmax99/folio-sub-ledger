@@ -3,7 +3,11 @@ import { getRequest } from '@tanstack/react-start/server'
 import { refreshTokenGrant } from 'openid-client'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-import { destroySession, getSession, setSessionData } from '../session.server'
+import {
+  destroySession,
+  getSessionData,
+  setSessionData
+} from '../session.server'
 import { getTokens } from '../token.server'
 
 vi.mock('@tanstack/react-start/server', () => ({ getRequest: vi.fn() }))
@@ -13,12 +17,12 @@ vi.mock('../cognito.server', () => ({
 }))
 vi.mock('../session.server', () => ({
   destroySession: vi.fn(),
-  getSession: vi.fn(),
+  getSessionData: vi.fn(),
   setSessionData: vi.fn()
 }))
 
 const withSession = (refreshToken?: string) =>
-  vi.mocked(getSession).mockResolvedValue({ refreshToken } as never)
+  vi.mocked(getSessionData).mockResolvedValue({ refreshToken })
 
 describe('getTokens', () => {
   beforeEach(() => {

@@ -8,7 +8,6 @@ vi.mock('@/lib/serverApiClient.server', async () => {
   const { testClient } = await import('@/test/http')
 
   return {
-    ID_TOKEN_HEADER: 'X-Id-Token',
     serverApiClient: testClient,
     serverAuthApiClient: testClient
   }

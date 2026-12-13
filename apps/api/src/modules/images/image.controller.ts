@@ -1,7 +1,7 @@
 import { openapi } from '@elysiajs/openapi'
+import { IMAGE_CACHE_MAX_AGE } from '@shared/config'
 import { Elysia } from 'elysia'
 
-import { IMAGE_CACHE_MAX_AGE } from '@/constants/index.js'
 import { errorHandler } from '@/error/lib/errorHandler.js'
 import { handleApiError } from '@/error/utils/handleApiError.js'
 import { imagePlugin } from '@/modules/images/image.plugin.js'
