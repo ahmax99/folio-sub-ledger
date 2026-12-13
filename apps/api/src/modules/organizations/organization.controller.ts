@@ -50,17 +50,16 @@ export const organizationController = new Elysia({ prefix: '/organizations' })
   )
   .post(
     '/',
-    async ({ body, user, org, organizationService }) =>
-      handleApiError(
-        organizationService.setupOrganization(user, org.member, body)
-      ),
+    async ({ body, user, organizationService }) =>
+      handleApiError(organizationService.setupOrganization(user, body)),
     {
       body: OrganizationModel.setupOrganizationBody,
-      organization: true,
+      // No active firm: the caller may have none yet, and X-Org-Id is ignored.
+      auth: true,
       detail: {
         summary: "Set up the caller's firm",
         description:
-          'Creates the caller as the Owner of a new organization. Identity comes from the JWT. Idempotent - returns the existing organization if the caller already has one.',
+          'Creates the caller as the Owner of a new organization. Identity comes from the JWT. Idempotent - returns the existing organization if the caller has exactly one; 409 if they have several.',
         tags: ['Organizations']
       }
     }

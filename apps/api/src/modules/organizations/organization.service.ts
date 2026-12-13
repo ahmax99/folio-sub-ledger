@@ -134,28 +134,35 @@ export const OrganizationService = {
                 'OWNER'
               )('SUCCESS')
             )
-          : OrganizationService.resolveMember(cognitoSub, undefined)
-              .andThen((member) =>
-                OrganizationService.findOrganizationOf(member)
-              )
-              .andThen((existing) =>
-                existing
-                  ? okAsync(existing)
-                  : errAsync(
-                      new AppError('INTERNAL_ERROR', 'Firm setup failed')
-                    )
-              )
+          : OrganizationService.existingFirmOf(cognitoSub).andThen((existing) =>
+              existing
+                ? okAsync(existing)
+                : errAsync(new AppError('INTERNAL_ERROR', 'Firm setup failed'))
+            )
       )
   },
 
-  setupOrganization: (
-    identity: Identity,
-    member: Member | null,
-    input: SetupOrganizationBody
-  ) =>
-    OrganizationService.findOrganizationOf(member).andThen((existing) =>
-      existing
-        ? okAsync(existing)
-        : OrganizationService.createOrganization(identity, input)
+  // Setup needs no active firm: one firm is returned as is, and several have no single answer.
+  existingFirmOf: (cognitoSub: Identity['cognitoSub']) =>
+    organizationDb({ cognitoSub })
+      .run((tx) =>
+        tx.user.findMany({
+          where: { cognitoSub },
+          select: memberFields,
+          take: 2
+        })
+      )
+      .andThen(([first, second]) =>
+        second
+          ? errAsync(new AppError('CONFLICT', MEMBER_MESSAGES.alreadySetUp))
+          : OrganizationService.findOrganizationOf(first ?? null)
+      ),
+
+  setupOrganization: (identity: Identity, input: SetupOrganizationBody) =>
+    OrganizationService.existingFirmOf(identity.cognitoSub).andThen(
+      (existing) =>
+        existing
+          ? okAsync(existing)
+          : OrganizationService.createOrganization(identity, input)
     )
 } as const

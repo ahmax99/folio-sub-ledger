@@ -1,3 +1,4 @@
+import { MEMBER_MESSAGES } from '@shared/config'
 import { v7 as uuidv7 } from 'uuid'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -77,6 +78,31 @@ describe('organization controller', () => {
     expect(await ownerPrisma.organization.count()).toBe(1)
     expect(await ownerPrisma.user.count()).toBe(1)
   })
+
+  it.each([
+    ['without X-Org-Id', false],
+    ['with X-Org-Id of one of them', true]
+  ])(
+    'a caller with several firms gets 409 %s and nothing is created',
+    async (_case, withHeader) => {
+      const a = await seedOwner('test-token', 'Firm A')
+      const b = await seedOwner('other-token', 'Firm B')
+      await addMembership(b.orgId, 'test-token', 'ANALYST')
+
+      const res = await send(organizationController, 'POST', '/organizations', {
+        token: 'test-token',
+        body: { name: 'Third Firm' },
+        orgId: withHeader ? a.orgId : undefined
+      })
+
+      expect(res.status).toBe(409)
+      expect((await res.json()).error.message).toBe(
+        MEMBER_MESSAGES.alreadySetUp
+      )
+      expect(await ownerPrisma.organization.count()).toBe(2)
+      expect(await ownerPrisma.user.count()).toBe(3)
+    }
+  )
 
   it('ignores role, orgId, userId and cognitoSub in the body', async () => {
     const existing = await ownerPrisma.organization.create({
