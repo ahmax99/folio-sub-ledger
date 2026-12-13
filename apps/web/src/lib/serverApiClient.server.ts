@@ -13,11 +13,6 @@ import { logAfterResponse, logBeforeRequest } from '@/lib/requestLogging.server'
 
 import { signingHook } from './sig4.server'
 
-// SigV4 (when calling Lambda Function URL with AWS_IAM auth) takes the
-// `Authorization` header for itself, so we send the Cognito ID token in
-// ID_TOKEN_HEADER. The backend reads it from `Authorization` (Bearer) first and
-// falls back to that header for SSR-originated calls.
-
 const isProduction = env.NODE_ENV === 'production'
 
 const log = logger.child({ module: 'backend-client' })
