@@ -28,7 +28,7 @@ import {
   setPKCEData,
   setSessionData
 } from './session.server'
-import { findMeWithIdToken } from './user.server'
+import { listFirmsWithIdToken } from './user.server'
 
 const log = logger.child({ module: 'auth' })
 
@@ -71,7 +71,7 @@ export const handleLogin = async (
     codeVerifier,
     state,
     nonce,
-    callbackUrl: safeRelativePath(callbackUrl) ?? PUBLIC_ROUTES.HOME
+    callbackUrl: safeRelativePath(callbackUrl) ?? PROTECTED_ROUTES.FIRMS
   })
 
   const config = await getOIDCClient()
@@ -148,7 +148,7 @@ export const handleCallback = async (
   await setSessionData({ refreshToken: tokens.refresh_token })
   await destroyPKCESession()
 
-  const user = await findMeWithIdToken(idToken)
+  const firms = await listFirmsWithIdToken(idToken)
 
   log.info({ userId: claims.sub }, 'User authenticated successfully')
 
@@ -158,8 +158,8 @@ export const handleCallback = async (
 
   return {
     redirectUrl:
-      user || isInvitee
-        ? (pkce.callbackUrl ?? PUBLIC_ROUTES.HOME)
+      firms.length > 0 || isInvitee
+        ? (pkce.callbackUrl ?? PROTECTED_ROUTES.FIRMS)
         : PROTECTED_ROUTES.ORGANIZATION_SETUP
   }
 }

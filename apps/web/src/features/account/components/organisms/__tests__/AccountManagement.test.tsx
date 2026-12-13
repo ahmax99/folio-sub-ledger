@@ -26,7 +26,9 @@ describe('AccountManagement', () => {
     await user.click(screen.getByRole('button', { name: 'Update Profile' }))
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/account/edit')
+      expect(router.state.location.pathname).toBe(
+        '/firms/0193a000-0000-7000-8000-0000000000aa/account/edit'
+      )
     )
   })
 

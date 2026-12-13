@@ -20,7 +20,8 @@ const OrganizationHomePage = () => {
         </p>
         <ButtonLink
           className="self-start"
-          to={PROTECTED_ROUTES.ORGANIZATION_MEMBERS}
+          params={{ orgId: user.orgId }}
+          to={PROTECTED_ROUTES.FIRM_MEMBERS}
           variant="outline"
         >
           View members
@@ -30,7 +31,7 @@ const OrganizationHomePage = () => {
   )
 }
 
-export const Route = createFileRoute('/_authorized/organization/')({
+export const Route = createFileRoute('/_authorized/firms/$orgId/')({
   head: () =>
     generatePageMetadata({
       title: 'Firm',

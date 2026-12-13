@@ -46,7 +46,8 @@ export const useMemberActions = ({
       // Re-running the layout's beforeLoad rebuilds the caller's permissions.
       if (id === currentUserId)
         await navigate({
-          to: PROTECTED_ROUTES.ORGANIZATION_MEMBERS,
+          to: PROTECTED_ROUTES.FIRM_MEMBERS,
+          params: { orgId },
           replace: true
         })
     },

@@ -87,7 +87,7 @@ export const InvitationLanding = ({
         session.status === 'ready' && (
           <>
             Signed in as{' '}
-            <strong className="text-foreground">{session.user.email}</strong>
+            <strong className="text-foreground">{session.email}</strong>
           </>
         )
       }

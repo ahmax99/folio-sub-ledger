@@ -44,7 +44,11 @@ export const useAccountActions = (orgId: OrgIdParams['orgId']) => {
       await queryClient.invalidateQueries({
         queryKey: sessionQueryOptions.queryKey
       })
-      await navigate({ to: PROTECTED_ROUTES.ACCOUNT, replace: true })
+      await navigate({
+        to: PROTECTED_ROUTES.FIRM_ACCOUNT,
+        params: { orgId },
+        replace: true
+      })
     }
   })
 

@@ -55,7 +55,12 @@ export const AccountManagement = ({
         <SettingsCard
           action={
             <Button
-              onClick={() => navigate({ to: PROTECTED_ROUTES.ACCOUNT_EDIT })}
+              onClick={() =>
+                navigate({
+                  to: PROTECTED_ROUTES.FIRM_ACCOUNT_EDIT,
+                  params: { orgId }
+                })
+              }
             >
               Update Profile
             </Button>

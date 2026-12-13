@@ -13,9 +13,13 @@ export const useOrganizationActions = () => {
 
   const createOrganization = useMutation({
     mutationFn: (data: SetupOrganizationBody) => setupOrganization({ data }),
-    onSuccess: async () => {
+    onSuccess: async ({ id }) => {
       await queryClient.invalidateQueries()
-      await navigate({ to: PROTECTED_ROUTES.ORGANIZATION_HOME, replace: true })
+      await navigate({
+        to: PROTECTED_ROUTES.FIRM_HOME,
+        params: { orgId: id },
+        replace: true
+      })
     }
   })
 

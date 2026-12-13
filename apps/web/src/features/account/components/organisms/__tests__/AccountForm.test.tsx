@@ -41,7 +41,11 @@ describe('AccountForm', () => {
     await actor.type(screen.getByLabelText('Name'), 'Janet')
     await actor.click(screen.getByRole('button', { name: /update profile/i }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/account'))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        `/firms/${testUser.orgId}/account`
+      )
+    )
     expect(updateUser).toHaveBeenCalledWith({
       data: { orgId: testUser.orgId, name: 'Janet', imagePath: undefined }
     })

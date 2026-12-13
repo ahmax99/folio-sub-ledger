@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { lastRequest, lastRoute, respondWith } from '@/test/http'
 
-import { findMe, findMeWithIdToken, getMe } from '../user.server'
+import { listFirms, listFirmsWithIdToken } from '../user.server'
 
 vi.mock('@/lib/serverApiClient.server', async () => {
   const { testClient } = await import('@/test/http')
@@ -13,40 +13,35 @@ vi.mock('@/lib/serverApiClient.server', async () => {
   }
 })
 
-const user = { id: 'u1', email: 'a@example.com' }
+const firms = [
+  { id: '0193a000-0000-7000-8000-0000000000aa', name: 'Acme', role: 'OWNER' }
+]
 
-describe('getMe', () => {
-  it('fetches the signed-in user', async () => {
-    respondWith(user)
+describe('listFirms', () => {
+  it("fetches the caller's firms without naming a firm", async () => {
+    respondWith(firms)
 
-    expect(await getMe()).toEqual(user)
-    expect(lastRequest().url).toBe('http://api.test/users/me')
-    expect(lastRoute()).toBe('/api/v1/users/me')
-  })
-})
-
-describe('findMe', () => {
-  it('returns null when the identity has no user yet', async () => {
-    respondWith({ error: { message: 'Not found' } }, 404)
-
-    expect(await findMe()).toBeNull()
+    expect(await listFirms()).toEqual(firms)
+    expect(lastRequest().url).toBe('http://api.test/organizations')
+    expect(lastRequest().headers.get('x-org-id')).toBeNull()
+    expect(lastRoute()).toBe('/api/v1/organizations/')
   })
 
-  it('rethrows any other failure', async () => {
+  it('rethrows a failure', async () => {
     respondWith({ error: { message: 'Down' } }, 500)
 
-    await expect(findMe()).rejects.toMatchObject({
+    await expect(listFirms()).rejects.toMatchObject({
       response: { status: 500 }
     })
   })
 })
 
-describe('findMeWithIdToken', () => {
+describe('listFirmsWithIdToken', () => {
   it('sends the given ID token instead of the session', async () => {
-    respondWith(user)
+    respondWith(firms)
 
-    expect(await findMeWithIdToken('id-1')).toEqual(user)
+    expect(await listFirmsWithIdToken('id-1')).toEqual(firms)
     expect(lastRequest().headers.get('X-Id-Token')).toBe('id-1')
-    expect(lastRoute()).toBe('/api/v1/users/me')
+    expect(lastRoute()).toBe('/api/v1/organizations/')
   })
 })

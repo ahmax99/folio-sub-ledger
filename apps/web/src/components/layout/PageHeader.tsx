@@ -17,11 +17,16 @@ import { Logo } from '../molecules/Logo'
 
 interface PageHeaderProps {
   user: User | null
+  signedIn: boolean
   // Off on pages whose own sign-in action must keep its callback.
   showSignIn?: boolean
 }
 
-const PageHeader = ({ user, showSignIn = true }: Readonly<PageHeaderProps>) => {
+const PageHeader = ({
+  user,
+  signedIn,
+  showSignIn = true
+}: Readonly<PageHeaderProps>) => {
   const navItems = [{ name: 'Contact', href: PUBLIC_ROUTES.CONTACT_US }]
 
   return (
@@ -61,10 +66,18 @@ const PageHeader = ({ user, showSignIn = true }: Readonly<PageHeaderProps>) => {
               <ButtonLink
                 aria-label="Go to Account"
                 className="shrink-0"
-                to={PROTECTED_ROUTES.ACCOUNT}
+                params={{ orgId: user.orgId }}
+                to={PROTECTED_ROUTES.FIRM_ACCOUNT}
               >
                 <UserIcon className="size-4 sm:hidden" />
                 <span className="hidden sm:inline">Go to Account</span>
+              </ButtonLink>
+              <LogoutButton />
+            </>
+          ) : signedIn ? (
+            <>
+              <ButtonLink to={PROTECTED_ROUTES.FIRMS} variant="outline">
+                Your firms
               </ButtonLink>
               <LogoutButton />
             </>

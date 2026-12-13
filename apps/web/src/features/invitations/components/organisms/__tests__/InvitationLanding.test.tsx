@@ -70,7 +70,9 @@ describe('InvitationLanding', () => {
 
     expect(acceptInvitation).toHaveBeenCalled()
     await vi.waitFor(() =>
-      expect(router.state.location.pathname).toBe('/organization')
+      expect(router.state.location.pathname).toBe(
+        '/firms/0193a000-0000-7000-8000-000000000009'
+      )
     )
   })
 

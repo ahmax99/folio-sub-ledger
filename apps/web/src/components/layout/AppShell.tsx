@@ -9,20 +9,29 @@ import { ErrorScreenProvider } from '@/features/error/providers/ErrorScreenProvi
 import { PageHeader } from './PageHeader'
 
 interface AppShellProps {
+  // The caller's member row in the firm the page belongs to; null outside a firm.
   user: User | null
+  signedIn?: boolean
   showSignIn?: boolean
+  children?: React.ReactNode
 }
 
 // The frame every layout route renders: error screen, header, and the caller's permissions around the page.
 export const AppShell = ({
   user,
-  showSignIn = true
+  signedIn,
+  showSignIn = true,
+  children
 }: Readonly<AppShellProps>) => (
   <>
     <ErrorScreenProvider />
-    <PageHeader showSignIn={showSignIn} user={user} />
+    <PageHeader
+      showSignIn={showSignIn}
+      signedIn={signedIn ?? user !== null}
+      user={user}
+    />
     <AbilityProvider rules={getUserPermissions(user ?? undefined).rules}>
-      <Outlet />
+      {children ?? <Outlet />}
     </AbilityProvider>
   </>
 )

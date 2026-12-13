@@ -29,32 +29,33 @@ describe('routeGuardMiddleware', () => {
   })
 
   it('redirects a signed-out visitor from a protected path to login', () => {
-    const { result, next } = runGuard('/account', 'router')
+    const { result, next } = runGuard('/firms', 'router')
 
     expect(result).toBeInstanceOf(Response)
     expect((result as Response).status).toBe(307)
     expect((result as Response).headers.get('Location')).toBe(
-      '/auth/login?callbackUrl=%2Faccount'
+      '/auth/login?callbackUrl=%2Ffirms'
     )
     expect(next).not.toHaveBeenCalled()
   })
 
-  it.each(['/setup', '/organization'])(
-    'redirects a signed-out visitor from %s to login',
-    (path) => {
-      const { result, next } = runGuard(path, 'router')
+  it.each([
+    '/setup',
+    '/firms',
+    '/firms/0193a000-0000-7000-8000-0000000000aa/members'
+  ])('redirects a signed-out visitor from %s to login', (path) => {
+    const { result, next } = runGuard(path, 'router')
 
-      expect(result).toBeInstanceOf(Response)
-      expect((result as Response).headers.get('Location')).toBe(
-        `/auth/login?callbackUrl=${encodeURIComponent(path)}`
-      )
-      expect(next).not.toHaveBeenCalled()
-    }
-  )
+    expect(result).toBeInstanceOf(Response)
+    expect((result as Response).headers.get('Location')).toBe(
+      `/auth/login?callbackUrl=${encodeURIComponent(path)}`
+    )
+    expect(next).not.toHaveBeenCalled()
+  })
 
   it('lets a visitor with a session onto a protected path', () => {
     vi.mocked(getCookie).mockReturnValue('cookie')
-    const { result, next } = runGuard('/account', 'router')
+    const { result, next } = runGuard('/firms', 'router')
 
     expect(result).toBe('next')
     expect(next).toHaveBeenCalledOnce()
@@ -76,7 +77,7 @@ describe('routeGuardMiddleware', () => {
   })
 
   it('does not guard server functions and server routes', () => {
-    const { result, next } = runGuard('/account', 'server')
+    const { result, next } = runGuard('/firms', 'server')
 
     expect(result).toBe('next')
     expect(next).toHaveBeenCalledOnce()

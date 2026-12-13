@@ -22,7 +22,7 @@ describe('OrganizationSetupForm', () => {
     await user.click(screen.getByRole('button', { name: /create firm/i }))
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/organization')
+      expect(router.state.location.pathname).toBe('/firms/o1')
     )
     expect(setupOrganization).toHaveBeenCalledWith({ data: { name: 'Acme' } })
   })

@@ -16,7 +16,7 @@ import {
   setPKCEData,
   setSessionData
 } from '../session.server'
-import { findMeWithIdToken } from '../user.server'
+import { listFirmsWithIdToken } from '../user.server'
 
 vi.mock('openid-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('openid-client')>()),
@@ -29,7 +29,7 @@ vi.mock('openid-client', async (importOriginal) => ({
 vi.mock('../cognito.server', () => ({
   getOIDCClient: vi.fn().mockResolvedValue({})
 }))
-vi.mock('../user.server', () => ({ findMeWithIdToken: vi.fn() }))
+vi.mock('../user.server', () => ({ listFirmsWithIdToken: vi.fn() }))
 vi.mock('@/features/invitations/server/invitationCookie.server', () => ({
   clearInvitationToken: vi.fn()
 }))
@@ -48,6 +48,11 @@ const pkce = {
   nonce: 'nonce-1',
   callbackUrl: '/account'
 }
+const firm = {
+  id: '0193a000-0000-7000-8000-0000000000aa',
+  name: 'Acme',
+  role: 'OWNER'
+} as const
 const callbackUrl = new URL('http://app.test/api/auth/callback?code=c')
 
 const grantTokens = (overrides: { id_token?: string } = {}) =>
@@ -59,6 +64,14 @@ const grantTokens = (overrides: { id_token?: string } = {}) =>
   } as never)
 
 describe('handleLogin', () => {
+  it('login without callbackUrl lands on /firms', async () => {
+    await handleLogin(undefined)
+
+    expect(setPKCEData).toHaveBeenCalledWith(
+      expect.objectContaining({ callbackUrl: '/firms' })
+    )
+  })
+
   it('opens Cognito sign-up instead of sign-in when asked', async () => {
     const { authUrl } = await handleLogin('/invitations/accept', {
       signUp: true
@@ -84,11 +97,11 @@ describe('handleLogin', () => {
     })
   })
 
-  it('falls back to home for an off-site callback URL', async () => {
+  it('falls back to /firms for an off-site callback URL', async () => {
     await handleLogin('https://evil.example.com')
 
     expect(setPKCEData).toHaveBeenCalledWith(
-      expect.objectContaining({ callbackUrl: '/' })
+      expect.objectContaining({ callbackUrl: '/firms' })
     )
   })
 })
@@ -161,7 +174,7 @@ describe('handleCallback', () => {
 
   it('starts the session, then drops PKCE state and returns to the callback URL', async () => {
     grantTokens()
-    vi.mocked(findMeWithIdToken).mockResolvedValue({ id: 'u1' } as never)
+    vi.mocked(listFirmsWithIdToken).mockResolvedValue([firm])
 
     const { redirectUrl } = await handleCallback(callbackUrl, {
       code: 'c',
@@ -173,12 +186,38 @@ describe('handleCallback', () => {
     expect(vi.mocked(setSessionData).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(destroyPKCESession).mock.invocationCallOrder[0] ?? 0
     )
-    expect(findMeWithIdToken).toHaveBeenCalledWith('id-1')
+    expect(listFirmsWithIdToken).toHaveBeenCalledWith('id-1')
   })
 
-  it('sends a signed-in identity without a firm to setup', async () => {
+  it('auth_session holds only refreshToken after callback (no orgId)', async () => {
     grantTokens()
-    vi.mocked(findMeWithIdToken).mockResolvedValue(null)
+    vi.mocked(listFirmsWithIdToken).mockResolvedValue([firm])
+
+    await handleCallback(callbackUrl, { code: 'c', state: 'state-1' })
+
+    for (const [data] of vi.mocked(setSessionData).mock.calls)
+      expect(Object.keys(data)).toEqual(['refreshToken'])
+  })
+
+  it('lands on /firms when the login had no callback URL', async () => {
+    grantTokens()
+    vi.mocked(getPKCEData).mockResolvedValue({
+      ...pkce,
+      callbackUrl: undefined
+    })
+    vi.mocked(listFirmsWithIdToken).mockResolvedValue([firm])
+
+    const { redirectUrl } = await handleCallback(callbackUrl, {
+      code: 'c',
+      state: 'state-1'
+    })
+
+    expect(redirectUrl).toBe('/firms')
+  })
+
+  it('callback with no firms redirects to /setup', async () => {
+    grantTokens()
+    vi.mocked(listFirmsWithIdToken).mockResolvedValue([])
 
     const { redirectUrl } = await handleCallback(callbackUrl, {
       code: 'c',
@@ -194,7 +233,7 @@ describe('handleCallback', () => {
       ...pkce,
       callbackUrl: '/invitations/accept'
     })
-    vi.mocked(findMeWithIdToken).mockResolvedValue(null)
+    vi.mocked(listFirmsWithIdToken).mockResolvedValue([])
 
     const { redirectUrl } = await handleCallback(callbackUrl, {
       code: 'c',

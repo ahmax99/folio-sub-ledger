@@ -8,14 +8,20 @@ import { PageTemplate } from '../PageTemplate'
 describe('PageTemplate', () => {
   it('renders a back link above the content', async () => {
     await renderWithProviders(
-      <PageTemplate back={{ to: '/account', label: 'Back to account' }}>
+      <PageTemplate
+        back={{
+          to: '/firms/$orgId/account',
+          params: { orgId: 'o1' },
+          label: 'Back to account'
+        }}
+      >
         <p>Content</p>
       </PageTemplate>
     )
 
     expect(
       screen.getByRole('link', { name: 'Back to account' }).getAttribute('href')
-    ).toBe('/account')
+    ).toBe('/firms/o1/account')
     expect(screen.getByText('Content')).toBeDefined()
   })
 

@@ -8,7 +8,7 @@ import { PageHeader } from '../PageHeader'
 
 describe('PageHeader', () => {
   it('offers sign in to visitors', async () => {
-    await renderWithProviders(<PageHeader user={null} />)
+    await renderWithProviders(<PageHeader signedIn={false} user={null} />)
 
     expect(
       screen.getByRole('button', { name: /sign in/i }).getAttribute('href')
@@ -17,21 +17,33 @@ describe('PageHeader', () => {
   })
 
   it('can leave sign in out, for pages with their own sign-in action', async () => {
-    await renderWithProviders(<PageHeader showSignIn={false} user={null} />)
+    await renderWithProviders(
+      <PageHeader showSignIn={false} signedIn={false} user={null} />
+    )
 
     expect(screen.queryByRole('button', { name: /sign in/i })).toBeNull()
   })
 
   it('shows the firm, role and account links to members', async () => {
-    await renderWithProviders(<PageHeader user={testUser} />)
+    await renderWithProviders(<PageHeader signedIn user={testUser} />)
 
     expect(screen.getByText('Acme')).toBeDefined()
     expect(screen.getByText('Owner')).toBeDefined()
     expect(
       screen.getByRole('button', { name: 'Go to Account' }).getAttribute('href')
-    ).toBe('/account')
+    ).toBe(`/firms/${testUser.orgId}/account`)
     expect(
       screen.getByRole('button', { name: 'Sign Out' }).getAttribute('href')
     ).toBe('/api/auth/logout')
+  })
+
+  it('links a signed-in visitor outside a firm to their firms, with no firm name', async () => {
+    await renderWithProviders(<PageHeader signedIn user={null} />)
+
+    expect(
+      screen.getByRole('button', { name: /your firms/i }).getAttribute('href')
+    ).toBe('/firms')
+    expect(screen.queryByText('Acme')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Sign Out' })).toBeDefined()
   })
 })

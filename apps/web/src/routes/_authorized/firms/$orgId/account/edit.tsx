@@ -11,7 +11,11 @@ const EditAccountPage = () => {
 
   return (
     <PageTemplate
-      back={{ to: PROTECTED_ROUTES.ACCOUNT, label: 'Back to Account' }}
+      back={{
+        to: PROTECTED_ROUTES.FIRM_ACCOUNT,
+        params: { orgId: user.orgId },
+        label: 'Back to Account'
+      }}
     >
       <div className="flex w-full flex-col items-center justify-center">
         <AccountForm user={user} />
@@ -39,7 +43,7 @@ const EditAccountSkeleton = () => {
   )
 }
 
-export const Route = createFileRoute('/_authorized/account/edit')({
+export const Route = createFileRoute('/_authorized/firms/$orgId/account/edit')({
   head: () =>
     generatePageMetadata({
       title: 'Edit Profile',

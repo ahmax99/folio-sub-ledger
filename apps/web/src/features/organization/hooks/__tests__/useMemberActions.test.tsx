@@ -88,7 +88,7 @@ describe('useMemberActions', () => {
       ])
     )
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/organization/members')
+      expect(router.state.location.pathname).toBe(`/firms/${ORG}/members`)
     )
   })
 
