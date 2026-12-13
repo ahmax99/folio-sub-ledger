@@ -56,6 +56,8 @@ export default defineConfig(({ command, mode }) => ({
           })
         ],
   test: {
+    pool: 'vmForks',
+    maxWorkers: 7,
     clearMocks: true,
     restoreMocks: true,
     unstubEnvs: true,

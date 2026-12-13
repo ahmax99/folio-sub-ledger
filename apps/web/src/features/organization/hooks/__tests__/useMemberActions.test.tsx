@@ -1,9 +1,9 @@
 import { AppError } from '@shared/config'
 import { act, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { logout } from '@/features/auth/auth.functions'
+import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
 import { renderWithProviders } from '@/test/render'
 
@@ -17,8 +17,10 @@ vi.mock('../../organization.functions', () => ({
   fetchMembers: vi.fn()
 }))
 vi.mock('@/features/auth/auth.functions', () => ({
-  logout: vi.fn(),
   fetchSessionState: vi.fn()
+}))
+vi.mock('@/features/auth/lib/leaveAndSignOut', () => ({
+  leaveAndSignOut: vi.fn((leave: () => Promise<unknown>) => leave())
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn() } }))
 
@@ -47,8 +49,6 @@ const invalidatedKeys = (invalidate: { mock: { calls: unknown[][] } }) =>
   invalidate.mock.calls.map(
     ([filters]) => (filters as { queryKey: unknown }).queryKey
   )
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('useMemberActions', () => {
   it('changeRole on another member refreshes the members list only', async () => {
@@ -91,15 +91,12 @@ describe('useMemberActions', () => {
 
   it('removeMember on the caller signs them out', async () => {
     vi.mocked(removeMember).mockResolvedValue({ ...other, role: 'OWNER' })
-    vi.mocked(logout).mockResolvedValue({ logoutUrl: 'https://auth.test/out' })
-    const assign = vi.fn()
-    vi.stubGlobal('location', { assign })
     const { run } = await setup()
 
     await run((a) => a.removeMember.mutateAsync({ id: SELF }))
 
     expect(removeMember).toHaveBeenCalledWith({ data: { id: SELF } })
-    expect(assign).toHaveBeenCalledWith('https://auth.test/out')
+    expect(leaveAndSignOut).toHaveBeenCalledOnce()
   })
 
   it('a failed removeMember refreshes the members list, shows no success toast and keeps the error inline', async () => {
@@ -114,6 +111,6 @@ describe('useMemberActions', () => {
     expect(mutation?.meta).toEqual({ inlineError: true })
     expect(invalidatedKeys(invalidate)).toEqual([membersQueryOptions.queryKey])
     expect(toast.success).not.toHaveBeenCalled()
-    expect(logout).not.toHaveBeenCalled()
+    expect(leaveAndSignOut).not.toHaveBeenCalled()
   })
 })

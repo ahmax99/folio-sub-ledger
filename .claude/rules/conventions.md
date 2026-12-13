@@ -22,6 +22,8 @@ The concrete "how to write code here" rules. `architecture.md` covers _where thi
 - In both apps, tests live in a `__tests__/` folder next to the code they cover (`apps/api/src/modules/users/__tests__/user.controller.test.ts`, `apps/web/src/features/auth/utils/__tests__/pkce.test.ts`).
 - In `apps/api`, seed and request through the shared helpers in `src/test/fixtures.ts` and the identities in `src/test/identities.ts` instead of redefining them per file.
 - In `apps/web`, `*.test.ts` runs in Node and `*.test.tsx` in jsdom. Render components with `renderWithProviders` (`src/test/render.tsx`, a real memory router + QueryClient) and fake the backend with `src/test/http.ts`.
+- After you add a test file, or change a test setup file or a package's `test` config, run `bunx vp test doctor` in that package. It runs the suite under each candidate pool and isolation setting and recommends one. Fix a test that fails only under a candidate pool. Some `apps/web` tests still fail with `isolate: false`; don't add to them. Put an accepted recommendation in its own commit with the doctor's timings. `apps/api` needs `TEST_DATABASE_URL` for it.
+- `apps/web` runs on the `vmForks` pool, where jsdom's `window.location` cannot be redefined. Mock the module that navigates (for example `leaveAndSignOut`) instead of `vi.stubGlobal('location', …)`.
 
 ## Validation
 
