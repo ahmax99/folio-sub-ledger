@@ -2,8 +2,8 @@ import { AppError, MEMBER_MESSAGES } from '@shared/config'
 import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-import { signOut } from '@/features/auth/lib/signOut'
-import { renderWithProviders } from '@/test/render'
+import { SERVER_ROUTES } from '@/lib/routes'
+import { recordDocumentLoads, renderWithProviders } from '@/test/render'
 
 import { deleteUser } from '../../../account.functions'
 import { LeaveOrDeleteAccount } from '../LeaveOrDeleteAccount'
@@ -14,21 +14,22 @@ vi.mock('../../../account.functions', () => ({
   fetchPresignedUrl: vi.fn()
 }))
 vi.mock('@/features/auth/auth.functions', () => ({
-  logout: vi.fn(),
   fetchSessionState: vi.fn()
 }))
-vi.mock('@/features/auth/lib/signOut', () => ({ signOut: vi.fn() }))
 
 const ORG_ID = '0193a000-0000-7000-8000-0000000000aa'
 
-const renderCard = (isLastFirm: boolean) =>
-  renderWithProviders(
+const renderCard = async (isLastFirm: boolean) => {
+  const rendered = await renderWithProviders(
     <LeaveOrDeleteAccount
       firmName="Acme"
       isLastFirm={isLastFirm}
       orgId={ORG_ID}
     />
   )
+
+  return { ...rendered, documentLoads: recordDocumentLoads(rendered.router) }
+}
 
 const confirm = async (
   user: Awaited<ReturnType<typeof renderCard>>['user'],
@@ -46,7 +47,6 @@ const confirm = async (
 
 describe('LeaveOrDeleteAccount', () => {
   beforeEach(() => {
-    vi.mocked(signOut).mockReset()
     vi.mocked(deleteUser).mockReset()
   })
 
@@ -80,38 +80,42 @@ describe('LeaveOrDeleteAccount', () => {
 
   it('accountDeleted false navigates to /firms and does not sign out', async () => {
     vi.mocked(deleteUser).mockResolvedValue({ accountDeleted: false })
-    const { user, router } = await renderCard(false)
+    const { user, router, documentLoads } = await renderCard(false)
 
     await confirm(user, 'Leave firm')
 
     expect(deleteUser).toHaveBeenCalledWith({ data: { orgId: ORG_ID } })
     await waitFor(() => expect(router.state.location.pathname).toBe('/firms'))
-    expect(signOut).not.toHaveBeenCalled()
+    expect(documentLoads).toEqual([])
   })
 
   it('accountDeleted true signs out', async () => {
     vi.mocked(deleteUser).mockResolvedValue({ accountDeleted: true })
-    const { user } = await renderCard(true)
+    const { user, documentLoads } = await renderCard(true)
 
     await confirm(user, 'Delete account')
 
-    await waitFor(() => expect(signOut).toHaveBeenCalledOnce())
+    await waitFor(() =>
+      expect(documentLoads).toEqual([SERVER_ROUTES.API_AUTH_LOGOUT])
+    )
   })
 
   it('follows the response, not the count it showed', async () => {
     vi.mocked(deleteUser).mockResolvedValue({ accountDeleted: true })
-    const { user } = await renderCard(false)
+    const { user, documentLoads } = await renderCard(false)
 
     await confirm(user, 'Leave firm')
 
-    await waitFor(() => expect(signOut).toHaveBeenCalledOnce())
+    await waitFor(() =>
+      expect(documentLoads).toEqual([SERVER_ROUTES.API_AUTH_LOGOUT])
+    )
   })
 
   it('shows a refused leave in the confirmation dialog, not as a toast', async () => {
     vi.mocked(deleteUser).mockRejectedValue(
       new AppError('BAD_REQUEST', MEMBER_MESSAGES.lastOwner)
     )
-    const { user, router, queryClient } = await renderCard(false)
+    const { user, router, queryClient, documentLoads } = await renderCard(false)
 
     const dialog = await confirm(user, 'Leave firm')
 
@@ -124,7 +128,7 @@ describe('LeaveOrDeleteAccount', () => {
       inlineError: true
     })
     expect(router.state.location.pathname).toBe('/')
-    expect(signOut).not.toHaveBeenCalled()
+    expect(documentLoads).toEqual([])
   })
 
   it('shows no error before a leave fails', async () => {

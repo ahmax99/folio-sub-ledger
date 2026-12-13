@@ -3,7 +3,6 @@ import { createServerFn } from '@tanstack/react-start'
 import { AppError } from '@shared/config'
 
 import { type SessionState, toSessionState } from './lib/access'
-import { handleLogout } from './server/auth.server'
 import { getSessionData } from './server/session.server'
 import { getTokens } from './server/token.server'
 import { listFirms } from './server/user.server'
@@ -25,5 +24,3 @@ export const fetchSessionState = createServerFn().handler(
     return toSessionState(firms, email)
   }
 )
-
-export const logout = createServerFn({ method: 'POST' }).handler(handleLogout)

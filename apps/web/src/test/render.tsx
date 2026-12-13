@@ -8,6 +8,7 @@ import {
 
 import { act, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { vi } from 'vite-plus/test'
 
 export const renderWithProviders = async (
   ui: React.ReactNode,
@@ -29,4 +30,23 @@ export const renderWithProviders = async (
   await act(() => router.load())
 
   return { ...result, user, router, queryClient }
+}
+
+type TestRouter = Awaited<ReturnType<typeof renderWithProviders>>['router']
+
+// jsdom cannot load a new document: record each reloadDocument href and let other navigations run.
+export const recordDocumentLoads = (router: TestRouter) => {
+  const hrefs: string[] = []
+  const navigate = router.navigate.bind(router)
+  vi.spyOn(router, 'navigate').mockImplementation((options) => {
+    if (options.reloadDocument && options.href) {
+      hrefs.push(options.href)
+
+      return Promise.resolve()
+    }
+
+    return navigate(options)
+  })
+
+  return hrefs
 }

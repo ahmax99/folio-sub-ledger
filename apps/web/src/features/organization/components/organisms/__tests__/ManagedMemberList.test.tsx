@@ -27,7 +27,6 @@ vi.mock('@/features/account/account.functions', () => ({
   deleteUser: vi.fn()
 }))
 vi.mock('@/features/auth/auth.functions', () => ({
-  logout: vi.fn(),
   fetchSessionState: vi.fn()
 }))
 

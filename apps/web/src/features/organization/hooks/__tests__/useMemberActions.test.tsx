@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { deleteUser } from '@/features/account/account.functions'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
-import { signOut } from '@/features/auth/lib/signOut'
-import { renderWithProviders } from '@/test/render'
+import { SERVER_ROUTES } from '@/lib/routes'
+import { recordDocumentLoads, renderWithProviders } from '@/test/render'
 
 import { membersQueryOptions } from '../../lib/queries'
 import { changeMemberRole, removeMember } from '../../organization.functions'
@@ -20,7 +20,6 @@ vi.mock('../../organization.functions', () => ({
 vi.mock('@/features/auth/auth.functions', () => ({
   fetchSessionState: vi.fn()
 }))
-vi.mock('@/features/auth/lib/signOut', () => ({ signOut: vi.fn() }))
 vi.mock('@/features/account/account.functions', () => ({
   deleteUser: vi.fn()
 }))
@@ -40,12 +39,13 @@ const setup = async () => {
   }
   const rendered = await renderWithProviders(<Harness />)
   const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries')
+  const documentLoads = recordDocumentLoads(rendered.router)
   const run = <T,>(fn: (a: ReturnType<typeof useMemberActions>) => T) =>
     act(async () => {
       await Promise.resolve(fn(actions!)).catch(() => undefined)
     })
 
-  return { ...rendered, invalidate, run }
+  return { ...rendered, invalidate, run, documentLoads }
 }
 
 const invalidatedKeys = (invalidate: { mock: { calls: unknown[][] } }) =>
@@ -96,31 +96,30 @@ describe('useMemberActions', () => {
 
   it('removeMember on the caller leaves through DELETE /users/me and signs out with the last firm', async () => {
     vi.mocked(deleteUser).mockResolvedValue({ accountDeleted: true })
-    const { run } = await setup()
+    const { run, documentLoads } = await setup()
 
     await run((a) => a.removeMember.mutateAsync({ id: SELF }))
 
     expect(deleteUser).toHaveBeenCalledWith({ data: { orgId: ORG } })
     expect(removeMember).not.toHaveBeenCalled()
-    expect(signOut).toHaveBeenCalledOnce()
+    expect(documentLoads).toEqual([SERVER_ROUTES.API_AUTH_LOGOUT])
   })
 
   it('removeMember on the caller with another firm lands on /firms without signing out', async () => {
     vi.mocked(deleteUser).mockResolvedValue({ accountDeleted: false })
-    vi.mocked(signOut).mockClear()
-    const { run, router } = await setup()
+    const { run, router, documentLoads } = await setup()
 
     await run((a) => a.removeMember.mutateAsync({ id: SELF }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/firms'))
-    expect(signOut).not.toHaveBeenCalled()
+    expect(documentLoads).toEqual([])
   })
 
   it('a failed removeMember refreshes the members list, shows no success toast and keeps the error inline', async () => {
     vi.mocked(removeMember).mockRejectedValue(
       new AppError('INTERNAL_ERROR', 'partial')
     )
-    const { invalidate, run, queryClient } = await setup()
+    const { invalidate, run, queryClient, documentLoads } = await setup()
 
     await run((a) => a.removeMember.mutateAsync({ id: OTHER }))
 
@@ -130,6 +129,6 @@ describe('useMemberActions', () => {
       membersQueryOptions(ORG).queryKey
     ])
     expect(toast.success).not.toHaveBeenCalled()
-    expect(signOut).not.toHaveBeenCalled()
+    expect(documentLoads).toEqual([])
   })
 })

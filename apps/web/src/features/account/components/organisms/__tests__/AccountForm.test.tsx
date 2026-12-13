@@ -12,7 +12,9 @@ vi.mock('../../../account.functions', () => ({
   deleteUser: vi.fn(),
   fetchPresignedUrl: vi.fn()
 }))
-vi.mock('@/features/auth/auth.functions', () => ({ logout: vi.fn() }))
+vi.mock('@/features/auth/auth.functions', () => ({
+  fetchSessionState: vi.fn()
+}))
 
 const avatar = new File(['png'], 'avatar.png', { type: 'image/png' })
 

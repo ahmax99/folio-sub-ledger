@@ -9,7 +9,6 @@ import { ErrorScreenProvider } from '@/features/error/providers/ErrorScreenProvi
 import { PageHeader } from './PageHeader'
 
 interface AppShellProps {
-  // The caller's member row in the firm the page belongs to; null outside a firm.
   user: User | null
   firms?: FirmList
   signedIn?: boolean

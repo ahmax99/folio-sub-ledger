@@ -10,7 +10,9 @@ vi.mock('../../../account.functions', () => ({
   deleteUser: vi.fn(),
   fetchPresignedUrl: vi.fn()
 }))
-vi.mock('@/features/auth/auth.functions', () => ({ logout: vi.fn() }))
+vi.mock('@/features/auth/auth.functions', () => ({
+  fetchSessionState: vi.fn()
+}))
 
 describe('AccountManagement', () => {
   it('opens the profile editor', async () => {

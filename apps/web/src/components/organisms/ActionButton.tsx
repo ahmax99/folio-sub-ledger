@@ -28,7 +28,6 @@ interface ActionButtonProps
   areYouSureTitle?: React.ReactNode
   areYouSureDescription?: React.ReactNode
   confirmLabel?: React.ReactNode
-  // Shown in the confirmation dialog, which stays open after a failed action.
   error?: string
   children?: React.ReactNode
 }

@@ -1,3 +1,4 @@
+import { ORG_ID_HEADER } from '@shared/config'
 import type {
   OrgIdParams,
   PresignedUpload,
@@ -6,7 +7,6 @@ import type {
   UploadImageQuery
 } from '@shared/config'
 
-import { orgHeaders } from '@/lib/orgHeaders'
 import { serverAuthApiClient } from '@/lib/serverApiClient.server'
 
 type OrgId = OrgIdParams['orgId']
@@ -15,7 +15,7 @@ type OrgId = OrgIdParams['orgId']
 export const updateUser = async (orgId: OrgId, data: UpdateUserBody) => {
   await serverAuthApiClient.put('users/me', {
     json: data,
-    headers: orgHeaders(orgId),
+    headers: { [ORG_ID_HEADER]: orgId },
     context: { route: '/api/v1/users/me' }
   })
 }
@@ -24,7 +24,7 @@ export const updateUser = async (orgId: OrgId, data: UpdateUserBody) => {
 export const deleteUser = async (orgId: OrgId) =>
   serverAuthApiClient
     .delete('users/me', {
-      headers: orgHeaders(orgId),
+      headers: { [ORG_ID_HEADER]: orgId },
       context: { route: '/api/v1/users/me' }
     })
     .json<SelfRemoval>()
@@ -36,7 +36,7 @@ export const fetchPresignedUrl = async (
   serverAuthApiClient
     .get('users/presigned-url', {
       searchParams: query,
-      headers: orgHeaders(orgId),
+      headers: { [ORG_ID_HEADER]: orgId },
       context: { route: '/api/v1/users/presigned-url' }
     })
     .json<PresignedUpload>()

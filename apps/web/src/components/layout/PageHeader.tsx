@@ -18,7 +18,6 @@ import { Logo } from '../molecules/Logo'
 
 interface PageHeaderProps {
   user: User | null
-  // The caller's firms; with more than one the firm name opens a switcher.
   firms?: FirmList
   signedIn: boolean
   // Off on pages whose own sign-in action must keep its callback.

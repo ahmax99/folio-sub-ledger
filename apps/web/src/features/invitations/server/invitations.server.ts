@@ -12,13 +12,13 @@ import {
   type InvitationLanding,
   type InvitationList,
   type OrgIdParams,
-  AppError
+  AppError,
+  ORG_ID_HEADER
 } from '@shared/config'
 
 import { logger } from '@/config/logger.server'
 import { catchAsyncError } from '@/features/error/utils/catchError'
 import { deliverInvitationEmail } from '@/features/mailing/server/invitationEmail.server'
-import { orgHeaders } from '@/lib/orgHeaders'
 import {
   serverApiClient,
   serverAuthApiClient
@@ -48,7 +48,7 @@ export const revokeInvitation = async (
   { id }: InvitationIdParams
 ) => {
   await serverAuthApiClient.delete(`invitations/${id}`, {
-    headers: orgHeaders(orgId)
+    headers: { [ORG_ID_HEADER]: orgId }
   })
 }
 
@@ -67,7 +67,7 @@ export const inviteMember = async (
 ): Promise<InviteOutcome> => {
   const response = await serverAuthApiClient.post('invitations', {
     json: data,
-    headers: orgHeaders(orgId),
+    headers: { [ORG_ID_HEADER]: orgId },
     throwHttpErrors: (status) => !findErrorCode(INVITE_REFUSAL_CODES, status)
   })
   const refusal = findErrorCode(INVITE_REFUSAL_CODES, response.status)
@@ -120,7 +120,7 @@ export const listInvitations = async (orgId: OrgIdParams['orgId']) => {
   setResponseHeader('Cache-Control', 'private, no-store')
 
   return serverAuthApiClient
-    .get('invitations', { headers: orgHeaders(orgId) })
+    .get('invitations', { headers: { [ORG_ID_HEADER]: orgId } })
     .json<InvitationList>()
 }
 

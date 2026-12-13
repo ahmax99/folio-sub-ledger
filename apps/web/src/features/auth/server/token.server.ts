@@ -17,7 +17,6 @@ const log = logger.child({ module: 'token' })
 interface Tokens {
   idToken?: string
   accessToken: string
-  // From the ID token Cognito just issued, so it is never stale.
   email?: string
 }
 

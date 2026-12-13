@@ -1,5 +1,6 @@
 import { setResponseHeader } from '@tanstack/react-start/server'
 
+import { ORG_ID_HEADER } from '@shared/config'
 import type {
   ChangeRoleBody,
   FirmSwitchBody,
@@ -12,7 +13,6 @@ import type {
   UserIdParams
 } from '@shared/config'
 
-import { orgHeaders } from '@/lib/orgHeaders'
 import { serverAuthApiClient } from '@/lib/serverApiClient.server'
 
 export const setupOrganization = async (data: SetupOrganizationBody) =>
@@ -29,7 +29,7 @@ export const listMembers = async (orgId: OrgIdParams['orgId']) => {
 
   return serverAuthApiClient
     .get('users', {
-      headers: orgHeaders(orgId),
+      headers: { [ORG_ID_HEADER]: orgId },
       context: { route: '/api/v1/users/' }
     })
     .json<MemberList>()
@@ -41,7 +41,10 @@ export const changeMemberRole = async (
   data: ChangeRoleBody
 ) =>
   serverAuthApiClient
-    .patch(`users/${id}/role`, { json: data, headers: orgHeaders(orgId) })
+    .patch(`users/${id}/role`, {
+      json: data,
+      headers: { [ORG_ID_HEADER]: orgId }
+    })
     .json<MemberListItem>()
 
 export const removeMember = async (
@@ -49,7 +52,7 @@ export const removeMember = async (
   id: UserIdParams['id']
 ) =>
   serverAuthApiClient
-    .delete(`users/${id}`, { headers: orgHeaders(orgId) })
+    .delete(`users/${id}`, { headers: { [ORG_ID_HEADER]: orgId } })
     .json<MemberListItem>()
 
 // Writes the API's audit line for a switch into orgId, the destination firm.
@@ -59,7 +62,7 @@ export const recordFirmSwitch = async (
 ) => {
   await serverAuthApiClient.post('organizations/switch', {
     json: body,
-    headers: orgHeaders(orgId)
+    headers: { [ORG_ID_HEADER]: orgId }
   })
 }
 
@@ -67,7 +70,7 @@ export const recordFirmSwitch = async (
 export const getCurrentMember = async (orgId: OrgIdParams['orgId']) =>
   serverAuthApiClient
     .get('users/me', {
-      headers: orgHeaders(orgId),
+      headers: { [ORG_ID_HEADER]: orgId },
       context: { route: '/api/v1/users/me' }
     })
     .json<User>()

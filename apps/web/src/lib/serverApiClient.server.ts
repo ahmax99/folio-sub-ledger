@@ -51,7 +51,8 @@ export const serverApiClient = ky.create({
 // BEFORE signingHook, so SigV4 also signs those headers. recordClientStart
 // sits after the token lookup, so a token refresh is not counted as backend
 // latency, and recordClientResponse comes first in afterResponse so it runs
-// before the 401 hook throws.
+// before the 401 hook throws. Per-call headers such as X-Org-Id are merged
+// before any hook runs, so SigV4 signs them too.
 export const serverAuthApiClient = ky.create({
   ...baseConfig,
   hooks: {
