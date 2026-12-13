@@ -79,7 +79,7 @@ describe('POST /invitations/accept', () => {
     expect(await res.json()).toEqual({ orgId, role: 'REVIEWER' })
     expect(
       await ownerPrisma.user.findUniqueOrThrow({
-        where: { cognitoSub: 'invitee-sub' }
+        where: { orgId_cognitoSub: { orgId, cognitoSub: 'invitee-sub' } }
       })
     ).toMatchObject({
       orgId,

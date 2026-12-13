@@ -22,7 +22,9 @@ describe('organizationDb timing', () => {
     const { orgId } = await seedOwner()
 
     const result = await organizationDb({ orgId }).run((tx) =>
-      tx.user.findUnique({ where: { cognitoSub: 'test-sub' } })
+      tx.user.findUnique({
+        where: { orgId_cognitoSub: { orgId, cognitoSub: 'test-sub' } }
+      })
     )
 
     expect(result.isOk()).toBe(true)
@@ -85,7 +87,9 @@ describe('organizationDb timing', () => {
     const { orgId } = await seedOwner()
 
     await organizationDb({ orgId }).run((tx) =>
-      tx.user.findUnique({ where: { cognitoSub: 'test-sub' } })
+      tx.user.findUnique({
+        where: { orgId_cognitoSub: { orgId, cognitoSub: 'test-sub' } }
+      })
     )
 
     const output = captureEmf().raw().join('\n')
