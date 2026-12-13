@@ -174,7 +174,8 @@ module "cognito" {
     temporary_password_validity_days = 7
   }
 
-  mfa_configuration      = "OPTIONAL"
+  # One login reaches several firms, so every login needs a second factor (TOTP).
+  mfa_configuration      = "ON"
   advanced_security_mode = "OFF"
   deletion_protection    = local.env.cognito_deletion_protection
 
