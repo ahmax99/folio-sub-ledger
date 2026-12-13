@@ -96,4 +96,4 @@ Requests that fail Zod validation return `400` with `{ error: { message, fields 
 
 #### Images
 
-- `GET /api/v1/images/*` - Stream an uploaded image from S3
+- `GET /api/v1/images/*` - Stream a public profile photo from S3 (keys under `account/` only; any other key returns 404)
