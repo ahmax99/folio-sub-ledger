@@ -47,7 +47,12 @@ export const useAccountActions = () => {
 
   const deleteAccount = useMutation({
     mutationFn: () => leaveAndSignOut(() => deleteUser()),
-    onSuccess: () => toast.success('Account deleted successfully')
+    onSuccess: async () => {
+      toast.success('Account deleted successfully')
+      await queryClient.invalidateQueries({
+        queryKey: sessionQueryOptions.queryKey
+      })
+    }
   })
 
   return { updateProfile, deleteAccount }
