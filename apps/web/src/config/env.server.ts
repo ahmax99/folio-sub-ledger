@@ -1,8 +1,6 @@
 import { createEnv } from '@t3-oss/env-core'
 import { z } from 'zod'
 
-// Every variable is required unless its default is safe in every environment:
-// NODE_ENV falls back to the strictest mode, and the Sentry labels only tag telemetry.
 export const env = createEnv({
   server: {
     AWS_REGION: z.string().min(1),
@@ -27,10 +25,7 @@ export const env = createEnv({
   emptyStringAsUndefined: true,
   // Name the variables, so a misconfigured deploy says what to fix.
   onValidationError: (issues) => {
-    const names = issues.map(({ path: [variable] = [] }) =>
-      String(typeof variable === 'object' ? variable.key : variable)
-    )
-
-    throw new Error(`Invalid environment variables: ${names.join(', ')}`)
+    const names = JSON.stringify(issues.map(({ path }) => path?.[0]))
+    throw new Error(`Invalid environment variables: ${names}`)
   }
 })
