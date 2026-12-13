@@ -6,15 +6,17 @@ import { fetchCurrentMember, fetchMembers } from '../organization.functions'
 
 type OrgId = OrgIdParams['orgId']
 
-// Keys carry the firm, so two firms never share cached data. Member mutations invalidate this key.
+// Every query of one firm starts with this key, so two firms never share cached data.
+export const firmQueryKey = (orgId: OrgId) => ['organization', orgId] as const
+
 export const membersQueryOptions = (orgId: OrgId) =>
   queryOptions({
-    queryKey: ['organization', orgId, 'members'],
+    queryKey: [...firmQueryKey(orgId), 'members'],
     queryFn: () => fetchMembers({ data: { orgId } })
   })
 
 export const currentMemberQueryOptions = (orgId: OrgId) =>
   queryOptions({
-    queryKey: ['organization', orgId, 'me'],
+    queryKey: [...firmQueryKey(orgId), 'me'],
     queryFn: () => fetchCurrentMember({ data: { orgId } })
   })

@@ -52,8 +52,7 @@ export const useAccountActions = (orgId: OrgIdParams['orgId']) => {
     }
   })
 
-  const leaveFirm = useLeaveFirm(orgId)
-  const leaveOrDelete = useMutation({ mutationFn: leaveFirm })
+  const leaveOrDelete = useLeaveFirm(orgId)
 
   return { updateProfile, leaveOrDelete }
 }

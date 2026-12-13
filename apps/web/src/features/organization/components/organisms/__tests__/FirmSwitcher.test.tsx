@@ -67,6 +67,21 @@ describe('FirmSwitcher', () => {
     )
   })
 
+  it("marks the target firm's cached queries stale before it opens, and leaves the current firm's alone", async () => {
+    const { user, queryClient } = await open()
+    const targetKey = ['organization', other.id, 'members']
+    const currentKey = ['organization', current.id, 'members']
+    queryClient.setQueryData(targetKey, { items: [] })
+    queryClient.setQueryData(currentKey, { items: [] })
+
+    await user.click(await screen.findByRole('menuitemradio', { name: /Bolt/ }))
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(targetKey)?.isInvalidated).toBe(true)
+    )
+    expect(queryClient.getQueryState(currentKey)?.isInvalidated).toBe(false)
+  })
+
   it('choosing the current firm sends nothing', async () => {
     const { user } = await open()
 

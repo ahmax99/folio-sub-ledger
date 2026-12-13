@@ -24,7 +24,8 @@ export const useMemberActions = ({
 }) => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const leaveFirm = useLeaveFirm(orgId)
+  // The dialog shows a refused leave inline, like any other removal.
+  const leaveFirm = useLeaveFirm(orgId, { inlineError: true })
 
   // Success or failure, show the real state: a refused or partial change may still have moved something.
   const refresh = (id: Target['id']) =>
@@ -60,7 +61,7 @@ export const useMemberActions = ({
     meta: { inlineError: true },
     // Removing yourself is leaving, which deletes the login with the last firm.
     mutationFn: async ({ id }: Target) => {
-      if (id === currentUserId) return leaveFirm()
+      if (id === currentUserId) return leaveFirm.mutateAsync()
       await removeMember({ data: { orgId, id } })
     },
     onSuccess: async (_result, { id }) => {
