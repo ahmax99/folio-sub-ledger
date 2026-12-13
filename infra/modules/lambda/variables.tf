@@ -49,6 +49,16 @@ variable "s3_bucket_name" {
   nullable    = true
 }
 
+variable "s3_delete_prefixes" {
+  description = "Key prefixes in s3_bucket_name the function may delete objects under. Empty grants no delete."
+  type        = list(string)
+
+  validation {
+    condition     = alltrue([for prefix in var.s3_delete_prefixes : endswith(prefix, "/") && !strcontains(prefix, "*")])
+    error_message = "Each prefix must end in / and contain no *."
+  }
+}
+
 variable "secrets_arns" {
   description = "List of Secrets Manager ARNs to grant access to"
   type        = list(string)
