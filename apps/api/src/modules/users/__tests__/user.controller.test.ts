@@ -211,7 +211,8 @@ describe('user controller', () => {
       const res = await call('DELETE', '/users/me', 'analyst-token')
 
       expect(res.status).toBe(200)
-      expect(await res.json()).toMatchObject({ id: analyst.id })
+      expect(await res.json()).toEqual({ accountDeleted: true })
+      expect(analyst.id).toBeDefined()
       expect(await ownerPrisma.user.findMany({ select: { id: true } })).toEqual(
         [{ id: owner.id }]
       )

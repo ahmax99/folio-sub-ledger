@@ -4,11 +4,15 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { logger } from '@/config/logger.js'
 import { captureError } from '@/error/utils/captureError.js'
 import { cognitoClient } from '@/lib/cognito.js'
+import { getUserPermissions } from '@/modules/auth/permission.js'
+import { organizationDb } from '@/modules/organizations/organization.db.js'
+import { MembershipService } from '@/modules/users/membership.service.js'
 import { userController } from '@/modules/users/user.controller.js'
 import { ownerPrisma } from '@/test/db.js'
 import {
   accessLines,
   addAnalyst,
+  addMembership,
   addOwner,
   addReviewer,
   seedOwner,
@@ -16,8 +20,13 @@ import {
 } from '@/test/fixtures.js'
 import type { Token } from '@/test/identities.js'
 
-const call = (method: string, path: string, token?: Token, body?: unknown) =>
-  send(userController, method, path, { token, body })
+const call = (
+  method: string,
+  path: string,
+  token?: Token,
+  body?: unknown,
+  orgId?: string
+) => send(userController, method, path, { token, body, orgId })
 
 const MEMBER_KEYS = ['email', 'id', 'name', 'role']
 const LAST_OWNER = 'at least one Owner'
@@ -36,6 +45,9 @@ const cognitoSend = vi.mocked(cognitoClient.send)
 
 const remove = (id: string, token: Token = 'test-token') =>
   call('DELETE', `/users/${id}`, token)
+
+const leave = (token: Token = 'test-token', orgId?: string) =>
+  call('DELETE', '/users/me', token, undefined, orgId)
 
 const deletedSubs = () =>
   cognitoSend.mock.calls.map(
@@ -239,7 +251,7 @@ describe('PATCH /users/:id/role', () => {
 })
 
 describe('DELETE /users/:id', () => {
-  it('an Owner removes an Analyst, who then has no firm permissions', async () => {
+  it('an Owner removes an Analyst, who then has no firm permissions, and never calls AdminDeleteUser', async () => {
     const { orgId } = await seedOwner()
     const analyst = await addAnalyst(orgId)
 
@@ -250,7 +262,7 @@ describe('DELETE /users/:id', () => {
     expect(
       await ownerPrisma.user.findUnique({ where: { id: analyst.id } })
     ).toBeNull()
-    expect(deletedSubs()).toEqual([analyst.cognitoSub])
+    expect(cognitoSend).not.toHaveBeenCalled()
     expect((await call('GET', '/users', 'analyst-token')).status).toBe(403)
   })
 
@@ -292,7 +304,7 @@ describe('DELETE /users/:id', () => {
     expect(await ownerPrisma.organization.count()).toBe(1)
     const ids = (await ownerPrisma.user.findMany()).map(({ id }) => id)
     expect(ids.sort()).toEqual([a.id, analyst.id].sort())
-    expect(deletedSubs()).toEqual([b.cognitoSub])
+    expect(cognitoSend).not.toHaveBeenCalled()
   })
 
   it('the only Owner removing themselves while others remain gets 400', async () => {
@@ -336,17 +348,7 @@ describe('DELETE /users/:id', () => {
     }
   })
 
-  it("the firm's only member deleting their account deletes the firm and the identity", async () => {
-    const owner = await seedOwner()
-
-    const res = await remove(owner.id)
-
-    expect(res.status).toBe(200)
-    expect(await ownerPrisma.organization.count()).toBe(0)
-    expect(deletedSubs()).toEqual([owner.cognitoSub])
-  })
-
-  it('an Analyst can still delete their own account', async () => {
+  it('an Analyst removing their own row by id keeps their identity', async () => {
     const { orgId } = await seedOwner()
     const analyst = await addAnalyst(orgId)
 
@@ -356,16 +358,90 @@ describe('DELETE /users/:id', () => {
     expect(
       await ownerPrisma.user.findUnique({ where: { id: analyst.id } })
     ).toBeNull()
+    expect(cognitoSend).not.toHaveBeenCalled()
   })
 
-  it('a failed Cognito delete returns the partial-removal error after the row is gone', async () => {
+  it('removing a member from firm A leaves their row and access in firm B unchanged', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    const inA = await addAnalyst(a.orgId)
+    const inB = await addMembership(b.orgId, 'analyst-token', 'REVIEWER')
+
+    const res = await remove(inA.id)
+
+    expect(res.status).toBe(200)
+    expect(
+      await ownerPrisma.user.findUniqueOrThrow({ where: { id: inB.id } })
+    ).toEqual(inB)
+    expect(
+      (await call('GET', '/users', 'analyst-token', undefined, b.orgId)).status
+    ).toBe(200)
+    expect(cognitoSend).not.toHaveBeenCalled()
+  })
+})
+
+describe('DELETE /users/me', () => {
+  it("the firm's only member deleting their account deletes the firm and the identity", async () => {
+    const owner = await seedOwner()
+
+    const res = await leave()
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ accountDeleted: true })
+    expect(await ownerPrisma.organization.count()).toBe(0)
+    expect(deletedSubs()).toEqual([owner.cognitoSub])
+  })
+
+  it("with another firm deletes only the active firm's row, keeps the identity, returns accountDeleted false", async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    const inB = await addMembership(b.orgId, 'test-token', 'ANALYST')
+
+    const res = await leave('test-token', b.orgId)
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ accountDeleted: false })
+    expect(
+      await ownerPrisma.user.findUnique({ where: { id: inB.id } })
+    ).toBeNull()
+    expect(
+      await ownerPrisma.user.findUniqueOrThrow({ where: { id: a.id } })
+    ).toEqual(a)
+    expect(cognitoSend).not.toHaveBeenCalled()
+  })
+
+  it('on the last row calls AdminDeleteUser once and returns accountDeleted true', async () => {
+    const { orgId } = await seedOwner()
+    const analyst = await addAnalyst(orgId)
+
+    const res = await leave('analyst-token')
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ accountDeleted: true })
+    expect(deletedSubs()).toEqual([analyst.cognitoSub])
+  })
+
+  it('UserNotFoundException from AdminDeleteUser counts as accountDeleted true', async () => {
+    const { orgId } = await seedOwner()
+    await addAnalyst(orgId)
+    cognitoSend.mockRejectedValueOnce(
+      Object.assign(new Error('gone'), { name: 'UserNotFoundException' })
+    )
+
+    const res = await leave('analyst-token')
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ accountDeleted: true })
+  })
+
+  it('a rejected AdminDeleteUser on the last row returns partialRemoval after the row is gone and logs IDENTITY_DELETE_FAILED without email or name', async () => {
     const owner = await seedOwner()
     const analyst = await addAnalyst(owner.orgId)
     cognitoSend.mockRejectedValueOnce(new Error('boom'))
     const info = vi.spyOn(logger, 'info')
     const error = vi.spyOn(logger, 'error')
 
-    const res = await remove(analyst.id)
+    const res = await leave('analyst-token')
 
     expect(res.status).toBe(500)
     expect((await res.json()).error.message).toContain(
@@ -396,12 +472,12 @@ describe('DELETE /users/:id', () => {
 
   it('a Cognito delete that never answers ends as a partial removal before the BFF gives up', async () => {
     const owner = await seedOwner()
-    const analyst = await addAnalyst(owner.orgId)
+    await addAnalyst(owner.orgId)
     cognitoSend.mockImplementationOnce(() => new Promise(() => {}))
     const info = vi.spyOn(logger, 'info')
     const started = Date.now()
 
-    const res = await remove(analyst.id)
+    const res = await leave('analyst-token')
 
     expect(Date.now() - started).toBeLessThan(10_000)
     expect(res.status).toBe(500)
@@ -412,7 +488,9 @@ describe('DELETE /users/:id', () => {
       expect.objectContaining({ outcome: 'IDENTITY_DELETE_FAILED' })
     ])
   }, 15_000)
+})
 
+describe('removal access log', () => {
   it('writes one access-change line per removal, without email or name', async () => {
     const owner = await seedOwner()
     const analyst = await addAnalyst(owner.orgId)
@@ -435,5 +513,39 @@ describe('DELETE /users/:id', () => {
     const logged = JSON.stringify(accessLines(info))
     expect(logged).not.toContain('@example.com')
     expect(logged).not.toContain('Analyst User')
+  })
+})
+
+describe('MembershipService results', () => {
+  const ctxOf = (member: { id: string; orgId: string; role: Role }) => ({
+    member,
+    ability: getUserPermissions(member),
+    db: organizationDb({ orgId: member.orgId })
+  })
+
+  it("remove and removeSelf results carry the removed row's imagePath", async () => {
+    const owner = await seedOwner()
+    const analyst = await addAnalyst(owner.orgId)
+    const reviewer = await addReviewer(owner.orgId)
+    await ownerPrisma.user.updateMany({
+      where: { id: { in: [analyst.id, reviewer.id] } },
+      data: { imagePath: 'account/photo.png' }
+    })
+
+    const removed = await MembershipService.remove(analyst.id, ctxOf(owner))
+    const left = await MembershipService.removeSelf(
+      ctxOf(reviewer),
+      reviewer.cognitoSub
+    )
+
+    expect(removed._unsafeUnwrap()).toMatchObject({
+      member: { id: analyst.id },
+      imagePath: 'account/photo.png'
+    })
+    expect(left._unsafeUnwrap()).toMatchObject({
+      member: { id: reviewer.id },
+      imagePath: 'account/photo.png',
+      accountDeleted: true
+    })
   })
 })

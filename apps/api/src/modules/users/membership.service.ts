@@ -15,6 +15,8 @@ import { env } from '@/config/env.js'
 import { logger } from '@/config/logger.js'
 import { catchAsyncError } from '@/error/utils/catchError.js'
 import { sendWithTimeout } from '@/lib/cognito.js'
+import type { AuthUser } from '@/modules/auth/auth.plugin.js'
+import { organizationDb } from '@/modules/organizations/organization.db.js'
 import type { OrgContext } from '@/modules/organizations/organization.plugin.js'
 import { type AccessLog, accessLogger } from '@/modules/users/accessLog.js'
 import { memberSelect, UserService } from '@/modules/users/user.service.js'
@@ -48,6 +50,64 @@ const settle = <T>(outcome: Guarded<T>, log: AccessLog) => {
 
       return errAsync(new AppError('NOT_FOUND', 'User not found'))
   }
+}
+
+// What a removal deleted; #146 deletes the photo after the row commits.
+export type Removal = { member: MemberListItem; imagePath: string | null }
+
+// A missing identity is already deleted, so it counts as success.
+const deleteIdentity = (cognitoSub: AuthUser['cognitoSub']) =>
+  catchAsyncError(
+    sendWithTimeout(
+      new AdminDeleteUserCommand({
+        UserPoolId: env.COGNITO_USERPOOL_ID,
+        Username: cognitoSub
+      }),
+      IDENTITY_DELETE_TIMEOUT_MS
+    ).catch((error: unknown) => {
+      if ((error as { name?: unknown })?.name !== 'UserNotFoundException')
+        throw error
+    })
+  ).map(() => true)
+
+// Deletes one row of the active firm under the organization lock; the firm's only member takes the firm with them.
+const deleteRow = (id: UserIdParams['id'], ctx: OrgContext, log: AccessLog) => {
+  const { db, ability } = ctx
+
+  return UserService.findUser(id, 'delete', ctx)
+    .andThen(({ orgId }) =>
+      db.run(
+        async (
+          tx
+        ): Promise<Guarded<MemberListItem & { imagePath: string | null }>> => {
+          await lockOrganization(tx, orgId)
+          const target = await tx.user.findFirst({
+            where: { AND: [accessibleBy(ability).ofType('User'), { id }] },
+            select: { ...memberSelect, imagePath: true }
+          })
+          if (!target) return { status: 'not-found' }
+          if (target.role === 'OWNER') {
+            const members = await tx.user.count({ where: { orgId } })
+            if (members === 1) {
+              await tx.organization.delete({ where: { id: orgId } })
+
+              return { status: 'ok', oldRole: target.role, value: target }
+            }
+            if ((await countOwners(tx, orgId)) <= 1)
+              return { status: 'last-owner', oldRole: target.role }
+          }
+          await tx.user.delete({ where: { id } })
+
+          return { status: 'ok', oldRole: target.role, value: target }
+        }
+      )
+    )
+    .orTee((error) => log(error.code))
+    .andThen((outcome) => settle(outcome, log))
+    .map(({ oldRole, value: { imagePath, ...member } }) => ({
+      oldRole,
+      removal: { member, imagePath } satisfies Removal
+    }))
 }
 
 export const MembershipService = {
@@ -90,58 +150,31 @@ export const MembershipService = {
       })
   },
 
-  // Also serves "Delete my account". The row goes first, so access ends even if the Cognito delete fails.
-  removeSelf: (ctx: OrgContext) =>
-    UserService.selfId(ctx).andThen((id) => MembershipService.remove(id, ctx)),
-
   remove: (id: UserIdParams['id'], ctx: OrgContext) => {
-    const { member: actor, db, ability } = ctx
-    const log = accessLogger('remove', id, actor, null)
+    const log = accessLogger('remove', id, ctx.member, null)
 
-    return UserService.findUser(id, 'delete', ctx)
-      .andThen(({ orgId }) =>
-        db.run(
-          async (
-            tx
-          ): Promise<Guarded<MemberListItem & { cognitoSub: string }>> => {
-            await lockOrganization(tx, orgId)
-            const target = await tx.user.findFirst({
-              where: { AND: [accessibleBy(ability).ofType('User'), { id }] },
-              select: { ...memberSelect, cognitoSub: true }
-            })
-            if (!target) return { status: 'not-found' }
-            if (target.role === 'OWNER') {
-              const members = await tx.user.count({ where: { orgId } })
-              if (members === 1) {
-                await tx.organization.delete({ where: { id: orgId } })
+    return deleteRow(id, ctx, log).map(({ oldRole, removal }) => {
+      log('SUCCESS', oldRole)
 
-                return { status: 'ok', oldRole: target.role, value: target }
-              }
-              if ((await countOwners(tx, orgId)) <= 1)
-                return { status: 'last-owner', oldRole: target.role }
-            }
-            await tx.user.delete({ where: { id } })
+      return removal
+    })
+  },
 
-            return { status: 'ok', oldRole: target.role, value: target }
-          }
-        )
-      )
-      .orTee((error) => log(error.code))
-      .andThen((outcome) => settle(outcome, log))
-      .andThen(({ oldRole, value: { cognitoSub, ...member } }) => {
-        const deleted = sendWithTimeout(
-          new AdminDeleteUserCommand({
-            UserPoolId: env.COGNITO_USERPOOL_ID,
-            Username: cognitoSub
-          }),
-          IDENTITY_DELETE_TIMEOUT_MS
-        )
+  // "Leave firm" and "Delete my account": the login goes only with the identity's last row.
+  removeSelf: (ctx: OrgContext, cognitoSub: AuthUser['cognitoSub']) =>
+    UserService.selfId(ctx).andThen((id) => {
+      const log = accessLogger('remove', id, ctx.member, null)
 
-        return catchAsyncError(deleted)
-          .map(() => {
+      return deleteRow(id, ctx, log).andThen(({ oldRole, removal }) =>
+        organizationDb({ cognitoSub })
+          .run((tx) => tx.user.count({ where: { cognitoSub } }))
+          .andThen((rowsLeft) =>
+            rowsLeft > 0 ? okAsync(false) : deleteIdentity(cognitoSub)
+          )
+          .map((accountDeleted) => {
             log('SUCCESS', oldRole)
 
-            return member
+            return { ...removal, accountDeleted }
           })
           .mapErr(() => {
             log('IDENTITY_DELETE_FAILED', oldRole)
@@ -153,6 +186,6 @@ export const MembershipService = {
               MEMBER_MESSAGES.partialRemoval
             )
           })
-      })
-  }
+      )
+    })
 } as const
