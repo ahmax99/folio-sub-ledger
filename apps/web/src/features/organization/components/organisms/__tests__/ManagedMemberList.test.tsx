@@ -5,6 +5,7 @@ import { MEMBER_MESSAGES } from '@shared/config'
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { deleteUser } from '@/features/account/account.functions'
 import { getUserPermissions } from '@/features/auth/lib/permission'
 import { AbilityProvider } from '@/features/auth/providers/PermissionProvider'
 import { renderWithProviders } from '@/test/render'
@@ -21,6 +22,9 @@ vi.mock('../../../organization.functions', () => ({
   changeMemberRole: vi.fn(),
   removeMember: vi.fn(),
   fetchMembers: vi.fn()
+}))
+vi.mock('@/features/account/account.functions', () => ({
+  deleteUser: vi.fn()
 }))
 vi.mock('@/features/auth/auth.functions', () => ({
   logout: vi.fn(),
@@ -171,7 +175,7 @@ describe('ManagedMemberList', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   })
 
-  it('the remove dialog says the sign-in account is deleted for good, focuses Cancel, and Escape sends nothing', async () => {
+  it('the remove dialog says their sign-in and other firms are kept, focuses Cancel, and Escape sends nothing', async () => {
     const { user } = await renderAs(owner)
 
     await openMenu(user, 'Sam Lee')
@@ -181,8 +185,10 @@ describe('ManagedMemberList', () => {
     const dialog = await screen.findByRole('alertdialog')
 
     expect(within(dialog).getByText('Remove Sam Lee from Acme?'))
-    expect(dialog.textContent).toContain('sign-in account is deleted')
-    expect(dialog.textContent).toContain('can’t be undone')
+    expect(dialog.textContent).toContain(
+      'Their sign-in and any other firms they belong to are not affected'
+    )
+    expect(dialog.textContent).not.toContain('Deleted')
     await waitFor(() =>
       expect(document.activeElement?.textContent).toBe('Cancel')
     )
@@ -271,42 +277,31 @@ describe('ManagedMemberList', () => {
     expect(within(remove).getByText('Remove yourself from Acme?'))
     expect(within(remove).getByText('(you)')).toBeDefined()
     expect(
-      within(remove).getByRole('button', { name: 'Remove me and sign out' })
+      within(remove).getByRole('button', { name: 'Leave firm' })
     ).toBeDefined()
   })
 
-  it('a partial removal shows its own notice with a single Close button, and the row is gone', async () => {
-    vi.mocked(removeMember).mockRejectedValue(
+  it('leaving your last firm with a failed login delete shows its own notice with a single Close button', async () => {
+    vi.mocked(deleteUser).mockRejectedValue(
       new AppError('INTERNAL_ERROR', MEMBER_MESSAGES.partialRemoval)
     )
-    const { user } = await renderAs(owner, [firm, [owner, reviewer]])
+    const { user } = await renderAs(owner, [[owner, analyst]])
 
-    await openMenu(user, 'Sam Lee')
+    await openMenu(user, 'Jane Doe')
     await user.click(
-      screen.getByRole('menuitem', { name: 'Remove from firm…' })
+      screen.getByRole('menuitem', { name: 'Remove me from firm…' })
     )
     const dialog = await screen.findByRole('alertdialog')
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Remove member' })
-    )
+    await user.click(within(dialog).getByRole('button', { name: 'Leave firm' }))
 
-    expect(
-      await within(dialog).findByText('Sam Lee was removed from Acme')
-    ).toBeDefined()
-    expect(within(dialog).getByRole('status').textContent).toContain(
-      'couldn’t delete their Folio sign-in account'
+    expect(await within(dialog).findByText('You left Acme')).toBeDefined()
+    expect(within(dialog).getByRole('status').textContent).toBe(
+      MEMBER_MESSAGES.partialRemoval
     )
     expect(
       within(dialog)
         .getAllByRole('button')
         .map((button) => button.textContent)
     ).toEqual(['Close'])
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole('table', { hidden: true })).queryByText(
-          'Sam Lee'
-        )
-      ).toBeNull()
-    )
   })
 })

@@ -9,7 +9,7 @@ import { generatePageMetadata } from '@/features/metadata/utils/generatePageMeta
 import { PROTECTED_ROUTES } from '@/lib/routes'
 
 const AccountPage = () => {
-  const { user } = Route.useRouteContext()
+  const { user, firms } = Route.useRouteContext()
   const { tab } = Route.useSearch()
   const navigate = Route.useNavigate()
 
@@ -25,6 +25,8 @@ const AccountPage = () => {
         <UserInfo user={user} />
         <AccountManagement
           activeTab={tab ?? 'profile'}
+          firmName={user.organization.name}
+          isLastFirm={firms.length === 1}
           orgId={user.orgId}
           onTabChange={(next) =>
             navigate({

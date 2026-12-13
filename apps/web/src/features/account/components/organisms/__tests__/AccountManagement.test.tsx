@@ -16,6 +16,8 @@ describe('AccountManagement', () => {
   it('opens the profile editor', async () => {
     const { user, router } = await renderWithProviders(
       <AccountManagement
+        firmName="Acme"
+        isLastFirm
         orgId="0193a000-0000-7000-8000-0000000000aa"
         activeTab="profile"
         onTabChange={vi.fn()}
@@ -36,6 +38,8 @@ describe('AccountManagement', () => {
     const onTabChange = vi.fn()
     const { user } = await renderWithProviders(
       <AccountManagement
+        firmName="Acme"
+        isLastFirm
         orgId="0193a000-0000-7000-8000-0000000000aa"
         activeTab="profile"
         onTabChange={onTabChange}
@@ -50,20 +54,22 @@ describe('AccountManagement', () => {
   it('shows the delete action on the danger zone tab', async () => {
     await renderWithProviders(
       <AccountManagement
+        firmName="Acme"
+        isLastFirm
         orgId="0193a000-0000-7000-8000-0000000000aa"
         activeTab="danger-zone"
         onTabChange={vi.fn()}
       />
     )
 
-    expect(
-      screen.getByRole('button', { name: 'Delete Account Permanently' })
-    ).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Delete account' })).toBeDefined()
   })
 
   it('stacks the delete action under its text on phones, side by side from sm', async () => {
     await renderWithProviders(
       <AccountManagement
+        firmName="Acme"
+        isLastFirm
         orgId="0193a000-0000-7000-8000-0000000000aa"
         activeTab="danger-zone"
         onTabChange={vi.fn()}
@@ -72,7 +78,7 @@ describe('AccountManagement', () => {
 
     const classes = (
       screen
-        .getByRole('button', { name: 'Delete Account Permanently' })
+        .getByRole('button', { name: 'Delete account' })
         .closest('[data-slot="card"]')?.className ?? ''
     ).split(' ')
     expect(classes).toContain('sm:flex-row')

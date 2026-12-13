@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { renderWithProviders } from '@/test/render'
 
@@ -7,7 +7,7 @@ import { recordFirmSwitch } from '../../../organization.functions'
 import { FirmChooser } from '../FirmChooser'
 
 vi.mock('../../../organization.functions', () => ({
-  recordFirmSwitch: vi.fn().mockResolvedValue(undefined)
+  recordFirmSwitch: vi.fn()
 }))
 
 const firms = [
@@ -16,6 +16,10 @@ const firms = [
 ] as const
 
 describe('FirmChooser', () => {
+  beforeEach(() => {
+    vi.mocked(recordFirmSwitch).mockReset().mockResolvedValue(undefined)
+  })
+
   it('lists each firm with its role', async () => {
     await renderWithProviders(<FirmChooser firms={[...firms]} />)
 

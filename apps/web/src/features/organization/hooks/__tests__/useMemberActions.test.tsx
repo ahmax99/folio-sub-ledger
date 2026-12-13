@@ -3,8 +3,9 @@ import { act, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
+import { deleteUser } from '@/features/account/account.functions'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
+import { signOut } from '@/features/auth/lib/signOut'
 import { renderWithProviders } from '@/test/render'
 
 import { membersQueryOptions } from '../../lib/queries'
@@ -19,8 +20,9 @@ vi.mock('../../organization.functions', () => ({
 vi.mock('@/features/auth/auth.functions', () => ({
   fetchSessionState: vi.fn()
 }))
-vi.mock('@/features/auth/lib/leaveAndSignOut', () => ({
-  leaveAndSignOut: vi.fn((leave: () => Promise<unknown>) => leave())
+vi.mock('@/features/auth/lib/signOut', () => ({ signOut: vi.fn() }))
+vi.mock('@/features/account/account.functions', () => ({
+  deleteUser: vi.fn()
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn() } }))
 
@@ -92,16 +94,26 @@ describe('useMemberActions', () => {
     )
   })
 
-  it('removeMember on the caller signs them out', async () => {
-    vi.mocked(removeMember).mockResolvedValue({ ...other, role: 'OWNER' })
+  it('removeMember on the caller leaves through DELETE /users/me and signs out with the last firm', async () => {
+    vi.mocked(deleteUser).mockResolvedValue({ accountDeleted: true })
     const { run } = await setup()
 
     await run((a) => a.removeMember.mutateAsync({ id: SELF }))
 
-    expect(removeMember).toHaveBeenCalledWith({
-      data: { orgId: ORG, id: SELF }
-    })
-    expect(leaveAndSignOut).toHaveBeenCalledOnce()
+    expect(deleteUser).toHaveBeenCalledWith({ data: { orgId: ORG } })
+    expect(removeMember).not.toHaveBeenCalled()
+    expect(signOut).toHaveBeenCalledOnce()
+  })
+
+  it('removeMember on the caller with another firm lands on /firms without signing out', async () => {
+    vi.mocked(deleteUser).mockResolvedValue({ accountDeleted: false })
+    vi.mocked(signOut).mockClear()
+    const { run, router } = await setup()
+
+    await run((a) => a.removeMember.mutateAsync({ id: SELF }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/firms'))
+    expect(signOut).not.toHaveBeenCalled()
   })
 
   it('a failed removeMember refreshes the members list, shows no success toast and keeps the error inline', async () => {
@@ -118,6 +130,6 @@ describe('useMemberActions', () => {
       membersQueryOptions(ORG).queryKey
     ])
     expect(toast.success).not.toHaveBeenCalled()
-    expect(leaveAndSignOut).not.toHaveBeenCalled()
+    expect(signOut).not.toHaveBeenCalled()
   })
 })

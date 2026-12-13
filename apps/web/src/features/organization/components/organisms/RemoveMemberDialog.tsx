@@ -2,10 +2,7 @@ import { MEMBER_MESSAGES, type MemberListItem } from '@shared/config'
 
 import { mapToAppError } from '@/lib/mapToAppError'
 
-import {
-  blockingText,
-  PARTIAL_REMOVAL_NOTICE
-} from '../../constants/memberCopy'
+import { blockingText } from '../../constants/memberCopy'
 import { ROLE_LABELS } from '../../constants/role'
 import type { useMemberActions } from '../../hooks/useMemberActions'
 
@@ -33,12 +30,13 @@ export const RemoveMemberDialog = ({
   if (!member) return null
   const error = mutation.error && mapToAppError(mutation.error).message
 
+  // Only leaving your last firm deletes a login, so only the caller sees this.
   // The row is already gone: say what happened instead of offering to retry.
   if (error === MEMBER_MESSAGES.partialRemoval)
     return (
       <MemberDialog
-        callout={{ tone: 'pending', text: PARTIAL_REMOVAL_NOTICE }}
-        description="They no longer have access to your firm’s data."
+        callout={{ tone: 'pending', text: MEMBER_MESSAGES.partialRemoval }}
+        description="You no longer have access to this firm’s data."
         onClose={onClose}
         open={open}
         returnFocus={returnFocus}
@@ -46,7 +44,7 @@ export const RemoveMemberDialog = ({
           { label: `Access to ${firmName}`, value: 'Removed' },
           { label: 'Sign-in account', value: 'Not deleted' }
         ]}
-        title={`${member.name} was removed from ${firmName}`}
+        title={`You left ${firmName}`}
       />
     )
 
@@ -73,8 +71,8 @@ export const RemoveMemberDialog = ({
   return isCaller ? (
     <MemberDialog
       {...shared}
-      action={action('Remove me and sign out')}
-      description="You will be signed out and your sign-in account is deleted. This can’t be undone: to use Folio again you must sign up again."
+      action={action('Leave firm')}
+      description="You lose access straight away. If this is your last firm, your login is deleted too and you are signed out. This can’t be undone."
       rows={[
         {
           label: 'Member',
@@ -97,11 +95,10 @@ export const RemoveMemberDialog = ({
     <MemberDialog
       {...shared}
       action={action('Remove member')}
-      description={`${member.name} loses access on their next request. Their Folio sign-in account is deleted, and this can’t be undone: to come back they must sign up again.`}
+      description={`${member.name} loses access on their next request. Their sign-in and any other firms they belong to are not affected. To come back, an Owner has to invite them again.`}
       rows={[
         { label: 'Member', value: member.email },
-        { label: 'Role', value: role },
-        { label: 'Sign-in account', value: 'Deleted' }
+        { label: 'Role', value: role }
       ]}
       title={`Remove ${member.name} from ${firmName}?`}
     />

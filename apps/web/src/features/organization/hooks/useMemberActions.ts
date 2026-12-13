@@ -4,13 +4,14 @@ import { useNavigate } from '@tanstack/react-router'
 import type { OrgIdParams, Role, UserIdParams } from '@shared/config'
 import { toast } from 'sonner'
 
-import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
 import { PROTECTED_ROUTES } from '@/lib/routes'
 
 import { ROLE_LABELS } from '../constants/role'
 import { membersQueryOptions } from '../lib/queries'
 import { changeMemberRole, removeMember } from '../organization.functions'
+
+import { useLeaveFirm } from './useLeaveFirm'
 
 type Target = { id: UserIdParams['id'] }
 
@@ -23,6 +24,7 @@ export const useMemberActions = ({
 }) => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const leaveFirm = useLeaveFirm(orgId)
 
   // Success or failure, show the real state: a refused or partial change may still have moved something.
   const refresh = (id: Target['id']) =>
@@ -56,13 +58,13 @@ export const useMemberActions = ({
 
   const remove = useMutation({
     meta: { inlineError: true },
+    // Removing yourself is leaving, which deletes the login with the last firm.
     mutationFn: async ({ id }: Target) => {
-      const leave = () => removeMember({ data: { orgId, id } })
-      if (id === currentUserId) return leaveAndSignOut(leave)
-      await leave()
+      if (id === currentUserId) return leaveFirm()
+      await removeMember({ data: { orgId, id } })
     },
     onSuccess: async (_result, { id }) => {
-      if (id === currentUserId) return // leaveAndSignOut already redirected
+      if (id === currentUserId) return // leaveFirm already moved on
       toast.success('Member removed')
       await refresh(id)
     },

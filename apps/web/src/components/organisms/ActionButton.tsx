@@ -25,7 +25,9 @@ interface ActionButtonProps
   action: () => void
   isPending?: boolean
   requireAreYouSure?: boolean
+  areYouSureTitle?: React.ReactNode
   areYouSureDescription?: React.ReactNode
+  confirmLabel?: React.ReactNode
   children?: React.ReactNode
 }
 
@@ -33,7 +35,9 @@ const ActionButton = ({
   action,
   isPending = false,
   requireAreYouSure = false,
+  areYouSureTitle = 'Are you sure?',
   areYouSureDescription = 'This action cannot be undone.',
+  confirmLabel = 'Yes',
   variant,
   size,
   disabled,
@@ -58,15 +62,19 @@ const ActionButton = ({
         />
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>{areYouSureTitle}</AlertDialogTitle>
             <AlertDialogDescription>
               {areYouSureDescription}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={isPending} onClick={action}>
-              <LoadingSwap isLoading={isPending}>Yes</LoadingSwap>
+            <AlertDialogAction
+              disabled={isPending}
+              onClick={action}
+              variant={variant === 'destructive' ? 'destructive' : undefined}
+            >
+              <LoadingSwap isLoading={isPending}>{confirmLabel}</LoadingSwap>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

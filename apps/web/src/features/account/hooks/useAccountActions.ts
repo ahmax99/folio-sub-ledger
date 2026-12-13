@@ -4,11 +4,11 @@ import { useNavigate } from '@tanstack/react-router'
 import { AppError, type OrgIdParams } from '@shared/config'
 import { toast } from 'sonner'
 
-import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
 import { sessionQueryOptions } from '@/features/auth/lib/queries'
+import { useLeaveFirm } from '@/features/organization/hooks/useLeaveFirm'
 import { PROTECTED_ROUTES } from '@/lib/routes'
 
-import { deleteUser, fetchPresignedUrl, updateUser } from '../account.functions'
+import { fetchPresignedUrl, updateUser } from '../account.functions'
 import type { UpdateProfileSchema } from '../schemas/accountForm.schema'
 
 const uploadAvatar = async (
@@ -52,15 +52,8 @@ export const useAccountActions = (orgId: OrgIdParams['orgId']) => {
     }
   })
 
-  const deleteAccount = useMutation({
-    mutationFn: () => leaveAndSignOut(() => deleteUser({ data: { orgId } })),
-    onSuccess: async () => {
-      toast.success('Account deleted successfully')
-      await queryClient.invalidateQueries({
-        queryKey: sessionQueryOptions.queryKey
-      })
-    }
-  })
+  const leaveFirm = useLeaveFirm(orgId)
+  const leaveOrDelete = useMutation({ mutationFn: leaveFirm })
 
-  return { updateProfile, deleteAccount }
+  return { updateProfile, leaveOrDelete }
 }
