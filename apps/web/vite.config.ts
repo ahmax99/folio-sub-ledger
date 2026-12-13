@@ -56,6 +56,9 @@ export default defineConfig(({ command, mode }) => ({
           })
         ],
   test: {
+    // Measured by `vp test doctor` (2026-12-13): 38% faster than forks.
+    pool: 'vmForks',
+    maxWorkers: 7,
     clearMocks: true,
     restoreMocks: true,
     unstubEnvs: true,
