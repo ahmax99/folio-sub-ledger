@@ -19,6 +19,7 @@ const AccountPage = () => {
         <UserInfo user={user} />
         <AccountManagement
           activeTab={tab ?? 'profile'}
+          orgId={user.orgId}
           onTabChange={(next) =>
             navigate({
               search: { tab: next },

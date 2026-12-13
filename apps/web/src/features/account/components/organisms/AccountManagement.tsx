@@ -19,11 +19,13 @@ import { SettingsCard } from '../molecules/SettingsCard'
 import { DeleteAccountButton } from './DeleteAccountButton'
 
 interface AccountManagementProps {
+  orgId: string
   activeTab: AccountTab
   onTabChange: (tab: AccountTab) => void
 }
 
 export const AccountManagement = ({
+  orgId,
   activeTab,
   onTabChange
 }: Readonly<AccountManagementProps>) => {
@@ -69,7 +71,7 @@ export const AccountManagement = ({
       >
         <h2 className="text-2xl font-medium">Danger Zone</h2>
         <SettingsCard
-          action={<DeleteAccountButton />}
+          action={<DeleteAccountButton orgId={orgId} />}
           description="Once you delete this account, there is no going back. Please be certain."
           title="Delete this account"
           variant="destructive"

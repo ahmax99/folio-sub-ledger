@@ -18,18 +18,23 @@ type Dialog = {
 } & ({ kind: 'role'; role: Role } | { kind: 'remove' })
 
 interface MemberListProps {
+  orgId: string
   members: MemberListItem[]
   currentUserId: string
   firmName: string
 }
 
 export const ManagedMemberList = ({
+  orgId,
   members,
   currentUserId,
   firmName
 }: Readonly<MemberListProps>) => {
   const canManage = useAbility<AppAbility>().can('manage', 'User')
-  const { changeRole, removeMember } = useMemberActions({ currentUserId })
+  const { changeRole, removeMember } = useMemberActions({
+    orgId,
+    currentUserId
+  })
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [open, setOpen] = useState(false)
   const ownerCount = members.filter(({ role }) => role === 'OWNER').length

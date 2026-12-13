@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 
-import type { Role, UserIdParams } from '@shared/config'
+import type { OrgIdParams, Role, UserIdParams } from '@shared/config'
 import { toast } from 'sonner'
 
 import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
@@ -15,8 +15,10 @@ import { changeMemberRole, removeMember } from '../organization.functions'
 type Target = { id: UserIdParams['id'] }
 
 export const useMemberActions = ({
+  orgId,
   currentUserId
 }: {
+  orgId: OrgIdParams['orgId']
   currentUserId: UserIdParams['id']
 }) => {
   const navigate = useNavigate()
@@ -25,7 +27,9 @@ export const useMemberActions = ({
   // Success or failure, show the real state: a refused or partial change may still have moved something.
   const refresh = (id: Target['id']) =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: membersQueryOptions.queryKey }),
+      queryClient.invalidateQueries({
+        queryKey: membersQueryOptions(orgId).queryKey
+      }),
       id === currentUserId &&
         queryClient.invalidateQueries({
           queryKey: sessionQueryOptions.queryKey
@@ -35,7 +39,7 @@ export const useMemberActions = ({
   const changeRole = useMutation({
     meta: { inlineError: true },
     mutationFn: ({ id, role }: Target & { role: Role }) =>
-      changeMemberRole({ data: { id, role } }),
+      changeMemberRole({ data: { orgId, id, role } }),
     onSuccess: async (member, { id }) => {
       toast.success(`${member.name} is now ${ROLE_LABELS[member.role]}`)
       await refresh(id)
@@ -52,7 +56,7 @@ export const useMemberActions = ({
   const remove = useMutation({
     meta: { inlineError: true },
     mutationFn: async ({ id }: Target) => {
-      const leave = () => removeMember({ data: { id } })
+      const leave = () => removeMember({ data: { orgId, id } })
       if (id === currentUserId) return leaveAndSignOut(leave)
       await leave()
     },

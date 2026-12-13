@@ -50,13 +50,14 @@ const firm = [owner, analyst, reviewer]
 
 // Reads the list through the members query, as the page does, so a refetch re-renders it.
 const Page = ({ currentUserId }: { currentUserId: string }) => {
-  const { data } = useQuery(membersQueryOptions)
+  const { data } = useQuery(membersQueryOptions(ORG))
 
   return data ? (
     <ManagedMemberList
       currentUserId={currentUserId}
       firmName="Acme"
       members={data}
+      orgId={ORG}
     />
   ) : null
 }
@@ -207,7 +208,7 @@ describe('ManagedMemberList', () => {
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(changeMemberRole).toHaveBeenCalledWith({
-      data: { id: analyst.id, role: 'REVIEWER' }
+      data: { orgId: ORG, id: analyst.id, role: 'REVIEWER' }
     })
     await waitFor(() =>
       expect(within(rowOf('Sam Lee')).getByText('Reviewer')).toBeDefined()
@@ -228,7 +229,9 @@ describe('ManagedMemberList', () => {
     )
 
     await waitFor(() => expect(screen.queryByText('Sam Lee')).toBeNull())
-    expect(removeMember).toHaveBeenCalledWith({ data: { id: analyst.id } })
+    expect(removeMember).toHaveBeenCalledWith({
+      data: { orgId: ORG, id: analyst.id }
+    })
   })
 
   it('a last-Owner refusal shows the message in the open dialog and the row keeps its role', async () => {

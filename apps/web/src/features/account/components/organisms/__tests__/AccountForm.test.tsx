@@ -43,7 +43,7 @@ describe('AccountForm', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/account'))
     expect(updateUser).toHaveBeenCalledWith({
-      data: { name: 'Janet', imagePath: undefined }
+      data: { orgId: testUser.orgId, name: 'Janet', imagePath: undefined }
     })
     expect(fetchPresignedUrl).not.toHaveBeenCalled()
   })
@@ -58,11 +58,19 @@ describe('AccountForm', () => {
 
     await waitFor(() =>
       expect(updateUser).toHaveBeenCalledWith({
-        data: { name: 'Jane', imagePath: 'users/u1/avatar.png' }
+        data: {
+          orgId: testUser.orgId,
+          name: 'Jane',
+          imagePath: 'users/u1/avatar.png'
+        }
       })
     )
     expect(fetchPresignedUrl).toHaveBeenCalledWith({
-      data: { filename: 'avatar.png', contentType: 'image/png' }
+      data: {
+        orgId: testUser.orgId,
+        filename: 'avatar.png',
+        contentType: 'image/png'
+      }
     })
     expect(s3Upload).toHaveBeenCalledWith('https://s3.test/upload', {
       method: 'PUT',

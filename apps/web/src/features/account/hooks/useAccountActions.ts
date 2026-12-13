@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 
-import { AppError } from '@shared/config'
+import { AppError, type OrgIdParams } from '@shared/config'
 import { toast } from 'sonner'
 
 import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
@@ -11,11 +11,14 @@ import { PROTECTED_ROUTES } from '@/lib/routes'
 import { deleteUser, fetchPresignedUrl, updateUser } from '../account.functions'
 import type { UpdateProfileSchema } from '../schemas/accountForm.schema'
 
-const uploadAvatar = async (image: File | null) => {
+const uploadAvatar = async (
+  orgId: OrgIdParams['orgId'],
+  image: File | null
+) => {
   if (!image) return undefined
 
   const { presignedUrl, key } = await fetchPresignedUrl({
-    data: { filename: image.name, contentType: image.type }
+    data: { orgId, filename: image.name, contentType: image.type }
   })
   const response = await fetch(presignedUrl, {
     method: 'PUT',
@@ -27,14 +30,14 @@ const uploadAvatar = async (image: File | null) => {
   return key
 }
 
-export const useAccountActions = () => {
+export const useAccountActions = (orgId: OrgIdParams['orgId']) => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const updateProfile = useMutation({
     mutationFn: async ({ name, image }: UpdateProfileSchema) =>
       updateUser({
-        data: { name, imagePath: await uploadAvatar(image) }
+        data: { orgId, name, imagePath: await uploadAvatar(orgId, image) }
       }),
     onSuccess: async () => {
       toast.success('Profile updated successfully')
@@ -46,7 +49,7 @@ export const useAccountActions = () => {
   })
 
   const deleteAccount = useMutation({
-    mutationFn: () => leaveAndSignOut(() => deleteUser()),
+    mutationFn: () => leaveAndSignOut(() => deleteUser({ data: { orgId } })),
     onSuccess: async () => {
       toast.success('Account deleted successfully')
       await queryClient.invalidateQueries({

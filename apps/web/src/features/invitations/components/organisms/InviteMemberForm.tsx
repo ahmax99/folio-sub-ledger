@@ -14,8 +14,8 @@ import { useInvitationActions } from '../../hooks/useInvitationActions'
 import type { InviteOutcome } from '../../schemas/invitation.schema'
 import { OutcomeAlert } from '../molecules/OutcomeAlert'
 
-export const InviteMemberForm = () => {
-  const { invite } = useInvitationActions()
+export const InviteMemberForm = ({ orgId }: Readonly<{ orgId: string }>) => {
+  const { invite } = useInvitationActions(orgId)
   const [outcome, setOutcome] = useState<InviteOutcome | null>(null)
   const defaultValues: CreateInvitationBody = { email: '', role: 'ANALYST' }
   const form = useAppForm({

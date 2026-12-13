@@ -11,7 +11,7 @@ import {
 } from '../../schemas/accountForm.schema'
 
 export const AccountForm = ({ user }: Readonly<{ user: User }>) => {
-  const { updateProfile } = useAccountActions()
+  const { updateProfile } = useAccountActions(user.orgId)
   const defaultValues: UpdateProfileSchema = { name: user.name, image: null }
   const form = useAppForm({
     defaultValues,

@@ -24,6 +24,7 @@ vi.mock('@/features/auth/lib/leaveAndSignOut', () => ({
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn() } }))
 
+const ORG = '0193a000-0000-7000-8000-0000000000ff'
 const SELF = '0193a000-0000-7000-8000-000000000001'
 const OTHER = '0193a000-0000-7000-8000-000000000002'
 const other = { id: OTHER, name: 'Sam Lee', email: 'sam@acme.test' }
@@ -31,7 +32,7 @@ const other = { id: OTHER, name: 'Sam Lee', email: 'sam@acme.test' }
 const setup = async () => {
   let actions: ReturnType<typeof useMemberActions> | undefined
   const Harness = () => {
-    actions = useMemberActions({ currentUserId: SELF })
+    actions = useMemberActions({ orgId: ORG, currentUserId: SELF })
 
     return null
   }
@@ -61,9 +62,11 @@ describe('useMemberActions', () => {
     await run((a) => a.changeRole.mutateAsync({ id: OTHER, role: 'REVIEWER' }))
 
     expect(changeMemberRole).toHaveBeenCalledWith({
-      data: { id: OTHER, role: 'REVIEWER' }
+      data: { orgId: ORG, id: OTHER, role: 'REVIEWER' }
     })
-    expect(invalidatedKeys(invalidate)).toEqual([membersQueryOptions.queryKey])
+    expect(invalidatedKeys(invalidate)).toEqual([
+      membersQueryOptions(ORG).queryKey
+    ])
     expect(router.state.location.pathname).toBe('/')
     expect(toast.success).toHaveBeenCalled()
   })
@@ -80,7 +83,7 @@ describe('useMemberActions', () => {
 
     expect(invalidatedKeys(invalidate)).toEqual(
       expect.arrayContaining([
-        membersQueryOptions.queryKey,
+        membersQueryOptions(ORG).queryKey,
         sessionQueryOptions.queryKey
       ])
     )
@@ -95,7 +98,9 @@ describe('useMemberActions', () => {
 
     await run((a) => a.removeMember.mutateAsync({ id: SELF }))
 
-    expect(removeMember).toHaveBeenCalledWith({ data: { id: SELF } })
+    expect(removeMember).toHaveBeenCalledWith({
+      data: { orgId: ORG, id: SELF }
+    })
     expect(leaveAndSignOut).toHaveBeenCalledOnce()
   })
 
@@ -109,7 +114,9 @@ describe('useMemberActions', () => {
 
     const [mutation] = queryClient.getMutationCache().getAll()
     expect(mutation?.meta).toEqual({ inlineError: true })
-    expect(invalidatedKeys(invalidate)).toEqual([membersQueryOptions.queryKey])
+    expect(invalidatedKeys(invalidate)).toEqual([
+      membersQueryOptions(ORG).queryKey
+    ])
     expect(toast.success).not.toHaveBeenCalled()
     expect(leaveAndSignOut).not.toHaveBeenCalled()
   })

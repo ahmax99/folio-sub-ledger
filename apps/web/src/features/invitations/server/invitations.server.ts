@@ -11,12 +11,14 @@ import {
   type InvitationIdParams,
   type InvitationLanding,
   type InvitationList,
+  type OrgIdParams,
   AppError
 } from '@shared/config'
 
 import { logger } from '@/config/logger.server'
 import { catchAsyncError } from '@/features/error/utils/catchError'
 import { deliverInvitationEmail } from '@/features/mailing/server/invitationEmail.server'
+import { orgHeaders } from '@/lib/orgHeaders'
 import {
   serverApiClient,
   serverAuthApiClient
@@ -41,8 +43,13 @@ const ACCEPT_REFUSAL_CODES = [
 // The token must not leak through a Referer header from the landing page.
 const noReferrer = () => setResponseHeader('Referrer-Policy', 'no-referrer')
 
-export const revokeInvitation = async ({ id }: InvitationIdParams) => {
-  await serverAuthApiClient.delete(`invitations/${id}`)
+export const revokeInvitation = async (
+  orgId: OrgIdParams['orgId'],
+  { id }: InvitationIdParams
+) => {
+  await serverAuthApiClient.delete(`invitations/${id}`, {
+    headers: orgHeaders(orgId)
+  })
 }
 
 const INVITE_REFUSALS = {
@@ -55,10 +62,12 @@ const INVITE_REFUSAL_CODES = Object.keys(INVITE_REFUSALS) as Array<
 >
 
 export const inviteMember = async (
+  orgId: OrgIdParams['orgId'],
   data: CreateInvitationBody
 ): Promise<InviteOutcome> => {
   const response = await serverAuthApiClient.post('invitations', {
     json: data,
+    headers: orgHeaders(orgId),
     throwHttpErrors: (status) => !findErrorCode(INVITE_REFUSAL_CODES, status)
   })
   const refusal = findErrorCode(INVITE_REFUSAL_CODES, response.status)
@@ -87,7 +96,7 @@ export const inviteMember = async (
     )
     // Revoke, so no invitation exists that its invitee never received.
     const revoked = await catchAsyncError(
-      revokeInvitation({ id: invitation.id })
+      revokeInvitation(orgId, { id: invitation.id })
     )
     if (revoked.isErr())
       log.error(
@@ -106,11 +115,13 @@ export const inviteMember = async (
   return { status: 'sent', invitation }
 }
 
-export const listInvitations = async () => {
+export const listInvitations = async (orgId: OrgIdParams['orgId']) => {
   // Invitee emails are personal data, like the member list.
   setResponseHeader('Cache-Control', 'private, no-store')
 
-  return serverAuthApiClient.get('invitations').json<InvitationList>()
+  return serverAuthApiClient
+    .get('invitations', { headers: orgHeaders(orgId) })
+    .json<InvitationList>()
 }
 
 const lookup = async (token: string) => {

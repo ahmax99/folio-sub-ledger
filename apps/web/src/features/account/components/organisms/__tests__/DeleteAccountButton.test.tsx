@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { leaveAndSignOut } from '@/features/auth/lib/leaveAndSignOut'
 import { renderWithProviders } from '@/test/render'
 
+const ORG_ID = '0193a000-0000-7000-8000-0000000000aa'
+
 import { deleteUser } from '../../../account.functions'
 import { DeleteAccountButton } from '../DeleteAccountButton'
 
@@ -19,8 +21,10 @@ vi.mock('@/features/auth/lib/leaveAndSignOut', () => ({
 
 describe('DeleteAccountButton', () => {
   it('deletes the account and signs out after confirmation', async () => {
-    vi.mocked(deleteUser).mockResolvedValue(undefined)
-    const { user } = await renderWithProviders(<DeleteAccountButton />)
+    vi.mocked(deleteUser).mockResolvedValue({ accountDeleted: true })
+    const { user } = await renderWithProviders(
+      <DeleteAccountButton orgId={ORG_ID} />
+    )
 
     await user.click(
       screen.getByRole('button', { name: 'Delete Account Permanently' })
@@ -28,11 +32,13 @@ describe('DeleteAccountButton', () => {
     await user.click(await screen.findByRole('button', { name: /yes/i }))
 
     await waitFor(() => expect(leaveAndSignOut).toHaveBeenCalledOnce())
-    expect(deleteUser).toHaveBeenCalledOnce()
+    expect(deleteUser).toHaveBeenCalledWith({ data: { orgId: ORG_ID } })
   })
 
   it('keeps the account when the confirmation is cancelled', async () => {
-    const { user } = await renderWithProviders(<DeleteAccountButton />)
+    const { user } = await renderWithProviders(
+      <DeleteAccountButton orgId={ORG_ID} />
+    )
 
     await user.click(
       screen.getByRole('button', { name: 'Delete Account Permanently' })

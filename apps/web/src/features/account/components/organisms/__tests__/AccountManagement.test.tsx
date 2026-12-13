@@ -15,7 +15,11 @@ vi.mock('@/features/auth/auth.functions', () => ({ logout: vi.fn() }))
 describe('AccountManagement', () => {
   it('opens the profile editor', async () => {
     const { user, router } = await renderWithProviders(
-      <AccountManagement activeTab="profile" onTabChange={vi.fn()} />,
+      <AccountManagement
+        orgId="0193a000-0000-7000-8000-0000000000aa"
+        activeTab="profile"
+        onTabChange={vi.fn()}
+      />,
       { path: '/account' }
     )
 
@@ -29,7 +33,11 @@ describe('AccountManagement', () => {
   it('reports the selected tab', async () => {
     const onTabChange = vi.fn()
     const { user } = await renderWithProviders(
-      <AccountManagement activeTab="profile" onTabChange={onTabChange} />
+      <AccountManagement
+        orgId="0193a000-0000-7000-8000-0000000000aa"
+        activeTab="profile"
+        onTabChange={onTabChange}
+      />
     )
 
     await user.click(screen.getByRole('tab', { name: /danger zone/i }))
@@ -39,7 +47,11 @@ describe('AccountManagement', () => {
 
   it('shows the delete action on the danger zone tab', async () => {
     await renderWithProviders(
-      <AccountManagement activeTab="danger-zone" onTabChange={vi.fn()} />
+      <AccountManagement
+        orgId="0193a000-0000-7000-8000-0000000000aa"
+        activeTab="danger-zone"
+        onTabChange={vi.fn()}
+      />
     )
 
     expect(
@@ -49,7 +61,11 @@ describe('AccountManagement', () => {
 
   it('stacks the delete action under its text on phones, side by side from sm', async () => {
     await renderWithProviders(
-      <AccountManagement activeTab="danger-zone" onTabChange={vi.fn()} />
+      <AccountManagement
+        orgId="0193a000-0000-7000-8000-0000000000aa"
+        activeTab="danger-zone"
+        onTabChange={vi.fn()}
+      />
     )
 
     const classes = (

@@ -10,18 +10,30 @@ export const setupOrganization = createServerFn({ method: 'POST' })
   .validator(OrganizationModel.setupOrganizationBody)
   .handler(async ({ data }) => callApi(organizationApi.setupOrganization(data)))
 
-export const fetchMembers = createServerFn().handler(async () =>
-  callApi(organizationApi.listMembers())
+const memberInput = UserModel.userIdParams.extend(
+  OrganizationModel.orgIdParams.shape
 )
 
+export const fetchMembers = createServerFn()
+  .validator(OrganizationModel.orgIdParams)
+  .handler(async ({ data: { orgId } }) =>
+    callApi(organizationApi.listMembers(orgId))
+  )
+
+export const fetchCurrentMember = createServerFn()
+  .validator(OrganizationModel.orgIdParams)
+  .handler(async ({ data: { orgId } }) =>
+    callApi(organizationApi.getCurrentMember(orgId))
+  )
+
 export const changeMemberRole = createServerFn({ method: 'POST' })
-  .validator(UserModel.userIdParams.extend(UserModel.changeRoleBody.shape))
-  .handler(async ({ data: { id, role } }) =>
-    callApi(organizationApi.changeMemberRole(id, { role }))
+  .validator(memberInput.extend(UserModel.changeRoleBody.shape))
+  .handler(async ({ data: { orgId, id, role } }) =>
+    callApi(organizationApi.changeMemberRole(orgId, id, { role }))
   )
 
 export const removeMember = createServerFn({ method: 'POST' })
-  .validator(UserModel.userIdParams)
-  .handler(async ({ data: { id } }) =>
-    callApi(organizationApi.removeMember(id))
+  .validator(memberInput)
+  .handler(async ({ data: { orgId, id } }) =>
+    callApi(organizationApi.removeMember(orgId, id))
   )

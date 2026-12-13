@@ -14,8 +14,8 @@ import { PROTECTED_ROUTES } from '@/lib/routes'
 const back = { to: PROTECTED_ROUTES.ORGANIZATION_HOME, label: 'Back to Firm' }
 
 const MembersPage = () => {
-  const { data } = useSuspenseQuery(membersQueryOptions)
   const { user } = Route.useRouteContext()
+  const { data } = useSuspenseQuery(membersQueryOptions(user.orgId))
 
   return (
     <PageTemplate back={back} maxWidth="wide">
@@ -24,8 +24,9 @@ const MembersPage = () => {
           currentUserId={user.id}
           firmName={user.organization.name}
           members={data}
+          orgId={user.orgId}
         />
-        <MemberInvitations />
+        <MemberInvitations orgId={user.orgId} />
       </div>
     </PageTemplate>
   )
@@ -34,9 +35,13 @@ const MembersPage = () => {
 export const Route = createFileRoute('/_authorized/organization/members')({
   loader: ({ context }) =>
     Promise.all([
-      context.queryClient.ensureQueryData(membersQueryOptions),
+      context.queryClient.ensureQueryData(
+        membersQueryOptions(context.user.orgId)
+      ),
       getUserPermissions(context.user).can('manage', 'User') &&
-        context.queryClient.ensureQueryData(invitationsQueryOptions)
+        context.queryClient.ensureQueryData(
+          invitationsQueryOptions(context.user.orgId)
+        )
     ]),
   head: () =>
     generatePageMetadata({

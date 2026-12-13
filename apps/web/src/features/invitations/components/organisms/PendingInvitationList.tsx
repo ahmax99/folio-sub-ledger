@@ -10,8 +10,10 @@ import { RevokeInvitation } from './RevokeInvitation'
 
 const HEADING_ID = 'pending-heading'
 
-export const PendingInvitationList = () => {
-  const { data: invitations } = useSuspenseQuery(invitationsQueryOptions)
+export const PendingInvitationList = ({
+  orgId
+}: Readonly<{ orgId: string }>) => {
+  const { data: invitations } = useSuspenseQuery(invitationsQueryOptions(orgId))
 
   return (
     <section aria-labelledby={HEADING_ID} className="flex flex-col gap-4">
@@ -42,6 +44,7 @@ export const PendingInvitationList = () => {
               actions={
                 <RevokeInvitation
                   invitation={invitation}
+                  orgId={orgId}
                   // The revoked row is gone, so keep keyboard users anchored on the list.
                   onRevoked={() => document.getElementById(HEADING_ID)?.focus()}
                 />
