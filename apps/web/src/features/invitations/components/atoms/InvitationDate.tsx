@@ -1,6 +1,5 @@
+import { formatDate } from '@/utils/formatDate'
 import { cn } from '@/utils/mergeClass'
-
-import { formatInvitationDate } from '../../utils/formatInvitationDate'
 
 export const InvitationDate = ({
   iso,
@@ -11,6 +10,6 @@ export const InvitationDate = ({
     data-slot="invitation-date"
     dateTime={iso}
   >
-    {formatInvitationDate(iso)}
+    {formatDate(iso)}
   </time>
 )
