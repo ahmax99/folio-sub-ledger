@@ -15,5 +15,5 @@ export const PORTFOLIO_COPY = {
   submit: 'Create portfolio'
 } as const
 
-export const portfolioCount = (count: number) =>
-  count === 1 ? '1 portfolio' : `${count} portfolios`
+export const portfolioNoun = (count: number) =>
+  count === 1 ? 'portfolio' : 'portfolios'
