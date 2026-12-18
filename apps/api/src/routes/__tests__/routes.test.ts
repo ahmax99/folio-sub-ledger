@@ -14,6 +14,8 @@ describe('routes', () => {
         '/api/v1/images/*',
         '/api/v1/invitations/',
         '/api/v1/organizations/',
+        '/api/v1/portfolios/',
+        '/api/v1/portfolios/{id}',
         '/api/v1/users/',
         '/api/v1/users/me',
         '/api/v1/users/presigned-url'

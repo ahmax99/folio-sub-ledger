@@ -5,6 +5,7 @@ import { requestMetrics } from '@/lib/requestMetrics.js'
 import { imageController } from '@/modules/images/image.controller.js'
 import { invitationController } from '@/modules/invitations/invitation.controller.js'
 import { organizationController } from '@/modules/organizations/organization.controller.js'
+import { portfolioController } from '@/modules/portfolios/portfolio.controller.js'
 import { userController } from '@/modules/users/user.controller.js'
 
 export const routes = new Elysia({ prefix: '/api/v1' })
@@ -27,7 +28,8 @@ export const routes = new Elysia({ prefix: '/api/v1' })
           {
             name: 'Invitations',
             description: 'Member invitation endpoints'
-          }
+          },
+          { name: 'Portfolios', description: 'Client portfolio endpoints' }
         ]
       }
     })
@@ -35,4 +37,5 @@ export const routes = new Elysia({ prefix: '/api/v1' })
   .use(imageController)
   .use(invitationController)
   .use(organizationController)
+  .use(portfolioController)
   .use(userController)

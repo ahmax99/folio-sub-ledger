@@ -1,4 +1,5 @@
 import { subject } from '@casl/ability'
+import { memberRules } from '@shared/config'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { getUserPermissions } from '../permission'
@@ -57,5 +58,29 @@ describe('getUserPermissions', () => {
     expect(ability.can('update', subject('Organization', { id: 'o2' }))).toBe(
       false
     )
+  })
+
+  it('lets an owner do everything an analyst of the same firm can', () => {
+    const ability = getUserPermissions({ ...self, role: 'OWNER' })
+
+    for (const rule of memberRules({ ...self, role: 'ANALYST' }))
+      for (const action of [rule.action].flat())
+        expect(
+          ability.can(
+            action,
+            subject(rule.subject, {
+              id: self.id,
+              orgId: self.orgId,
+              ...rule.conditions
+            })
+          )
+        ).toBe(true)
+  })
+
+  it('gives a reviewer no Portfolio ability', () => {
+    const ability = getUserPermissions({ ...self, role: 'REVIEWER' })
+
+    for (const action of ['create', 'read', 'update', 'delete'] as const)
+      expect(ability.can(action, 'Portfolio')).toBe(false)
   })
 })
