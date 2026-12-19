@@ -1,3 +1,5 @@
+import { onlineManager } from '@tanstack/react-query'
+
 import { AppError, PORTFOLIO_MESSAGES } from '@shared/config'
 import { screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
@@ -49,7 +51,10 @@ beforeEach(() => {
   vi.mocked(toast.error).mockClear()
 })
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  onlineManager.setOnline(true)
+  vi.restoreAllMocks()
+})
 
 describe('CreatePortfolioDialog', () => {
   it('opens with focus in the Portfolio name field', async () => {
@@ -99,6 +104,37 @@ describe('CreatePortfolioDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalled()
     expect(showError).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('an empty or taken name returns focus to the name field', async () => {
+    vi.mocked(createPortfolio).mockResolvedValue({ status: 'name_taken' })
+    const { user, input, submit } = await setup()
+
+    await submit()
+    await screen.findByText(PORTFOLIO_MESSAGES.nameRequired)
+    expect(document.activeElement).toBe(input)
+
+    await user.type(input, NAME)
+    await submit()
+    await screen.findByText(PORTFOLIO_MESSAGES.nameTaken)
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('a create while offline runs at once instead of pausing with the dialog locked', async () => {
+    onlineManager.setOnline(false)
+    vi.mocked(createPortfolio).mockRejectedValue(new Error('Failed to fetch'))
+    const { user, input, submit } = await setup()
+
+    await user.type(input, NAME)
+    await submit()
+
+    await waitFor(() => expect(createPortfolio).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name: 'Cancel' })
+          .disabled
+      ).toBe(false)
+    )
   })
 
   it('editing the name after a 409 clears the error', async () => {

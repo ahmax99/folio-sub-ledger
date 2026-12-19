@@ -9,6 +9,8 @@ export const useCreatePortfolio = (orgId: OrgIdParams['orgId']) => {
   const queryClient = useQueryClient()
 
   return useMutation({
+    // Offline, fail at once: the default pauses the create and keeps the dialog locked.
+    networkMode: 'always',
     mutationFn: (body: PortfolioBody) =>
       createPortfolio({ data: { ...body, orgId } }),
     // Returned, so mutateAsync resolves once the list holds the new portfolio.

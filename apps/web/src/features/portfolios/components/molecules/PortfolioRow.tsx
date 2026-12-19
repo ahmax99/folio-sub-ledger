@@ -7,7 +7,9 @@ export const PortfolioRow = ({
   portfolio
 }: Readonly<{ portfolio: Portfolio }>) => (
   <TableRow>
-    <TableCell className="truncate font-medium">{portfolio.name}</TableCell>
+    <TableCell className="py-2.5 font-medium break-words">
+      {portfolio.name}
+    </TableCell>
     <TableCell className="text-right">
       <time
         className="font-mono whitespace-nowrap tabular-nums"

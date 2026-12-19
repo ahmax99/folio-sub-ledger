@@ -1,4 +1,5 @@
 import { useStore } from '@tanstack/react-form'
+import { useRef } from 'react'
 
 import {
   AppError,
@@ -36,18 +37,23 @@ export const CreatePortfolioDialog = ({
   finalFocus?: React.ComponentProps<typeof DialogContent>['finalFocus']
 }>) => {
   const create = useCreatePortfolio(orgId)
+  const nameRef = useRef<HTMLInputElement>(null)
   const defaultValues: PortfolioBody = { name: '' }
   const form = useAppForm({
     defaultValues,
     validators: { onChange: PortfolioModel.portfolioBody },
+    onSubmitInvalid: () => nameRef.current?.focus(),
     onSubmit: async ({ value, formApi }) => {
       const outcome = await create.mutateAsync(
         PortfolioModel.portfolioBody.parse(value)
       )
-      if (outcome.status === 'name_taken')
+      if (outcome.status === 'name_taken') {
+        // The submit button had focus and is disabled while submitting, which drops it.
+        nameRef.current?.focus()
         throw new AppError('CONFLICT', PORTFOLIO_MESSAGES.nameTaken, {
           name: PORTFOLIO_MESSAGES.nameTaken
         })
+      }
       formApi.reset()
       onOpenChange(false)
     }
@@ -79,6 +85,7 @@ export const CreatePortfolioDialog = ({
                     autoComplete="off"
                     label={PORTFOLIO_COPY.nameLabel}
                     placeholder={PORTFOLIO_COPY.namePlaceholder}
+                    ref={nameRef}
                   />
                 )}
               </form.AppField>

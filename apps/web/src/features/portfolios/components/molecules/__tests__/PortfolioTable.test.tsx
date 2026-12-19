@@ -31,7 +31,10 @@ describe('PortfolioTable', () => {
       </PortfolioTable>
     )
 
-    expect(screen.getByRole('cell', { name: 'Acme Trust' })).toBeDefined()
+    // Names wrap: a cut-off name could not be read anywhere else.
+    const name = screen.getByRole('cell', { name: 'Acme Trust' })
+    expect(name.className).toContain('break-words')
+    expect(name.className).not.toContain('truncate')
     const time = screen.getByText('5 Dec 2026')
     expect(time.tagName).toBe('TIME')
     expect(time.getAttribute('dateTime')).toBe(portfolio.createdAt)
