@@ -53,7 +53,11 @@ export const PortfolioList = ({ orgId }: Readonly<{ orgId: string }>) => {
       ) : (
         <PortfolioTable>
           {portfolios.map((portfolio) => (
-            <PortfolioRow key={portfolio.id} portfolio={portfolio} />
+            <PortfolioRow
+              key={portfolio.id}
+              orgId={orgId}
+              portfolio={portfolio}
+            />
           ))}
         </PortfolioTable>
       )}

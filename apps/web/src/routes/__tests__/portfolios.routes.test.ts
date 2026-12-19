@@ -4,13 +4,18 @@ import type { Role } from '@shared/config'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { portfoliosQueryOptions } from '@/features/portfolios/lib/queries'
-import { fetchPortfolios } from '@/features/portfolios/portfolios.functions'
+import {
+  fetchPortfolio,
+  fetchPortfolios
+} from '@/features/portfolios/portfolios.functions'
 import { testUser } from '@/test/fixtures'
 import { loadAt, testFirm } from '@/test/router'
 
 vi.mock('@/features/portfolios/portfolios.functions', () => ({
+  fetchPortfolio: vi.fn(),
   fetchPortfolios: vi.fn(),
-  createPortfolio: vi.fn()
+  createPortfolio: vi.fn(),
+  renamePortfolio: vi.fn()
 }))
 
 const A = testUser.orgId
@@ -35,6 +40,7 @@ const notFound = (router: Awaited<ReturnType<typeof loadAt>>['router']) =>
 beforeEach(() => {
   vi.mocked(fetchPortfolios).mockReset()
   vi.mocked(fetchPortfolios).mockResolvedValue([])
+  vi.mocked(fetchPortfolio).mockReset()
 })
 
 describe('/firms/$orgId/portfolios', () => {
@@ -83,5 +89,48 @@ describe('/firms/$orgId/portfolios', () => {
 
     expect(notFound(router)).toBe(true)
     expect(fetchPortfolios).not.toHaveBeenCalled()
+  })
+})
+
+describe('/firms/$orgId/portfolios/$portfolioId', () => {
+  const acme = portfolio('Acme Trust')
+  const path = `/firms/${A}/portfolios/${acme.id}`
+
+  it.each<Role>(['OWNER', 'ANALYST'])(
+    'an %s loads it with both ids from the URL',
+    async (role) => {
+      vi.mocked(fetchPortfolio).mockResolvedValue(acme)
+
+      const { router } = await loadAs(role, path)
+
+      expect(notFound(router)).toBe(false)
+      expect(router.state.matches.at(-1)?.status).toBe('success')
+      expect(fetchPortfolio).toHaveBeenCalledWith({
+        data: { orgId: A, portfolioId: acme.id }
+      })
+    }
+  )
+
+  it('a Reviewer opening the URL gets not-found with no portfolio call', async () => {
+    const { router } = await loadAs('REVIEWER', path)
+
+    expect(notFound(router)).toBe(true)
+    expect(fetchPortfolio).not.toHaveBeenCalled()
+    expect(fetchPortfolios).not.toHaveBeenCalled()
+  })
+
+  it('an id this firm does not have is not-found', async () => {
+    vi.mocked(fetchPortfolio).mockResolvedValue(null)
+
+    const { router } = await loadAs('OWNER', path)
+
+    expect(notFound(router)).toBe(true)
+  })
+
+  it('a malformed id is not-found and is never sent', async () => {
+    const { router } = await loadAs('OWNER', `/firms/${A}/portfolios/not-an-id`)
+
+    expect(notFound(router)).toBe(true)
+    expect(fetchPortfolio).not.toHaveBeenCalled()
   })
 })

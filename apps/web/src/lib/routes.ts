@@ -4,6 +4,7 @@ export const PROTECTED_ROUTES = {
   FIRM_HOME: '/firms/$orgId',
   FIRM_MEMBERS: '/firms/$orgId/members',
   FIRM_PORTFOLIOS: '/firms/$orgId/portfolios',
+  FIRM_PORTFOLIO: '/firms/$orgId/portfolios/$portfolioId',
   FIRM_ACCOUNT: '/firms/$orgId/account',
   FIRM_ACCOUNT_EDIT: '/firms/$orgId/account/edit',
   ORGANIZATION_SETUP: '/setup'

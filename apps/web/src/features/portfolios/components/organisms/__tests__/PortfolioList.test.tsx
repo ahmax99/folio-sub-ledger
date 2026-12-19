@@ -75,6 +75,15 @@ describe('PortfolioList', () => {
     expect(countLine()).toBe('2 portfolios')
   })
 
+  it('each row links to its own portfolio under this firm', async () => {
+    await renderList([[acme, rowan]])
+
+    for (const { id, name } of [acme, rowan])
+      expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(
+        `/firms/${A}/portfolios/${id}`
+      )
+  })
+
   it("reads '1 portfolio' for one", async () => {
     await renderList([[acme]])
 
