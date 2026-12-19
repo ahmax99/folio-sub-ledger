@@ -1,7 +1,11 @@
 import { useStore } from '@tanstack/react-form'
 
-import { AppError, type PortfolioBody, PortfolioModel } from '@shared/config'
-import { ResultAsync } from 'neverthrow'
+import {
+  AppError,
+  PORTFOLIO_MESSAGES,
+  type PortfolioBody,
+  PortfolioModel
+} from '@shared/config'
 
 import { Button } from '@/components/atoms/Button'
 import {
@@ -14,7 +18,6 @@ import {
   DialogTitle
 } from '@/components/molecules'
 import { useAppForm } from '@/lib/form'
-import { mapToAppError } from '@/lib/mapToAppError'
 
 import { PORTFOLIO_COPY } from '../../constants/portfolioCopy'
 import { useCreatePortfolio } from '../../hooks/useCreatePortfolio'
@@ -38,22 +41,15 @@ export const CreatePortfolioDialog = ({
     defaultValues,
     validators: { onChange: PortfolioModel.portfolioBody },
     onSubmit: async ({ value, formApi }) => {
-      const result = await ResultAsync.fromPromise(
-        create.mutateAsync(PortfolioModel.portfolioBody.parse(value)),
-        mapToAppError
+      const outcome = await create.mutateAsync(
+        PortfolioModel.portfolioBody.parse(value)
       )
-      if (result.isOk()) {
-        formApi.reset()
-        onOpenChange(false)
-
-        return
-      }
-      // The API sends a taken name without fields: put its fixed message on the name field.
-      if (result.error.code === 'CONFLICT')
-        throw new AppError('CONFLICT', result.error.message, {
-          name: result.error.message
+      if (outcome.status === 'name_taken')
+        throw new AppError('CONFLICT', PORTFOLIO_MESSAGES.nameTaken, {
+          name: PORTFOLIO_MESSAGES.nameTaken
         })
-      throw result.error
+      formApi.reset()
+      onOpenChange(false)
     }
   })
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting)

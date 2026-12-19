@@ -63,7 +63,10 @@ describe('createPortfolio', () => {
   it('POSTs { name } with X-Org-Id equal to the orgId passed', async () => {
     respondWith(portfolio, 201)
 
-    expect(await createPortfolio(ORG_ID, { name: NAME })).toEqual(portfolio)
+    expect(await createPortfolio(ORG_ID, { name: NAME })).toEqual({
+      status: 'created',
+      portfolio
+    })
     expect(lastRequest().method).toBe('POST')
     expect(lastRequest().url).toBe('http://api.test/portfolios')
     expect(lastRoute()).toBe('/api/v1/portfolios/')
@@ -87,15 +90,13 @@ describe('API failures', () => {
     expect(captureError).not.toHaveBeenCalled()
   })
 
-  it("a 409 maps to CONFLICT with the API's fixed message and is not captured", async () => {
+  // An error loses its code on the way to the browser; a value does not.
+  it('a 409 on create returns name_taken as a value and is not captured', async () => {
     respondWith({ error: { message: PORTFOLIO_MESSAGES.nameTaken } }, 409)
 
-    const error = (
-      await catchAsyncError(createPortfolio(ORG_ID, { name: NAME }))
-    )._unsafeUnwrapErr()
-
-    expect(error.code).toBe('CONFLICT')
-    expect(error.message).toBe(PORTFOLIO_MESSAGES.nameTaken)
+    expect(await createPortfolio(ORG_ID, { name: NAME })).toEqual({
+      status: 'name_taken'
+    })
     expect(captureError).not.toHaveBeenCalled()
   })
 

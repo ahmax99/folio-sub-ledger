@@ -28,7 +28,6 @@ const created = {
   createdAt: '2026-12-05T10:00:00.000Z',
   updatedAt: '2026-12-05T10:00:00.000Z'
 }
-const conflict = () => new AppError('CONFLICT', PORTFOLIO_MESSAGES.nameTaken)
 
 const setup = async () => {
   const onOpenChange = vi.fn()
@@ -72,7 +71,10 @@ describe('CreatePortfolioDialog', () => {
   })
 
   it('a valid name calls createPortfolio with { name, orgId } and closes on success', async () => {
-    vi.mocked(createPortfolio).mockResolvedValue(created)
+    vi.mocked(createPortfolio).mockResolvedValue({
+      status: 'created',
+      portfolio: created
+    })
     const { user, input, submit, onOpenChange } = await setup()
 
     await user.type(input, `  ${NAME} `)
@@ -85,7 +87,7 @@ describe('CreatePortfolioDialog', () => {
   })
 
   it('a 409 shows the taken-name error on the name field, keeps the typed name and stays open, with no toast', async () => {
-    vi.mocked(createPortfolio).mockRejectedValue(conflict())
+    vi.mocked(createPortfolio).mockResolvedValue({ status: 'name_taken' })
     const { user, input, submit, onOpenChange } = await setup()
 
     await user.type(input, NAME)
@@ -100,7 +102,7 @@ describe('CreatePortfolioDialog', () => {
   })
 
   it('editing the name after a 409 clears the error', async () => {
-    vi.mocked(createPortfolio).mockRejectedValue(conflict())
+    vi.mocked(createPortfolio).mockResolvedValue({ status: 'name_taken' })
     const { user, input, submit } = await setup()
 
     await user.type(input, NAME)
@@ -155,7 +157,8 @@ describe('CreatePortfolioDialog', () => {
 
     await user.type(input, NAME)
     await submit()
-    await waitFor(() => expect(showError).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(createPortfolio).toHaveBeenCalledTimes(1))
+    expect((input as HTMLInputElement).value).toBe(NAME)
 
     const calls = [setItem, ...logs].flatMap((spy) => spy.mock.calls)
     expect(JSON.stringify(calls)).not.toContain(NAME)

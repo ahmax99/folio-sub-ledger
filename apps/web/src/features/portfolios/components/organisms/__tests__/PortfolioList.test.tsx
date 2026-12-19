@@ -113,7 +113,10 @@ describe('PortfolioList', () => {
 
   it('New portfolio opens the dialog; after a successful create the new name appears without a reload', async () => {
     const { user } = await renderList([[], [rowan]])
-    vi.mocked(createPortfolio).mockResolvedValue(rowan)
+    vi.mocked(createPortfolio).mockResolvedValue({
+      status: 'created',
+      portfolio: rowan
+    })
 
     await user.click(screen.getByRole('button', { name: 'New portfolio' }))
     await user.type(await screen.findByLabelText('Portfolio name'), rowan.name)

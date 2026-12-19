@@ -14,7 +14,7 @@ export const PortfolioTable = ({
       <TableHeader className="bg-muted [&_th]:text-muted-foreground">
         <TableRow>
           <TableHead scope="col">Name</TableHead>
-          <TableHead className="w-28 text-right" scope="col">
+          <TableHead className="w-30 text-right" scope="col">
             Created
           </TableHead>
         </TableRow>

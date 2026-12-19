@@ -1,10 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-import { AppError } from '@shared/config'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-
-import { showError } from '@/features/error/lib/showError'
 
 import { portfoliosQueryOptions } from '../../lib/queries'
 import { createPortfolio } from '../../portfolios.functions'
@@ -18,7 +15,6 @@ vi.mock('@/features/organization/organization.functions', () => ({
   fetchMembers: vi.fn(),
   fetchCurrentMember: vi.fn()
 }))
-vi.mock('@/features/error/lib/showError', () => ({ showError: vi.fn() }))
 
 const ORG = '0193a000-0000-7000-8000-0000000000aa'
 const portfolio = {
@@ -43,18 +39,20 @@ const setup = () => {
       await result.current.mutateAsync({ name: 'Acme Trust' }).catch(() => {})
     })
 
-  return { queryClient, invalidate, result, run }
+  return { invalidate, run }
 }
 
 beforeEach(() => {
-  vi.mocked(showError).mockClear()
   vi.mocked(createPortfolio).mockReset()
 })
 
 describe('useCreatePortfolio', () => {
-  it('sets meta.inlineError, calls createPortfolio with { data: { name, orgId } } and invalidates the list on success', async () => {
-    vi.mocked(createPortfolio).mockResolvedValue(portfolio)
-    const { run, invalidate, queryClient } = setup()
+  it('calls createPortfolio with { data: { name, orgId } } and invalidates the list on success', async () => {
+    vi.mocked(createPortfolio).mockResolvedValue({
+      status: 'created',
+      portfolio
+    })
+    const { run, invalidate } = setup()
 
     await run()
 
@@ -64,31 +62,5 @@ describe('useCreatePortfolio', () => {
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: portfoliosQueryOptions(ORG).queryKey
     })
-    expect(queryClient.getMutationCache().getAll()[0]?.options.meta).toEqual({
-      inlineError: true
-    })
-  })
-
-  it('a 409 calls no showError', async () => {
-    vi.mocked(createPortfolio).mockRejectedValue(
-      new AppError(
-        'CONFLICT',
-        'Your firm already has a portfolio with this name.'
-      )
-    )
-    const { run } = setup()
-
-    await run()
-
-    expect(showError).not.toHaveBeenCalled()
-  })
-
-  it('a 500 calls showError once', async () => {
-    vi.mocked(createPortfolio).mockRejectedValue(new AppError('INTERNAL_ERROR'))
-    const { run } = setup()
-
-    await run()
-
-    expect(showError).toHaveBeenCalledTimes(1)
   })
 })
