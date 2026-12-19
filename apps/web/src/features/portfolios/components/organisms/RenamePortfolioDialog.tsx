@@ -32,7 +32,7 @@ export const RenamePortfolioDialog = ({
     <PortfolioNameDialog
       {...dialog}
       copy={COPY}
-      defaultName={portfolio.name}
+      currentName={portfolio.name}
       onSave={save}
     />
   )

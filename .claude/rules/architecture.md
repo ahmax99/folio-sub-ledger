@@ -78,7 +78,7 @@ TanStack Start (file-based TanStack Router, SSR via Nitro). The app is a **BFF**
 - `atoms/` — primitives (Button, Input, Label, Skeleton, Spinner…); CVA for variants; root element marked `data-slot="<name>"`.
 - `molecules/` — composites of atoms (Card, Avatar, AlertDialog, Tabs…); may expose named subcomponents (e.g. `Card` + `CardHeader` + `CardContent` from one file).
 - `organisms/` — complex interactive components combining molecules (Field, ActionButton); may own local state and handlers.
-- `layout/` — page structure blocks (`PageTemplate`, `PageHeader`, `RouteError`/`NotFound`).
+- `layout/` — page structure blocks (`PageTemplate`, `PageHeader`, `RouteError`/`NotFound`, and `SignedInNotFound` for not-found under the app header).
 - `common/` — marketing/cross-page sections (`HeroSection`, `FeatureSection`). `layout/` and `common/` exist only in `src/components/`.
 
 Feature components live in `features/<name>/components/{atoms,molecules,organisms}/`, never directly in `components/` and never in `src/components/`. Pick the layer by what the component does ([ADR](../../docs/decisions/2026-12-06-atomic-layers-for-feature-components.md)):

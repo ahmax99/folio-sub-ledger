@@ -93,6 +93,18 @@ afterEach(() => {
 })
 
 describe('RenamePortfolioDialog', () => {
+  it('keeps the current name in view, and in the dialog description, while another is typed', async () => {
+    const { open, type } = await setup()
+    await type(await open(), NEW_NAME)
+
+    expect(screen.getByText(`Current name: ${portfolio.name}`)).toBeDefined()
+    expect(
+      screen.getByRole('dialog', {
+        description: new RegExp(`Current name: ${portfolio.name}$`)
+      })
+    ).toBeDefined()
+  })
+
   it('opens with focus in the field, filled with the current name', async () => {
     const { input } = await setup()
 

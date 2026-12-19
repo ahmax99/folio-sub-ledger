@@ -21,11 +21,6 @@ export const CreatePortfolioDialog = ({
   const create = useCreatePortfolio(orgId)
 
   return (
-    <PortfolioNameDialog
-      {...dialog}
-      copy={COPY}
-      defaultName=""
-      onSave={create.mutateAsync}
-    />
+    <PortfolioNameDialog {...dialog} copy={COPY} onSave={create.mutateAsync} />
   )
 }

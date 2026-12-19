@@ -20,7 +20,7 @@ import {
 } from '@/components/molecules'
 import { useAppForm } from '@/lib/form'
 
-import { PORTFOLIO_COPY } from '../../constants/portfolioCopy'
+import { currentNameLine, PORTFOLIO_COPY } from '../../constants/portfolioCopy'
 import type {
   CreatePortfolioOutcome,
   RenamePortfolioOutcome
@@ -34,20 +34,20 @@ export const PortfolioNameDialog = ({
   onOpenChange,
   finalFocus,
   copy,
-  defaultName,
+  currentName = '',
   onSave
 }: Readonly<{
   open: boolean
   onOpenChange: (open: boolean) => void
   finalFocus?: React.ComponentProps<typeof DialogContent>['finalFocus']
   copy: { title: string; description: string; submit: string }
-  defaultName: string
+  currentName?: string
   onSave: (
     body: PortfolioBody
   ) => Promise<CreatePortfolioOutcome | RenamePortfolioOutcome>
 }>) => {
   const nameRef = useRef<HTMLInputElement>(null)
-  const defaultValues: PortfolioBody = { name: defaultName }
+  const defaultValues: PortfolioBody = { name: currentName }
   const form = useAppForm({
     defaultValues,
     validators: { onChange: PortfolioModel.portfolioBody },
@@ -78,7 +78,14 @@ export const PortfolioNameDialog = ({
       <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
+          <DialogDescription>
+            {copy.description}{' '}
+            {currentName && (
+              <span className="text-foreground mt-2 block wrap-anywhere">
+                {currentNameLine(currentName)}
+              </span>
+            )}
+          </DialogDescription>
         </DialogHeader>
         <form.AppForm>
           <form.Form>

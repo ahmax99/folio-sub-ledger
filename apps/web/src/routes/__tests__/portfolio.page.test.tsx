@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 
-import type { Portfolio } from '@shared/config'
+import type { Portfolio, Role } from '@shared/config'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -60,10 +60,13 @@ const member = (orgId: string, name: string) => ({
   organization: { id: orgId, name }
 })
 
-const open = async (path: string) => {
+const open = async (path: string, role: Role = 'OWNER') => {
   const { router, queryClient } = await loadAt(path, {
-    firms: [testFirm, { id: B, name: SOUTHGATE, role: 'OWNER' }],
-    members: [member(A, NORTHWIND), member(B, SOUTHGATE)]
+    firms: [
+      { ...testFirm, role },
+      { id: B, name: SOUTHGATE, role: 'OWNER' }
+    ],
+    members: [{ ...member(A, NORTHWIND), role }, member(B, SOUTHGATE)]
   })
   const user = userEvent.setup()
   render(
@@ -147,6 +150,31 @@ describe('the portfolio page', () => {
       expect(shown()).toEqual(first)
       expect(document.querySelector('[data-slot="route-error"]')).toBeNull()
     }
+    expect(captureError).not.toHaveBeenCalled()
+  })
+
+  it('a Reviewer gets the very page an unknown id gives, with the header and a way to their firms', async () => {
+    const shown = () =>
+      document.querySelector('[data-slot="not-found"]')?.innerHTML
+    // An Owner in firm B and a Reviewer in firm A.
+    const page = await open(pathTo(B, UNKNOWN), 'REVIEWER')
+    await heading('Page not found')
+    const unknown = shown()
+
+    await page.go(pathTo(A, acme.id))
+    await heading('Page not found')
+
+    expect(shown()).toBe(unknown)
+    expect(
+      screen.getByText(
+        "This page doesn't exist, or you don't have access to it. If you need access, ask an Owner of your firm."
+      )
+    ).toBeDefined()
+    expect(
+      screen.getByText('Go to your firms').closest('a')?.getAttribute('href')
+    ).toBe('/firms')
+    expect(document.querySelector('header')?.textContent).toContain(NORTHWIND)
+    expect(fetchPortfolio).toHaveBeenCalledTimes(1)
     expect(captureError).not.toHaveBeenCalled()
   })
 

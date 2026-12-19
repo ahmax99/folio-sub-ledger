@@ -2,7 +2,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 
 import { PortfolioModel } from '@shared/config'
 
-import { NotFound, PageTemplate, RouteError } from '@/components/layout'
+import { PageTemplate, RouteError, SignedInNotFound } from '@/components/layout'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
 import { PortfolioDetailSkeleton } from '@/features/portfolios/components/molecules/PortfolioDetailSkeleton'
 import { PortfolioDetail } from '@/features/portfolios/components/organisms/PortfolioDetail'
@@ -85,6 +85,6 @@ export const Route = createFileRoute(
     </PortfolioFrame>
   ),
   // Without it, this route's errorComponent catches the not-found a failed rename throws.
-  notFoundComponent: NotFound,
+  notFoundComponent: SignedInNotFound,
   component: PortfolioPage
 })

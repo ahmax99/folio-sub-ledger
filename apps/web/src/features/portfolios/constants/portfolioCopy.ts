@@ -24,7 +24,9 @@ export const PORTFOLIO_COPY = {
 export const clientOf = (firmName: string) => `Client of ${firmName}`
 
 export const noSourcesBody = (portfolioName: string) =>
-  `A source is a wallet or exchange account that belongs to this client. ${portfolioName} has none in Folio yet.`
+  `A source is a wallet or exchange account that belongs to this client. ${portfolioName} has none, because adding sources isn't available in Folio yet.`
+
+export const currentNameLine = (name: string) => `Current name: ${name}`
 
 export const portfolioNoun = (count: number) =>
   count === 1 ? 'portfolio' : 'portfolios'
