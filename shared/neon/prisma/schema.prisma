@@ -25,6 +25,7 @@ model Organization {
   name        String
   users       User[]
   invitations Invitation[]
+  portfolios  Portfolio[]
   createdAt   DateTime     @default(now()) @map("created_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
 
@@ -79,4 +80,18 @@ model Invitation {
   @@index([orgId, status, expiresAt])
   @@index([orgId, createdAt])
   @@map("invitations")
+}
+
+// One client's set of books (docs/decisions/2026-12-18-portfolio-is-one-reporting-entity.md).
+// The migration adds a unique index on (org_id, lower(name)); Prisma cannot express it.
+model Portfolio {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  orgId        String       @map("org_id") @db.Uuid
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name         String
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@unique([orgId, id])
+  @@map("portfolios")
 }

@@ -12,6 +12,7 @@ type AppSubjects =
       Organization: Prisma.OrganizationGetPayload<object>
       User: Prisma.UserGetPayload<object>
       Invitation: Prisma.InvitationGetPayload<object>
+      Portfolio: Prisma.PortfolioGetPayload<object>
     }>
 
 export type AppAbility = Ability<

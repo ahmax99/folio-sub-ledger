@@ -6,7 +6,11 @@ export type PermissionAction =
   | 'update'
   | 'delete'
   | 'manage'
-export type PermissionSubject = 'Organization' | 'User' | 'Invitation'
+export type PermissionSubject =
+  | 'Organization'
+  | 'User'
+  | 'Invitation'
+  | 'Portfolio'
 
 export interface MemberRule {
   action: PermissionAction | PermissionAction[]
@@ -33,6 +37,14 @@ export const memberRules = (
       conditions: { id: member.id }
     }
   ]
+
+  // Practitioner work for Owners and Analysts; Reviewers get portfolio access in R5. No role deletes one.
+  if (member.role !== 'REVIEWER')
+    rules.push({
+      action: ['create', 'read', 'update'],
+      subject: 'Portfolio',
+      conditions: { orgId: member.orgId }
+    })
 
   // Owners keep every member rule and gain these (ADR 2026-11-21-owners-get-analyst-abilities).
   if (member.role === 'OWNER')

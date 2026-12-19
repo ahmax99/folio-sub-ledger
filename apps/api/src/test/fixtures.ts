@@ -121,8 +121,11 @@ export const seedInvitation = async (
   return { invitation, token, tokenHash }
 }
 
-// The access-change audit entries a test captured from a `logger.info` spy.
-export const accessLines = (info: { mock: { calls: unknown[][] } }) =>
+// The audit entries with this `msg` a test captured from a `logger.info` spy.
+export const infoLines = (
+  info: { mock: { calls: unknown[][] } },
+  msg: string
+) =>
   info.mock.calls
     .map(([line]) => line)
     .filter(
@@ -130,5 +133,12 @@ export const accessLines = (info: { mock: { calls: unknown[][] } }) =>
         typeof line === 'object' &&
         line !== null &&
         'msg' in line &&
-        line.msg === 'Member access changed'
+        line.msg === msg
     )
+
+// The access-change audit entries a test captured from a `logger.info` spy.
+export const accessLines = (info: { mock: { calls: unknown[][] } }) =>
+  infoLines(info, 'Member access changed')
+
+export const seedPortfolio = (orgId: string, name: string) =>
+  ownerPrisma.portfolio.create({ data: { orgId, name } })

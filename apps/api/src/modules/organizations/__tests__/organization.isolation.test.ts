@@ -63,6 +63,50 @@ describe('row-level security', () => {
     expect(rows).toEqual([{ org_id: a.orgId }])
   })
 
+  it('returns only the current firm portfolios to folio_app', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    await ownerPrisma.portfolio.createMany({
+      data: [a, b].map(({ orgId }) => ({ orgId, name: 'Acme' }))
+    })
+
+    const rows = await asApp(
+      a.orgId,
+      (tx) => tx.$queryRaw<{ org_id: string }[]>`SELECT org_id FROM portfolios`
+    )
+
+    expect(rows).toEqual([{ org_id: a.orgId }])
+  })
+
+  it('returns no portfolio rows to folio_app when app.org_id is unset', async () => {
+    const { orgId } = await seedOwner('test-token', 'Firm A')
+    await ownerPrisma.portfolio.create({ data: { orgId, name: 'Acme' } })
+
+    const rows = await asApp(
+      null,
+      (tx) => tx.$queryRaw<{ id: string }[]>`SELECT id FROM portfolios`
+    )
+
+    expect(rows).toEqual([])
+  })
+
+  it('rejects a portfolio insert into another firm', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+
+    await expect(
+      asApp(
+        a.orgId,
+        (tx) =>
+          tx.$executeRaw`INSERT INTO portfolios (id, org_id, name, updated_at)
+          VALUES (gen_random_uuid(), ${b.orgId}, 'Acme', now())`
+      )
+    ).rejects.toThrow()
+    expect(
+      await ownerPrisma.portfolio.count({ where: { orgId: b.orgId } })
+    ).toBe(0)
+  })
+
   it('returns no rows to folio_app when app.org_id is unset', async () => {
     await seedOwner('test-token', 'Firm A')
 

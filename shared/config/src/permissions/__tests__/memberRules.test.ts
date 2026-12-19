@@ -5,6 +5,7 @@ import { memberRules } from '../memberRules.js'
 
 const owner = { id: 'u1', orgId: 'o1', role: 'OWNER' } as const
 const analyst = { id: 'u1', orgId: 'o1', role: 'ANALYST' } as const
+const reviewer = { id: 'u1', orgId: 'o1', role: 'REVIEWER' } as const
 const colleague = { id: 'u2', orgId: 'o1' }
 const stranger = { id: 'u3', orgId: 'o2' }
 
@@ -74,9 +75,55 @@ describe('memberRules', () => {
     expect(ability.can('delete', subject('User', colleague))).toBe(false)
   })
 
-  it('a REVIEWER gets the same rules as an ANALYST', () => {
-    expect(memberRules({ ...analyst, role: 'REVIEWER' })).toEqual(
-      memberRules(analyst)
+  it("an ANALYST and an OWNER can create, read and update Portfolios in their firm but not another firm's", () => {
+    for (const member of [analyst, owner]) {
+      const ability = abilityOf(member)
+
+      for (const action of ['create', 'read', 'update'] as const) {
+        expect(ability.can(action, subject('Portfolio', { orgId: 'o1' }))).toBe(
+          true
+        )
+        expect(ability.can(action, subject('Portfolio', { orgId: 'o2' }))).toBe(
+          false
+        )
+      }
+    }
+  })
+
+  it('nobody can delete a Portfolio', () => {
+    for (const member of [analyst, owner, reviewer])
+      expect(
+        abilityOf(member).can('delete', subject('Portfolio', { orgId: 'o1' }))
+      ).toBe(false)
+  })
+
+  it('a REVIEWER has no Portfolio ability', () => {
+    const ability = abilityOf(reviewer)
+
+    for (const action of ['create', 'read', 'update', 'delete'] as const) {
+      expect(ability.can(action, 'Portfolio')).toBe(false)
+      expect(ability.can(action, subject('Portfolio', { orgId: 'o1' }))).toBe(
+        false
+      )
+    }
+  })
+
+  it('a REVIEWER gets the ANALYST rules minus every Portfolio rule', () => {
+    expect(memberRules(reviewer)).toEqual(
+      memberRules(analyst).filter((rule) => rule.subject !== 'Portfolio')
     )
+  })
+
+  it('an Owner can do everything an Analyst of the same firm can', () => {
+    const ability = abilityOf(owner)
+
+    for (const rule of memberRules(analyst))
+      for (const action of [rule.action].flat())
+        expect(
+          ability.can(
+            action,
+            subject(rule.subject, { orgId: analyst.orgId, ...rule.conditions })
+          )
+        ).toBe(true)
   })
 })
