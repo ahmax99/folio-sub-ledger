@@ -34,7 +34,7 @@ export const FirmSwitcher = ({
         render={
           <Button
             aria-label={`Switch firm, current: ${user.organization.name}`}
-            className="min-w-0"
+            className="min-w-0 shrink"
             disabled={switchFirm.isPending}
             size="sm"
             variant="ghost"

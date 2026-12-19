@@ -1,4 +1,4 @@
-// Word for word from the spec's Design section; it defines a portfolio as one client's books.
+// Word for word from the specs' Design sections; it defines a portfolio as one client's books.
 export const PORTFOLIO_COPY = {
   title: 'Portfolios',
   emptyTitle: 'No portfolios yet',
@@ -12,8 +12,21 @@ export const PORTFOLIO_COPY = {
   namePlaceholder: 'e.g. Rowan Street Dental LLC',
   nameHelp: "Usually the client's legal name.",
   cancel: 'Cancel',
-  submit: 'Create portfolio'
+  submit: 'Create portfolio',
+  back: 'Back to Portfolios',
+  rename: 'Rename portfolio',
+  renameDescription:
+    'Only the name changes. Everything in the portfolio stays the same.',
+  renameSubmit: 'Save name',
+  noSourcesTitle: 'No sources yet'
 } as const
+
+export const clientOf = (firmName: string) => `Client of ${firmName}`
+
+export const noSourcesBody = (portfolioName: string) =>
+  `A source is a wallet or exchange account that belongs to this client. ${portfolioName} has none, because adding sources isn't available in Folio yet.`
+
+export const currentNameLine = (name: string) => `Current name: ${name}`
 
 export const portfolioNoun = (count: number) =>
   count === 1 ? 'portfolio' : 'portfolios'

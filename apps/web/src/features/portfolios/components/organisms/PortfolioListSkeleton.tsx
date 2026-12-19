@@ -21,7 +21,7 @@ export const PortfolioListSkeleton = () => (
           <TableCell>
             <Skeleton className={`h-4 ${width}`} />
           </TableCell>
-          <TableCell>
+          <TableCell className="pr-10 pl-0">
             <Skeleton className="ml-auto h-4 w-20" />
           </TableCell>
         </TableRow>

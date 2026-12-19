@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { captureError } from '@/features/error/utils/captureError'
 import { renderWithProviders } from '@/test/render'
 
-import { NotFound, RouteError } from '../RouteError'
+import { NotFound, RouteError, SignedInNotFound } from '../RouteError'
 
 vi.mock('@/features/error/utils/captureError', () => ({
   captureError: vi.fn()
@@ -92,5 +92,24 @@ describe('NotFound', () => {
       document.querySelector('[data-slot="not-found"]')?.className ?? ''
     expect(className).toContain('min-h-screen')
     expect(className).not.toContain('4rem')
+  })
+})
+
+describe('SignedInNotFound', () => {
+  it('names both reasons without saying which, and links to the firms', async () => {
+    await renderWithProviders(<SignedInNotFound />)
+
+    expect(screen.getByText(/doesn't exist, or you don't have/)).toBeDefined()
+    expect(
+      screen.getByText('Go to your firms').closest('a')?.getAttribute('href')
+    ).toBe('/firms')
+  })
+
+  it('leaves room for the header it renders under', async () => {
+    await renderWithProviders(<SignedInNotFound />)
+
+    expect(
+      document.querySelector('[data-slot="not-found"]')?.className
+    ).toContain('4rem')
   })
 })

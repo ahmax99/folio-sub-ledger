@@ -28,6 +28,8 @@ import { Route as AuthorizedFirmsOrgIdMembersRouteImport } from './routes/_autho
 import { Route as AuthorizedFirmsOrgIdPortfoliosRouteImport } from './routes/_authorized/firms/$orgId/portfolios'
 import { Route as AuthorizedFirmsOrgIdAccountIndexRouteImport } from './routes/_authorized/firms/$orgId/account/index'
 import { Route as AuthorizedFirmsOrgIdAccountEditRouteImport } from './routes/_authorized/firms/$orgId/account/edit'
+import { Route as AuthorizedFirmsOrgIdPortfoliosIndexRouteImport } from './routes/_authorized/firms/$orgId/portfolios/index'
+import { Route as AuthorizedFirmsOrgIdPortfoliosPortfolioIdRouteImport } from './routes/_authorized/firms/$orgId/portfolios/$portfolioId'
 
 const AuthorizedRoute = AuthorizedRouteImport.update({
   id: '/_authorized',
@@ -127,6 +129,18 @@ const AuthorizedFirmsOrgIdAccountEditRoute =
     path: '/account/edit',
     getParentRoute: () => AuthorizedFirmsOrgIdRoute,
   } as any)
+const AuthorizedFirmsOrgIdPortfoliosIndexRoute =
+  AuthorizedFirmsOrgIdPortfoliosIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthorizedFirmsOrgIdPortfoliosRoute,
+  } as any)
+const AuthorizedFirmsOrgIdPortfoliosPortfolioIdRoute =
+  AuthorizedFirmsOrgIdPortfoliosPortfolioIdRouteImport.update({
+    id: '/$portfolioId',
+    path: '/$portfolioId',
+    getParentRoute: () => AuthorizedFirmsOrgIdPortfoliosRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
@@ -142,10 +156,12 @@ export interface FileRoutesByFullPath {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/firms/': typeof AuthorizedFirmsIndexRoute
   '/firms/$orgId/members': typeof AuthorizedFirmsOrgIdMembersRoute
-  '/firms/$orgId/portfolios': typeof AuthorizedFirmsOrgIdPortfoliosRoute
+  '/firms/$orgId/portfolios': typeof AuthorizedFirmsOrgIdPortfoliosRouteWithChildren
   '/firms/$orgId/': typeof AuthorizedFirmsOrgIdIndexRoute
   '/firms/$orgId/account/edit': typeof AuthorizedFirmsOrgIdAccountEditRoute
+  '/firms/$orgId/portfolios/$portfolioId': typeof AuthorizedFirmsOrgIdPortfoliosPortfolioIdRoute
   '/firms/$orgId/account/': typeof AuthorizedFirmsOrgIdAccountIndexRoute
+  '/firms/$orgId/portfolios/': typeof AuthorizedFirmsOrgIdPortfoliosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
@@ -160,10 +176,11 @@ export interface FileRoutesByTo {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/firms': typeof AuthorizedFirmsIndexRoute
   '/firms/$orgId/members': typeof AuthorizedFirmsOrgIdMembersRoute
-  '/firms/$orgId/portfolios': typeof AuthorizedFirmsOrgIdPortfoliosRoute
   '/firms/$orgId': typeof AuthorizedFirmsOrgIdIndexRoute
   '/firms/$orgId/account/edit': typeof AuthorizedFirmsOrgIdAccountEditRoute
+  '/firms/$orgId/portfolios/$portfolioId': typeof AuthorizedFirmsOrgIdPortfoliosPortfolioIdRoute
   '/firms/$orgId/account': typeof AuthorizedFirmsOrgIdAccountIndexRoute
+  '/firms/$orgId/portfolios': typeof AuthorizedFirmsOrgIdPortfoliosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -182,10 +199,12 @@ export interface FileRoutesById {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/_authorized/firms/': typeof AuthorizedFirmsIndexRoute
   '/_authorized/firms/$orgId/members': typeof AuthorizedFirmsOrgIdMembersRoute
-  '/_authorized/firms/$orgId/portfolios': typeof AuthorizedFirmsOrgIdPortfoliosRoute
+  '/_authorized/firms/$orgId/portfolios': typeof AuthorizedFirmsOrgIdPortfoliosRouteWithChildren
   '/_authorized/firms/$orgId/': typeof AuthorizedFirmsOrgIdIndexRoute
   '/_authorized/firms/$orgId/account/edit': typeof AuthorizedFirmsOrgIdAccountEditRoute
+  '/_authorized/firms/$orgId/portfolios/$portfolioId': typeof AuthorizedFirmsOrgIdPortfoliosPortfolioIdRoute
   '/_authorized/firms/$orgId/account/': typeof AuthorizedFirmsOrgIdAccountIndexRoute
+  '/_authorized/firms/$orgId/portfolios/': typeof AuthorizedFirmsOrgIdPortfoliosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -206,7 +225,9 @@ export interface FileRouteTypes {
     | '/firms/$orgId/portfolios'
     | '/firms/$orgId/'
     | '/firms/$orgId/account/edit'
+    | '/firms/$orgId/portfolios/$portfolioId'
     | '/firms/$orgId/account/'
+    | '/firms/$orgId/portfolios/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -221,10 +242,11 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/firms'
     | '/firms/$orgId/members'
-    | '/firms/$orgId/portfolios'
     | '/firms/$orgId'
     | '/firms/$orgId/account/edit'
+    | '/firms/$orgId/portfolios/$portfolioId'
     | '/firms/$orgId/account'
+    | '/firms/$orgId/portfolios'
   id:
     | '__root__'
     | '/_authorized'
@@ -245,7 +267,9 @@ export interface FileRouteTypes {
     | '/_authorized/firms/$orgId/portfolios'
     | '/_authorized/firms/$orgId/'
     | '/_authorized/firms/$orgId/account/edit'
+    | '/_authorized/firms/$orgId/portfolios/$portfolioId'
     | '/_authorized/firms/$orgId/account/'
+    | '/_authorized/firms/$orgId/portfolios/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -395,12 +419,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthorizedFirmsOrgIdAccountEditRouteImport
       parentRoute: typeof AuthorizedFirmsOrgIdRoute
     }
+    '/_authorized/firms/$orgId/portfolios/': {
+      id: '/_authorized/firms/$orgId/portfolios/'
+      path: '/'
+      fullPath: '/firms/$orgId/portfolios/'
+      preLoaderRoute: typeof AuthorizedFirmsOrgIdPortfoliosIndexRouteImport
+      parentRoute: typeof AuthorizedFirmsOrgIdPortfoliosRoute
+    }
+    '/_authorized/firms/$orgId/portfolios/$portfolioId': {
+      id: '/_authorized/firms/$orgId/portfolios/$portfolioId'
+      path: '/$portfolioId'
+      fullPath: '/firms/$orgId/portfolios/$portfolioId'
+      preLoaderRoute: typeof AuthorizedFirmsOrgIdPortfoliosPortfolioIdRouteImport
+      parentRoute: typeof AuthorizedFirmsOrgIdPortfoliosRoute
+    }
   }
 }
 
+interface AuthorizedFirmsOrgIdPortfoliosRouteChildren {
+  AuthorizedFirmsOrgIdPortfoliosPortfolioIdRoute: typeof AuthorizedFirmsOrgIdPortfoliosPortfolioIdRoute
+  AuthorizedFirmsOrgIdPortfoliosIndexRoute: typeof AuthorizedFirmsOrgIdPortfoliosIndexRoute
+}
+
+const AuthorizedFirmsOrgIdPortfoliosRouteChildren: AuthorizedFirmsOrgIdPortfoliosRouteChildren =
+  {
+    AuthorizedFirmsOrgIdPortfoliosPortfolioIdRoute:
+      AuthorizedFirmsOrgIdPortfoliosPortfolioIdRoute,
+    AuthorizedFirmsOrgIdPortfoliosIndexRoute:
+      AuthorizedFirmsOrgIdPortfoliosIndexRoute,
+  }
+
+const AuthorizedFirmsOrgIdPortfoliosRouteWithChildren =
+  AuthorizedFirmsOrgIdPortfoliosRoute._addFileChildren(
+    AuthorizedFirmsOrgIdPortfoliosRouteChildren,
+  )
+
 interface AuthorizedFirmsOrgIdRouteChildren {
   AuthorizedFirmsOrgIdMembersRoute: typeof AuthorizedFirmsOrgIdMembersRoute
-  AuthorizedFirmsOrgIdPortfoliosRoute: typeof AuthorizedFirmsOrgIdPortfoliosRoute
+  AuthorizedFirmsOrgIdPortfoliosRoute: typeof AuthorizedFirmsOrgIdPortfoliosRouteWithChildren
   AuthorizedFirmsOrgIdIndexRoute: typeof AuthorizedFirmsOrgIdIndexRoute
   AuthorizedFirmsOrgIdAccountEditRoute: typeof AuthorizedFirmsOrgIdAccountEditRoute
   AuthorizedFirmsOrgIdAccountIndexRoute: typeof AuthorizedFirmsOrgIdAccountIndexRoute
@@ -408,7 +464,8 @@ interface AuthorizedFirmsOrgIdRouteChildren {
 
 const AuthorizedFirmsOrgIdRouteChildren: AuthorizedFirmsOrgIdRouteChildren = {
   AuthorizedFirmsOrgIdMembersRoute: AuthorizedFirmsOrgIdMembersRoute,
-  AuthorizedFirmsOrgIdPortfoliosRoute: AuthorizedFirmsOrgIdPortfoliosRoute,
+  AuthorizedFirmsOrgIdPortfoliosRoute:
+    AuthorizedFirmsOrgIdPortfoliosRouteWithChildren,
   AuthorizedFirmsOrgIdIndexRoute: AuthorizedFirmsOrgIdIndexRoute,
   AuthorizedFirmsOrgIdAccountEditRoute: AuthorizedFirmsOrgIdAccountEditRoute,
   AuthorizedFirmsOrgIdAccountIndexRoute: AuthorizedFirmsOrgIdAccountIndexRoute,

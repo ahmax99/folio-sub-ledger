@@ -5,6 +5,7 @@ import { type ErrorComponentProps, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 import { captureError } from '@/features/error/utils/captureError'
+import { PROTECTED_ROUTES } from '@/lib/routes'
 import { cn } from '@/utils/mergeClass'
 
 import { Button } from '../atoms/Button'
@@ -70,5 +71,23 @@ export const NotFound = () => (
   >
     <h1 className="text-3xl font-semibold">Page not found</h1>
     <ButtonLink to="/">Go home</ButtonLink>
+  </article>
+)
+
+// For not-found inside the app header. One text for every cause, so it never confirms that a record exists.
+export const SignedInNotFound = () => (
+  <article
+    className={cn(
+      'flex flex-col items-center gap-4 text-center',
+      FILL_CLASSES.viewport
+    )}
+    data-slot="not-found"
+  >
+    <h1 className="text-3xl font-semibold">Page not found</h1>
+    <p className="text-muted-foreground max-w-md">
+      This page doesn't exist, or you don't have access to it. If you need
+      access, ask an Owner of your firm.
+    </p>
+    <ButtonLink to={PROTECTED_ROUTES.FIRMS}>Go to your firms</ButtonLink>
   </article>
 )
