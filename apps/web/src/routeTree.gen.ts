@@ -25,6 +25,7 @@ import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as AuthorizedFirmsOrgIdIndexRouteImport } from './routes/_authorized/firms/$orgId/index'
 import { Route as AuthorizedFirmsOrgIdMembersRouteImport } from './routes/_authorized/firms/$orgId/members'
+import { Route as AuthorizedFirmsOrgIdPortfoliosRouteImport } from './routes/_authorized/firms/$orgId/portfolios'
 import { Route as AuthorizedFirmsOrgIdAccountIndexRouteImport } from './routes/_authorized/firms/$orgId/account/index'
 import { Route as AuthorizedFirmsOrgIdAccountEditRouteImport } from './routes/_authorized/firms/$orgId/account/edit'
 
@@ -108,6 +109,12 @@ const AuthorizedFirmsOrgIdMembersRoute =
     path: '/members',
     getParentRoute: () => AuthorizedFirmsOrgIdRoute,
   } as any)
+const AuthorizedFirmsOrgIdPortfoliosRoute =
+  AuthorizedFirmsOrgIdPortfoliosRouteImport.update({
+    id: '/portfolios',
+    path: '/portfolios',
+    getParentRoute: () => AuthorizedFirmsOrgIdRoute,
+  } as any)
 const AuthorizedFirmsOrgIdAccountIndexRoute =
   AuthorizedFirmsOrgIdAccountIndexRouteImport.update({
     id: '/account/',
@@ -135,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/firms/': typeof AuthorizedFirmsIndexRoute
   '/firms/$orgId/members': typeof AuthorizedFirmsOrgIdMembersRoute
+  '/firms/$orgId/portfolios': typeof AuthorizedFirmsOrgIdPortfoliosRoute
   '/firms/$orgId/': typeof AuthorizedFirmsOrgIdIndexRoute
   '/firms/$orgId/account/edit': typeof AuthorizedFirmsOrgIdAccountEditRoute
   '/firms/$orgId/account/': typeof AuthorizedFirmsOrgIdAccountIndexRoute
@@ -152,6 +160,7 @@ export interface FileRoutesByTo {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/firms': typeof AuthorizedFirmsIndexRoute
   '/firms/$orgId/members': typeof AuthorizedFirmsOrgIdMembersRoute
+  '/firms/$orgId/portfolios': typeof AuthorizedFirmsOrgIdPortfoliosRoute
   '/firms/$orgId': typeof AuthorizedFirmsOrgIdIndexRoute
   '/firms/$orgId/account/edit': typeof AuthorizedFirmsOrgIdAccountEditRoute
   '/firms/$orgId/account': typeof AuthorizedFirmsOrgIdAccountIndexRoute
@@ -173,6 +182,7 @@ export interface FileRoutesById {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/_authorized/firms/': typeof AuthorizedFirmsIndexRoute
   '/_authorized/firms/$orgId/members': typeof AuthorizedFirmsOrgIdMembersRoute
+  '/_authorized/firms/$orgId/portfolios': typeof AuthorizedFirmsOrgIdPortfoliosRoute
   '/_authorized/firms/$orgId/': typeof AuthorizedFirmsOrgIdIndexRoute
   '/_authorized/firms/$orgId/account/edit': typeof AuthorizedFirmsOrgIdAccountEditRoute
   '/_authorized/firms/$orgId/account/': typeof AuthorizedFirmsOrgIdAccountIndexRoute
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/firms/'
     | '/firms/$orgId/members'
+    | '/firms/$orgId/portfolios'
     | '/firms/$orgId/'
     | '/firms/$orgId/account/edit'
     | '/firms/$orgId/account/'
@@ -210,6 +221,7 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/firms'
     | '/firms/$orgId/members'
+    | '/firms/$orgId/portfolios'
     | '/firms/$orgId'
     | '/firms/$orgId/account/edit'
     | '/firms/$orgId/account'
@@ -230,6 +242,7 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/_authorized/firms/'
     | '/_authorized/firms/$orgId/members'
+    | '/_authorized/firms/$orgId/portfolios'
     | '/_authorized/firms/$orgId/'
     | '/_authorized/firms/$orgId/account/edit'
     | '/_authorized/firms/$orgId/account/'
@@ -361,6 +374,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthorizedFirmsOrgIdMembersRouteImport
       parentRoute: typeof AuthorizedFirmsOrgIdRoute
     }
+    '/_authorized/firms/$orgId/portfolios': {
+      id: '/_authorized/firms/$orgId/portfolios'
+      path: '/portfolios'
+      fullPath: '/firms/$orgId/portfolios'
+      preLoaderRoute: typeof AuthorizedFirmsOrgIdPortfoliosRouteImport
+      parentRoute: typeof AuthorizedFirmsOrgIdRoute
+    }
     '/_authorized/firms/$orgId/account/': {
       id: '/_authorized/firms/$orgId/account/'
       path: '/account'
@@ -380,6 +400,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthorizedFirmsOrgIdRouteChildren {
   AuthorizedFirmsOrgIdMembersRoute: typeof AuthorizedFirmsOrgIdMembersRoute
+  AuthorizedFirmsOrgIdPortfoliosRoute: typeof AuthorizedFirmsOrgIdPortfoliosRoute
   AuthorizedFirmsOrgIdIndexRoute: typeof AuthorizedFirmsOrgIdIndexRoute
   AuthorizedFirmsOrgIdAccountEditRoute: typeof AuthorizedFirmsOrgIdAccountEditRoute
   AuthorizedFirmsOrgIdAccountIndexRoute: typeof AuthorizedFirmsOrgIdAccountIndexRoute
@@ -387,6 +408,7 @@ interface AuthorizedFirmsOrgIdRouteChildren {
 
 const AuthorizedFirmsOrgIdRouteChildren: AuthorizedFirmsOrgIdRouteChildren = {
   AuthorizedFirmsOrgIdMembersRoute: AuthorizedFirmsOrgIdMembersRoute,
+  AuthorizedFirmsOrgIdPortfoliosRoute: AuthorizedFirmsOrgIdPortfoliosRoute,
   AuthorizedFirmsOrgIdIndexRoute: AuthorizedFirmsOrgIdIndexRoute,
   AuthorizedFirmsOrgIdAccountEditRoute: AuthorizedFirmsOrgIdAccountEditRoute,
   AuthorizedFirmsOrgIdAccountIndexRoute: AuthorizedFirmsOrgIdAccountIndexRoute,

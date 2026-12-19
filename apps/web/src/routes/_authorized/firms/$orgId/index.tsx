@@ -1,9 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { ButtonLink } from '@/components/atoms/ButtonLink'
 import { PageTemplate } from '@/components/layout'
 import { generatePageMetadata } from '@/features/metadata/utils/generatePageMetadata'
-import { PROTECTED_ROUTES } from '@/lib/routes'
+import { FirmHomeLinks } from '@/features/organization/components/organisms/FirmHomeLinks'
 
 const OrganizationHomePage = () => {
   const { user } = Route.useRouteContext()
@@ -15,17 +14,9 @@ const OrganizationHomePage = () => {
           {user.organization.name}
         </h1>
         <p className="text-muted-foreground">
-          Your firm is ready. Client portfolios and transactions will appear
-          here.
+          Your firm is ready. Client transactions will appear here.
         </p>
-        <ButtonLink
-          className="self-start"
-          params={{ orgId: user.orgId }}
-          to={PROTECTED_ROUTES.FIRM_MEMBERS}
-          variant="outline"
-        >
-          View members
-        </ButtonLink>
+        <FirmHomeLinks orgId={user.orgId} />
       </div>
     </PageTemplate>
   )
