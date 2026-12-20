@@ -19,14 +19,19 @@ const DropdownMenuContent = ({
   className,
   align = 'end',
   sideOffset = 4,
+  collisionPadding,
   ...props
 }: MenuPrimitive.Popup.Props &
-  Pick<MenuPrimitive.Positioner.Props, 'align' | 'sideOffset'>) => {
+  Pick<
+    MenuPrimitive.Positioner.Props,
+    'align' | 'collisionPadding' | 'sideOffset'
+  >) => {
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
         align={align}
         className="isolate z-50 outline-none"
+        collisionPadding={collisionPadding}
         sideOffset={sideOffset}
       >
         <MenuPrimitive.Popup

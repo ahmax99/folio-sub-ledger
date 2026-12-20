@@ -23,9 +23,9 @@ const other: FirmSummary = {
   role: 'ANALYST'
 }
 
-const open = async () => {
+const open = async (firms = [current, other]) => {
   const rendered = await renderWithProviders(
-    <FirmSwitcher firms={[current, other]} user={testUser} />
+    <FirmSwitcher firms={firms} user={testUser} />
   )
   await rendered.user.click(
     screen.getByRole('button', { name: 'Switch firm, current: Acme' })
@@ -52,6 +52,17 @@ describe('FirmSwitcher', () => {
         .getByRole('menuitemradio', { name: /Acme/ })
         .getAttribute('aria-checked')
     ).toBe('true')
+  })
+
+  // jsdom has no layout, so the classes that wrap the name stand in for it.
+  it('shows a long firm name in full in the open menu', async () => {
+    const name = 'Harrington Whitlock Abernathy '.repeat(4).slice(0, 100)
+    await open([current, { ...other, name }])
+
+    const label = await screen.findByText(name.trim())
+
+    expect(label.className).toContain('wrap-anywhere')
+    expect(label.className).not.toContain('truncate')
   })
 
   it('selecting a firm calls recordFirmSwitch with fromOrgId = current and orgId = target, then navigates to /firms/<target>', async () => {
