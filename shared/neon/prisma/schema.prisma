@@ -47,6 +47,7 @@ model User {
   invitationsSent     Invitation[] @relation("InvitationInvitedBy")
   invitationsAccepted Invitation[] @relation("InvitationAcceptedBy")
   invitationsRevoked  Invitation[] @relation("InvitationRevokedBy")
+  portfoliosCreated   Portfolio[]  @relation("PortfolioCreatedBy")
 
   @@unique([orgId, id])
   @@unique([orgId, cognitoSub])
@@ -83,14 +84,17 @@ model Invitation {
 }
 
 // One client's set of books (docs/decisions/2026-12-18-portfolio-is-one-reporting-entity.md).
-// The migration adds a unique index on (org_id, lower(name)); Prisma cannot express it.
+// The migrations add a unique index on (org_id, lower(name)) and rewrite the creator FK to
+// ON DELETE SET NULL (created_by_member_id); Prisma cannot express either.
 model Portfolio {
-  id           String       @id @default(uuid(7)) @db.Uuid
-  orgId        String       @map("org_id") @db.Uuid
-  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  name         String
-  createdAt    DateTime     @default(now()) @map("created_at")
-  updatedAt    DateTime     @updatedAt @map("updated_at")
+  id                String       @id @default(uuid(7)) @db.Uuid
+  orgId             String       @map("org_id") @db.Uuid
+  organization      Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name              String
+  createdByMemberId String?      @map("created_by_member_id") @db.Uuid
+  createdBy         User?        @relation("PortfolioCreatedBy", fields: [orgId, createdByMemberId], references: [orgId, id], onDelete: SetNull)
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
 
   @@unique([orgId, id])
   @@map("portfolios")

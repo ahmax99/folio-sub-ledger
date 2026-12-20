@@ -39,6 +39,10 @@ const rename = (
   orgId?: string
 ) => call('PATCH', `/portfolios/${id}`, { token, body, orgId })
 
+const storedCreator = async (id: string) =>
+  (await ownerPrisma.portfolio.findUniqueOrThrow({ where: { id } }))
+    .createdByMemberId
+
 const invalidNames = [
   ['empty', { name: '' }],
   ['whitespace-only', { name: '   ' }],
@@ -85,6 +89,34 @@ describe('POST /portfolios', () => {
     await addAnalyst(orgId)
 
     expect((await create({ name: 'Acme' }, 'analyst-token')).status).toBe(201)
+  })
+
+  it('stores the calling Owner or Analyst as the creator', async () => {
+    const owner = await seedOwner()
+    const analyst = await addAnalyst(owner.orgId)
+
+    const byOwner = (await (await create({ name: 'A' })).json()) as Portfolio
+    const byAnalyst = (await (
+      await create({ name: 'B' }, 'analyst-token')
+    ).json()) as Portfolio
+
+    expect(await storedCreator(byOwner.id)).toBe(owner.id)
+    expect(await storedCreator(byAnalyst.id)).toBe(analyst.id)
+  })
+
+  it('ignores a creator in the body', async () => {
+    const owner = await seedOwner()
+    const analyst = await addAnalyst(owner.orgId)
+
+    const body = (await (
+      await create({
+        name: 'Acme',
+        createdByMemberId: analyst.id,
+        created_by_member_id: analyst.id
+      })
+    ).json()) as Portfolio
+
+    expect(await storedCreator(body.id)).toBe(owner.id)
   })
 
   it('by a Reviewer returns 403 and writes no row', async () => {
@@ -356,6 +388,42 @@ describe('GET /portfolios/:id', () => {
   })
 })
 
+describe('portfolio responses', () => {
+  it.each([
+    ['with a creator', true],
+    ['with no creator', false]
+  ])(
+    'for a portfolio %s have exactly id, name, createdAt and updatedAt',
+    async (_label, hasCreator) => {
+      const { id: memberId, orgId } = await seedOwner()
+      const { id } = await seedPortfolio(
+        orgId,
+        'Acme',
+        hasCreator ? memberId : undefined
+      )
+      const token = 'test-token'
+
+      const [listed] = (await (
+        await call('GET', '/portfolios', { token })
+      ).json()) as PortfolioList
+      const bodies = [
+        listed,
+        await (await call('GET', `/portfolios/${id}`, { token })).json(),
+        await (await rename(id, { name: 'Acme 2' })).json(),
+        await (await create({ name: 'Other' })).json()
+      ]
+
+      for (const body of bodies)
+        expect(Object.keys(body as Portfolio).sort()).toEqual([
+          'createdAt',
+          'id',
+          'name',
+          'updatedAt'
+        ])
+    }
+  )
+})
+
 describe('PATCH /portfolios/:id', () => {
   it('renames "Acme LLC" to "Acme Holdings LLC", keeping id, createdAt and firm', async () => {
     const { orgId } = await seedOwner()
@@ -382,6 +450,20 @@ describe('PATCH /portfolios/:id', () => {
         where: { id: portfolio.id }
       })
     ).toMatchObject({ orgId, name: 'Acme Holdings LLC' })
+  })
+
+  it('by another member keeps the creator', async () => {
+    const owner = await seedOwner()
+    await addAnalyst(owner.orgId)
+    const portfolio = await seedPortfolio(owner.orgId, 'Acme', owner.id)
+
+    await rename(portfolio.id, { name: 'Acme 2' }, 'analyst-token')
+
+    expect(
+      await ownerPrisma.portfolio.findUniqueOrThrow({
+        where: { id: portfolio.id }
+      })
+    ).toMatchObject({ name: 'Acme 2', createdByMemberId: owner.id })
   })
 
   it('by an Analyst succeeds', async () => {
