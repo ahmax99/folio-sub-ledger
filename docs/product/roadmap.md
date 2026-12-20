@@ -49,12 +49,12 @@ Design runs alongside the build, not as a separate phase. R0 sets up the foundat
 
 ## R2 · Data in
 
-- Status: next
+- Status: now (story 2.1 is done; the rest waits for the "Before the rest of R2" decisions)
 - Outcome: An Analyst creates a portfolio per client and imports Ethereum wallets and exchange CSVs, and can see whether the data is complete.
 - Depends on: R1
 - Rough size: 5 to 7 weekends
 - Scope:
-  - Portfolios nested inside org scoping (story 2.1)
+  - Portfolios nested inside org scoping (story 2.1; done: #155, #156, #157)
   - Core data model: accounts/sources, canonical events with a unique hash, prices with source and timestamp, exact decimal quantities
   - Exchange CSV import first, then Ethereum ingestion
   - Coverage panel and untracked-counterparty warning (story 2.4)
@@ -129,6 +129,6 @@ Design runs alongside the build, not as a separate phase. R0 sets up the foundat
 
 ## Decisions needed before an item starts
 
-- **Before R2:** FIFO lot pooling per portfolio+asset or per wallet/account, MVP jurisdiction (US only or also UK), and the default fee policy. These shape the data model.
+- **Before the rest of R2, in this order:** (1) MVP jurisdiction (US federal only, or also UK), held as a per-portfolio attribute; (2) lot-pool scope inside a portfolio, as the jurisdiction requires; (3) fee policy (tax treatment follows the jurisdiction, journal treatment is a firm setting). Also, before the sources story: how joint filers and jointly held wallets map to portfolios. These shape the data model. Nothing pools or matches across portfolios (ADR `2026-12-18-portfolio-is-one-reporting-entity.md`).
 - **Before R3:** `unknown` vs `unclassified` as the no-evidence label.
 - **Before R7:** data residency (US only or EU too) and the audit target (SOC 2 and/or SOC 1).

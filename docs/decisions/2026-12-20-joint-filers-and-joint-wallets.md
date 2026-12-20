@@ -1,8 +1,8 @@
 # One portfolio per spouse, and a separate one for jointly owned accounts
 
-- Status: Proposed
+- Status: Accepted
 - Proposed: 2026-12-20 by accounting-domain-expert
-- Accepted:
+- Accepted: 2026-12-20 by Ahmad Danish (owner, accepted in the sprint-planner session)
 - Supersedes: none
 
 ## Context
