@@ -1,8 +1,8 @@
 # Lots pool per asset and per account inside a portfolio
 
-- Status: Proposed
+- Status: Accepted
 - Proposed: 2026-12-20 by accounting-domain-expert
-- Accepted:
+- Accepted: 2026-12-20 by Ahmad Danish (owner, accepted in the sprint-planner session)
 - Supersedes: none
 
 ## Context
