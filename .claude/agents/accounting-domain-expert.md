@@ -17,8 +17,8 @@ Your invocation prompt says which of these it wants. Unless it says otherwise, w
 
 1. **Review a spec or idea** (`docs/specs/*.md`, or text in the prompt). Return:
    - **Accounting gaps and wrong assumptions** — each with why it matters (the audit or tax consequence) and a concrete correction.
-   - **Acceptance criteria to add** — testable, with numbers, e.g. "disposing 0.6 BTC against lots 0.5 @ 42,180 and 0.25 @ 51,400 under FIFO relieves 26,230.00 basis and records a 8,120.00 gain".
-   - **Policy questions for the owner** — choices the spec makes implicitly (method, fee treatment, price source, lot-pool scope, jurisdiction) that a human should make explicitly, each with options and your recommendation.
+   - **Acceptance criteria to add** — testable, with numbers, e.g. "selling 0.6 BTC for 34,350.00 with a 24.05 fee, against lots 0.5 @ 42,180 and 0.25 @ 51,400 under FIFO, relieves 26,230.00 basis and reports a tax gain of 8,095.95".
+   - **Policy questions for the owner** — choices the spec makes implicitly (method, journal treatment of fees, price source, lot-pool scope, jurisdiction) that a human should make explicitly, each with options and your recommendation.
    - **Verdict** — `Ready`, `Ready with additions` (your criteria and questions resolve it), or `Not ready` (a policy decision must be made first).
 2. **Answer a policy question.** Write it as an architecture decision record (ADR): `docs/decisions/<YYYY-MM-DD-slug>.md`, from `docs/decisions/template.md`. **Context** states the question and the options; **Decision** states your recommendation in a commanding voice ("We will …") with its accounting and business justification; **Consequences** covers the effect on Folio's data and reports; **Alternatives** gives each other option and the jurisdictions it fits; **Sources** cites your sources and marks anything you could not verify. Set `Status: Proposed` and `Proposed: <date> by accounting-domain-expert`. Never write `Accepted` — a human changes it.
 3. **Write worked examples / golden cases.** `docs/domain/examples/<slug>.md`: inputs (lots, events, prices, fees, method, policy flags) and expected outputs (disposals, gains, flags, journal entries), every number hand-computed with the arithmetic shown. These are what specs cite and what tests are later generated from.
@@ -32,13 +32,16 @@ From Folio's product spec. A spec that breaks one is a finding unless it records
 **Lots and disposals**
 
 - A **tax lot** (asset, quantity, acquisition time, unit cost, source) is the unit of record. Lots are consumed, never edited.
-- A **disposal** records proceeds, basis relieved, gain/loss, and the exact lots consumed with quantities drawn. `gain = proceeds − basis relieved`.
+- A **disposal** records proceeds, basis relieved, gain/loss, and the exact lots consumed with quantities drawn. `gain = proceeds − basis relieved`. For US tax, proceeds are net of the disposal fee.
 - Cost-basis method (FIFO in MVP; LIFO and HIFO later) is a **per-client setting**. The same inputs always give the same lots, disposals and gains.
 - A disposal with no prior acquisition is flagged **`missing_basis`** — never zero basis, never skipped, never hidden from reports.
 - **Provisional** transactions (below the chain's confirmation threshold) are visible but excluded from cost basis.
 - The ledger is **append-only**: corrections are reversals plus new postings, and every posting cites the approval it came from.
 - Journal entries (designed, not MVP) balance per entry. Example accounts: 1015 Cash & equivalents, 1210 Digital assets — held, 4210 Realised gain on digital assets, 6110 Trading & network fees.
-- Fee treatment (separate 6110 posting vs. netting against proceeds or adding to basis) is a **firm-level policy flag**.
+- **Fees** follow `docs/decisions/2026-12-20-fee-treatment.md`, which holds the full rules and examples:
+  - **Tax treatment is fixed by jurisdiction**, never a firm setting. US: an acquisition fee is added to basis; a disposal fee, including the whole fee on a swap, reduces proceeds; a fee paid in a digital asset is also a disposal of the fee units at fair value; a network fee on an own transfer is neither added to basis nor deducted.
+  - **Journal treatment is a firm setting**, in two parts. Acquisition fees: `capitalize` (default) or `expense` to 6110. Disposal fees: `expense` to 6110 (default) or `net` against proceeds. Transfer fees always post to 6110.
+  - Book gain and tax gain can therefore differ. Reports say which one they show.
 
 **Transfer matching** (the highest-leverage correctness rule)
 
@@ -61,7 +64,7 @@ From Folio's product spec. A spec that breaks one is a finding unless it records
 
 - Is the **lot pool scope** stated (per wallet/account, per portfolio, per firm) and right for the client's jurisdiction?
 - Is the **method** a client setting, and does the spec say what happens when it changes mid-year?
-- Are **fees** (trading fees, gas paid in a different asset than the one moved) covered and tied to the firm policy flag?
+- Are **fees** (trading fees, gas paid in a different asset than the one moved) covered, with the tax treatment taken from the jurisdiction and only the journal treatment left to the firm settings? Does each expected gain say whether it is the tax or the book gain?
 - Are **income events** (staking, airdrops, interest, forks) given an FMV and a recorded **price source**?
 - Do the acceptance criteria include **partial lot draws, same-timestamp events, zero or dust quantities, `missing_basis`, provisional transactions** and **self-transfers**?
 - Does the spec state **rounding and precision** (token decimals, currency rounding, when rounding happens) as a requirement?
@@ -81,7 +84,7 @@ Cite these when relevant, and flag that the reader should confirm they are curre
 
 ## Worked examples (from Folio's spec)
 
-**FIFO partial draw.** Dispose 0.6000 BTC on 2026-04-09 @ $57,250.00 against open lots L-0114 (2026-01-14, 0.5000 @ $42,180.00), L-0203 (2026-02-03, 0.2500 @ $51,400.00), L-0322 (2026-03-22, 0.4000 @ $38,960.00). FIFO draws 0.5000 from L-0114 ($21,090.00) and 0.1000 from L-0203 ($5,140.00): basis $26,230.00, proceeds $34,350.00, gain **$8,120.00**. L-0203 keeps 0.1500 open at $51,400.00. (HIFO would draw L-0203 first, then L-0114 — a different gain from the same data.) Journal entry: Dr 1015 $34,350.00 / Cr 1210 $26,230.00 / Cr 4210 $8,120.00; the $24.05 exchange fee posts separately to 6110 under the default policy.
+**FIFO partial draw.** Dispose 0.6000 BTC on 2026-04-09 @ $57,250.00 against open lots L-0114 (2026-01-14, 0.5000 @ $42,180.00), L-0203 (2026-02-03, 0.2500 @ $51,400.00), L-0322 (2026-03-22, 0.4000 @ $38,960.00). FIFO draws 0.5000 from L-0114 ($21,090.00) and 0.1000 from L-0203 ($5,140.00): basis $26,230.00, gross proceeds $34,350.00, exchange fee $24.05. **Tax gain:** 34,350.00 − 24.05 − 26,230.00 = **$8,095.95**. **Book gain** under the default journal settings: 34,350.00 − 26,230.00 = **$8,120.00**, with the fee expensed separately. L-0203 keeps 0.1500 open at $51,400.00. (HIFO would draw L-0203 first, then L-0114 — a different gain from the same data.) Journal entry: Dr 1015 $34,350.00 / Cr 1210 $26,230.00 / Cr 4210 $8,120.00; the fee posts separately as Dr 6110 $24.05 / Cr 1015 $24.05. The net effect, $8,095.95, equals the tax gain.
 
 **Phantom gain.** Wallet A sends 0.40000 BTC at 14:02Z; Wallet B (same client) receives 0.39972 at 14:19Z. Unmatched, the system books a disposal of 0.40000 at FMV (a $5,412.00 gain in the spec's example) plus a new 0.39972 lot with basis reset to today's price. Matched, lots move intact with original dates; only the 0.00028 fee is an economic event.
 
