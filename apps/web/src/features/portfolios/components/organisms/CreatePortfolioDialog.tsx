@@ -6,7 +6,8 @@ import { PortfolioNameDialog } from './PortfolioNameDialog'
 const COPY = {
   title: PORTFOLIO_COPY.dialogTitle,
   description: PORTFOLIO_COPY.dialogDescription,
-  submit: PORTFOLIO_COPY.submit
+  submit: PORTFOLIO_COPY.submit,
+  failed: PORTFOLIO_COPY.createFailed
 }
 
 export const CreatePortfolioDialog = ({

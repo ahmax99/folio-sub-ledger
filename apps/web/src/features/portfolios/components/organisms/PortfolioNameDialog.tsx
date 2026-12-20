@@ -1,5 +1,5 @@
 import { useStore } from '@tanstack/react-form'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 import {
   AppError,
@@ -7,9 +7,12 @@ import {
   type PortfolioBody,
   PortfolioModel
 } from '@shared/config'
+import { TriangleAlertIcon } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
 import {
+  Alert,
+  AlertDescription,
   Dialog,
   DialogClose,
   DialogContent,
@@ -40,20 +43,31 @@ export const PortfolioNameDialog = ({
   open: boolean
   onOpenChange: (open: boolean) => void
   finalFocus?: React.ComponentProps<typeof DialogContent>['finalFocus']
-  copy: { title: string; description: string; submit: string }
+  // With `failed`, a save that fails shows it here; without it, the caller's mutation reports the error.
+  copy: { title: string; description: string; submit: string; failed?: string }
   currentName?: string
   onSave: (
     body: PortfolioBody
   ) => Promise<CreatePortfolioOutcome | RenamePortfolioOutcome>
 }>) => {
   const nameRef = useRef<HTMLInputElement>(null)
+  const [hasFailed, setHasFailed] = useState(false)
   const defaultValues: PortfolioBody = { name: currentName }
   const form = useAppForm({
     defaultValues,
     validators: { onChange: PortfolioModel.portfolioBody },
     onSubmitInvalid: () => nameRef.current?.focus(),
     onSubmit: async ({ value, formApi }) => {
-      const outcome = await onSave(PortfolioModel.portfolioBody.parse(value))
+      setHasFailed(false)
+      const outcome = await onSave(
+        PortfolioModel.portfolioBody.parse(value)
+      ).catch((error: unknown) => {
+        if (copy.failed) {
+          setHasFailed(true)
+          nameRef.current?.focus()
+        }
+        throw error
+      })
       if (outcome.status === 'name_taken') {
         // The submit button had focus and is disabled while submitting, which drops it.
         nameRef.current?.focus()
@@ -70,6 +84,7 @@ export const PortfolioNameDialog = ({
   const close = (next: boolean) => {
     if (next || isSubmitting) return
     form.reset()
+    setHasFailed(false)
     onOpenChange(false)
   }
 
@@ -105,6 +120,12 @@ export const PortfolioNameDialog = ({
                 {PORTFOLIO_COPY.nameHelp}
               </p>
             </div>
+            {hasFailed && (
+              <Alert role="alert" variant="destructive">
+                <TriangleAlertIcon aria-hidden="true" />
+                <AlertDescription>{copy.failed}</AlertDescription>
+              </Alert>
+            )}
             <DialogFooter>
               <DialogClose
                 disabled={isSubmitting}
