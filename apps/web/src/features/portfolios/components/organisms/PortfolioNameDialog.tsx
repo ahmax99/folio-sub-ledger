@@ -56,6 +56,7 @@ export const PortfolioNameDialog = ({
   const form = useAppForm({
     defaultValues,
     validators: { onChange: PortfolioModel.portfolioBody },
+    listeners: { onChange: () => setHasFailed(false) },
     onSubmitInvalid: () => nameRef.current?.focus(),
     onSubmit: async ({ value, formApi }) => {
       setHasFailed(false)

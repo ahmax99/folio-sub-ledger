@@ -288,6 +288,15 @@ describe('a failed create', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('hides the message once the name is edited', async () => {
+    const { user, input } = await failOnce(new Error('Failed to fetch'))
+
+    await user.type(input, ' II')
+
+    await waitFor(() => expect(screen.queryByText(FAILED)).toBeNull())
+    expect(input.value).toBe(`${NAME} II`)
+  })
+
   it('leaves no message behind when the dialog is closed and opened again', async () => {
     const { user, open } = await failOnce(new Error('Failed to fetch'))
 
