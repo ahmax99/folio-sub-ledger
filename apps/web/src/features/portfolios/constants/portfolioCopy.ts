@@ -13,6 +13,8 @@ export const PORTFOLIO_COPY = {
   nameHelp: "Usually the client's legal name.",
   cancel: 'Cancel',
   submit: 'Create portfolio',
+  createFailed:
+    "We couldn't create this portfolio. Check your connection and try again.",
   back: 'Back to Portfolios',
   rename: 'Rename portfolio',
   renameDescription:

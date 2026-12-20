@@ -1,4 +1,5 @@
-import { onlineManager } from '@tanstack/react-query'
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { AppError, PORTFOLIO_MESSAGES } from '@shared/config'
 import { screen, waitFor } from '@testing-library/react'
@@ -6,6 +7,7 @@ import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { showError } from '@/features/error/lib/showError'
+import { createQueryClient } from '@/lib/queryClient'
 import { renderWithProviders } from '@/test/render'
 
 import { createPortfolio } from '../../../portfolios.functions'
@@ -43,6 +45,46 @@ const setup = async () => {
     )
 
   return { ...rendered, onOpenChange, input, submit }
+}
+
+const FAILED =
+  "We couldn't create this portfolio. Check your connection and try again."
+
+const Harness = () => {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <button onClick={() => setOpen(true)} type="button">
+        Open
+      </button>
+      <CreatePortfolioDialog onOpenChange={setOpen} open={open} orgId={ORG} />
+    </>
+  )
+}
+
+// Opens the dialog, types NAME and submits it once with `error` as the result.
+const failOnce = async (error: Error) => {
+  vi.mocked(createPortfolio).mockRejectedValueOnce(error)
+  const { user } = await renderWithProviders(
+    // The app's own client, so a failure takes the real reporting path.
+    <QueryClientProvider client={createQueryClient()}>
+      <Harness />
+    </QueryClientProvider>
+  )
+  const open = async () => {
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+
+    return screen.findByLabelText<HTMLInputElement>('Portfolio name')
+  }
+  const submit = () =>
+    user.click(screen.getByRole('button', { name: /^Create portfolio/ }))
+  const input = await open()
+  await user.type(input, NAME)
+  await submit()
+  const alert = await screen.findByRole('alert')
+
+  return { user, open, input, submit, alert }
 }
 
 beforeEach(() => {
@@ -198,6 +240,81 @@ describe('CreatePortfolioDialog', () => {
 
     const calls = [setItem, ...logs].flatMap((spy) => spy.mock.calls)
     expect(JSON.stringify(calls)).not.toContain(NAME)
+    expect(screen.getByRole('alert').textContent).not.toContain(NAME)
     expect(window.location.href).not.toContain('Rowan')
+  })
+})
+
+describe('a failed create', () => {
+  it.each([
+    ['no connection', new Error('Failed to fetch')],
+    ['a server error', new AppError('INTERNAL_ERROR')]
+  ])(
+    'after %s shows the fixed message in the dialog, with no error screen or toast',
+    async (_label, error) => {
+      const { alert } = await failOnce(error)
+
+      expect(alert.textContent).toBe(FAILED)
+      expect(screen.getByRole('dialog').contains(alert)).toBe(true)
+      expect(showError).not.toHaveBeenCalled()
+      expect(toast.error).not.toHaveBeenCalled()
+    }
+  )
+
+  it('keeps the typed name and focuses the field, which is not invalid', async () => {
+    const { input } = await failOnce(new Error('Failed to fetch'))
+
+    expect(input.value).toBe(NAME)
+    await waitFor(() => expect(document.activeElement).toBe(input))
+    expect(input.getAttribute('aria-invalid')).not.toBe('true')
+  })
+
+  it('can be retried: the message goes while the create runs, then the dialog closes', async () => {
+    const { submit } = await failOnce(new Error('Failed to fetch'))
+    const second =
+      Promise.withResolvers<Awaited<ReturnType<typeof createPortfolio>>>()
+    vi.mocked(createPortfolio).mockReturnValueOnce(second.promise)
+
+    await submit()
+
+    await waitFor(() => expect(createPortfolio).toHaveBeenCalledTimes(2))
+    expect(createPortfolio).toHaveBeenLastCalledWith({
+      data: { name: NAME, orgId: ORG }
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    second.resolve({ status: 'created', portfolio: created })
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('hides the message once the name is edited', async () => {
+    const { user, input } = await failOnce(new Error('Failed to fetch'))
+
+    await user.type(input, ' II')
+
+    await waitFor(() => expect(screen.queryByText(FAILED)).toBeNull())
+    expect(input.value).toBe(`${NAME} II`)
+  })
+
+  it('leaves no message behind when the dialog is closed and opened again', async () => {
+    const { user, open } = await failOnce(new Error('Failed to fetch'))
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const input = await open()
+
+    expect(screen.queryByText(FAILED)).toBeNull()
+    expect(input.value).toBe('')
+  })
+
+  it('followed by a taken name shows only the field error', async () => {
+    const { submit } = await failOnce(new Error('Failed to fetch'))
+    vi.mocked(createPortfolio).mockResolvedValueOnce({ status: 'name_taken' })
+
+    await submit()
+
+    await screen.findByText(PORTFOLIO_MESSAGES.nameTaken)
+    expect(screen.queryByText(FAILED)).toBeNull()
   })
 })

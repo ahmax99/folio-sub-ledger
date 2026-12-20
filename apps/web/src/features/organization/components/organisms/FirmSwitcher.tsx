@@ -49,7 +49,11 @@ export const FirmSwitcher = ({
         </Badge>
         <ChevronsUpDown aria-hidden className="text-muted-foreground" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-56">
+      <DropdownMenuContent
+        align="start"
+        className="max-sm:w-[calc(100vw-2rem)] sm:w-72"
+        collisionPadding={16}
+      >
         <DropdownMenuRadioGroup
           onValueChange={(orgId: string) => {
             if (orgId !== user.orgId) switchFirm.mutate(orgId)
@@ -58,9 +62,15 @@ export const FirmSwitcher = ({
         >
           <DropdownMenuLabel>Your firms</DropdownMenuLabel>
           {firms.map((firm) => (
-            <DropdownMenuRadioItem closeOnClick key={firm.id} value={firm.id}>
-              <span className="min-w-0 flex-1 truncate">{firm.name}</span>
-              <Badge className="shrink-0" variant="secondary">
+            // The check (first child) and the badge stay on the name's first line when it wraps.
+            <DropdownMenuRadioItem
+              className="h-auto min-h-8 items-start *:first:h-5"
+              closeOnClick
+              key={firm.id}
+              value={firm.id}
+            >
+              <span className="min-w-0 flex-1 wrap-anywhere">{firm.name}</span>
+              <Badge className="-my-px shrink-0" variant="secondary">
                 {ROLE_LABELS[firm.role]}
               </Badge>
             </DropdownMenuRadioItem>

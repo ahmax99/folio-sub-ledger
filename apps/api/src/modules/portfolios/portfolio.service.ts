@@ -79,7 +79,11 @@ export const PortfolioService = {
           .run((tx) =>
             tx.portfolio
               .create({
-                data: { orgId: member.orgId, name: input.name },
+                data: {
+                  orgId: member.orgId,
+                  createdByMemberId: member.id,
+                  name: input.name
+                },
                 select
               })
               .catch(throwNameTaken)
@@ -146,8 +150,7 @@ export const PortfolioService = {
                   accessibleBy(ctx.ability, 'update').ofType('Portfolio'),
                   { id }
                 ]
-              },
-              select
+              }
             })
             if (!row) return { outcome: 'not_found' as const }
             if (!ctx.ability.can('update', subject('Portfolio', row)))

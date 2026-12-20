@@ -140,5 +140,8 @@ export const infoLines = (
 export const accessLines = (info: { mock: { calls: unknown[][] } }) =>
   infoLines(info, 'Member access changed')
 
-export const seedPortfolio = (orgId: string, name: string) =>
-  ownerPrisma.portfolio.create({ data: { orgId, name } })
+export const seedPortfolio = (
+  orgId: string,
+  name: string,
+  createdByMemberId?: string
+) => ownerPrisma.portfolio.create({ data: { orgId, name, createdByMemberId } })

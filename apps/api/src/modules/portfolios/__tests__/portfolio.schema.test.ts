@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { ownerPrisma } from '@/test/db.js'
-import { seedOwner } from '@/test/fixtures.js'
+import { addAnalyst, seedOwner, seedPortfolio } from '@/test/fixtures.js'
 
 describe('portfolios table', () => {
   it('rejects a second portfolio whose name differs only in case in the same firm', async () => {
@@ -30,6 +30,46 @@ describe('portfolios table', () => {
     await ownerPrisma.portfolio.create({ data: { orgId, name: 'Acme' } })
 
     await ownerPrisma.organization.delete({ where: { id: orgId } })
+
+    expect(await ownerPrisma.portfolio.count()).toBe(0)
+  })
+
+  it('rejects a creator from another firm', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+
+    await expect(seedPortfolio(a.orgId, 'Acme', b.id)).rejects.toThrow(
+      /foreign key/i
+    )
+  })
+
+  it('accepts a portfolio with no creator', async () => {
+    const { orgId } = await seedOwner()
+
+    expect(await seedPortfolio(orgId, 'Acme')).toMatchObject({
+      createdByMemberId: null
+    })
+  })
+
+  it('nulls only created_by_member_id when the creator is deleted', async () => {
+    const { orgId } = await seedOwner()
+    const analyst = await addAnalyst(orgId)
+    const portfolio = await seedPortfolio(orgId, 'Acme', analyst.id)
+
+    await ownerPrisma.user.delete({ where: { id: analyst.id } })
+
+    expect(
+      await ownerPrisma.portfolio.findUniqueOrThrow({
+        where: { id: portfolio.id }
+      })
+    ).toEqual({ ...portfolio, createdByMemberId: null })
+  })
+
+  it('deletes portfolios that have a creator when the firm is deleted', async () => {
+    const owner = await seedOwner()
+    await seedPortfolio(owner.orgId, 'Acme', owner.id)
+
+    await ownerPrisma.organization.delete({ where: { id: owner.orgId } })
 
     expect(await ownerPrisma.portfolio.count()).toBe(0)
   })

@@ -18,6 +18,7 @@ import {
   addOwner,
   addReviewer,
   seedOwner,
+  seedPortfolio,
   send
 } from '@/test/fixtures.js'
 import type { Token } from '@/test/identities.js'
@@ -505,6 +506,34 @@ describe('DELETE /users/me', () => {
       expect.objectContaining({ outcome: 'IDENTITY_DELETE_FAILED' })
     ])
   }, 15_000)
+})
+
+describe("a removed member's portfolios", () => {
+  it.each([
+    ['DELETE /users/:id by an Owner', (id: string) => remove(id)],
+    ['DELETE /users/me by the creator', () => leave('analyst-token')]
+  ])('%s keeps them with no creator', async (_label, act) => {
+    const { orgId } = await seedOwner()
+    const analyst = await addAnalyst(orgId)
+    const portfolio = await seedPortfolio(orgId, 'Acme', analyst.id)
+
+    expect((await act(analyst.id)).status).toBe(200)
+
+    expect(
+      await ownerPrisma.portfolio.findUniqueOrThrow({
+        where: { id: portfolio.id }
+      })
+    ).toEqual({ ...portfolio, createdByMemberId: null })
+  })
+
+  it('are deleted with the firm when its only member leaves', async () => {
+    const owner = await seedOwner()
+    await seedPortfolio(owner.orgId, 'Acme', owner.id)
+
+    expect((await leave()).status).toBe(200)
+
+    expect(await ownerPrisma.portfolio.count()).toBe(0)
+  })
 })
 
 describe('removal access log', () => {
