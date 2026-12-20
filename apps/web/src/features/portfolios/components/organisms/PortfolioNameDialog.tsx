@@ -43,8 +43,8 @@ export const PortfolioNameDialog = ({
   open: boolean
   onOpenChange: (open: boolean) => void
   finalFocus?: React.ComponentProps<typeof DialogContent>['finalFocus']
-  // With `failed`, a save that fails shows it here; without it, the caller's mutation reports the error.
-  copy: { title: string; description: string; submit: string; failed?: string }
+  // `failed` shows here when a save fails, so the caller's mutation must not report it too.
+  copy: { title: string; description: string; submit: string; failed: string }
   currentName?: string
   onSave: (
     body: PortfolioBody
@@ -63,10 +63,8 @@ export const PortfolioNameDialog = ({
       const outcome = await onSave(
         PortfolioModel.portfolioBody.parse(value)
       ).catch((error: unknown) => {
-        if (copy.failed) {
-          setHasFailed(true)
-          nameRef.current?.focus()
-        }
+        setHasFailed(true)
+        nameRef.current?.focus()
         throw error
       })
       if (outcome.status === 'name_taken') {

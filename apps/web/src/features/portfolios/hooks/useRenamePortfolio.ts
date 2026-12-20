@@ -11,6 +11,8 @@ export const useRenamePortfolio = () => {
   return useMutation({
     // Offline, fail at once: the default pauses the rename and keeps the dialog locked.
     networkMode: 'always',
+    // The dialog shows the failure itself, where the name can be sent again.
+    meta: { inlineError: true },
     mutationFn: (rename: PortfolioRename) => renamePortfolio({ data: rename }),
     onSuccess: async (outcome, { orgId, portfolioId }) => {
       if (outcome.status === 'name_taken') return

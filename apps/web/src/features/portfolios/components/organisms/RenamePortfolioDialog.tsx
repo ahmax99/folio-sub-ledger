@@ -8,7 +8,8 @@ import { PortfolioNameDialog } from './PortfolioNameDialog'
 const COPY = {
   title: PORTFOLIO_COPY.rename,
   description: PORTFOLIO_COPY.renameDescription,
-  submit: PORTFOLIO_COPY.renameSubmit
+  submit: PORTFOLIO_COPY.renameSubmit,
+  failed: PORTFOLIO_COPY.renameFailed
 }
 
 export const RenamePortfolioDialog = ({
