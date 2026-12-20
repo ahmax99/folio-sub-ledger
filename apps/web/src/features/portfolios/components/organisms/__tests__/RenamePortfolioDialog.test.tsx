@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
 import { AppError, PORTFOLIO_MESSAGES } from '@shared/config'
@@ -28,6 +28,8 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
 const ORG = '0193a000-0000-7000-8000-0000000000aa'
 const NEW_NAME = 'Rowan Street Dental PLLC'
+const FAILED =
+  "We couldn't rename this portfolio. Check your connection and try again."
 const portfolio = {
   id: '0193a000-0000-7000-8000-000000000101',
   name: 'Rowan Street Dental LLC',
@@ -89,6 +91,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   vi.restoreAllMocks()
 })
 
@@ -213,7 +216,7 @@ describe('RenamePortfolioDialog', () => {
   })
 
   it.each(['FORBIDDEN', 'INTERNAL_ERROR'] as const)(
-    'a %s keeps the dialog open with the typed name, and puts no name outside the form',
+    'a %s shows the failure in the dialog, keeps the typed name, and puts no name outside the form',
     async (code) => {
       vi.mocked(renamePortfolio).mockRejectedValue(new AppError(code))
       const setItem = vi.spyOn(Storage.prototype, 'setItem')
@@ -225,21 +228,49 @@ describe('RenamePortfolioDialog', () => {
       await type(input, NEW_NAME)
       await save()
 
-      await waitFor(() => expect(showError).toHaveBeenCalledTimes(1))
-      expect(screen.getByRole('dialog')).toBeDefined()
+      const alert = await screen.findByRole('alert')
+      expect(alert.textContent).toBe(FAILED)
+      expect(screen.getByRole('dialog').contains(alert)).toBe(true)
+      expect(showError).not.toHaveBeenCalled()
       expect(input.value).toBe(NEW_NAME)
       expect(toast.success).not.toHaveBeenCalled()
-      const [shown] = vi.mocked(showError).mock.lastCall ?? []
       const outside = [
         ...[setItem, ...logs, vi.mocked(toast.error)].flatMap(
           (spy) => spy.mock.calls as unknown[]
         ),
-        shown?.message,
-        shown?.fields,
+        alert.textContent,
         window.location.href,
         document.title
       ]
       expect(JSON.stringify(outside)).not.toContain('Rowan')
     }
   )
+
+  it('offline, shows the failure in the dialog, and Save name sends the rename again', async () => {
+    onlineManager.setOnline(false)
+    vi.mocked(renamePortfolio).mockRejectedValueOnce(
+      new Error('Failed to fetch')
+    )
+    const { input, type, save } = await setup()
+
+    await type(input, NEW_NAME)
+    await save()
+
+    expect((await screen.findByRole('alert')).textContent).toBe(FAILED)
+    expect(showError).not.toHaveBeenCalled()
+    expect(input.value).toBe(NEW_NAME)
+
+    onlineManager.setOnline(true)
+    vi.mocked(renamePortfolio).mockResolvedValueOnce({
+      status: 'renamed',
+      portfolio: { ...portfolio, name: NEW_NAME }
+    })
+    await save()
+
+    await closed()
+    expect(renamePortfolio).toHaveBeenCalledTimes(2)
+    expect(renamePortfolio).toHaveBeenLastCalledWith({
+      data: { orgId: ORG, portfolioId: portfolio.id, name: NEW_NAME }
+    })
+  })
 })

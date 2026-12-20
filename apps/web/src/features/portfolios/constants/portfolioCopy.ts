@@ -20,6 +20,8 @@ export const PORTFOLIO_COPY = {
   renameDescription:
     'Only the name changes. Everything in the portfolio stays the same.',
   renameSubmit: 'Save name',
+  renameFailed:
+    "We couldn't rename this portfolio. Check your connection and try again.",
   noSourcesTitle: 'No sources yet'
 } as const
 
