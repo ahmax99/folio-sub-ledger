@@ -51,7 +51,7 @@ export const FirmSwitcher = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="min-w-56 max-sm:w-[calc(100vw-2rem)]"
+        className="max-sm:w-[calc(100vw-2rem)] sm:w-72"
         collisionPadding={16}
       >
         <DropdownMenuRadioGroup
