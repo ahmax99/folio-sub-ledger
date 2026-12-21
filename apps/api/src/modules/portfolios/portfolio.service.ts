@@ -77,21 +77,14 @@ const throwRecordNotSaved = (error: unknown): never => {
   })
 }
 
-type PortfolioAction = 'create' | 'rename'
-
-const logMessages: Record<PortfolioAction, string> = {
-  create: 'Portfolio created',
-  rename: 'Portfolio renamed'
-}
-
 // Ids only, like the access-change log: the names are client data, and portfolio_renames keeps them.
 const logPortfolioChange = (
   member: Member,
   portfolio: PortfolioRow,
-  action: PortfolioAction
+  action: 'create' | 'rename'
 ) =>
   logger.info({
-    msg: logMessages[action],
+    msg: action === 'create' ? 'Portfolio created' : 'Portfolio renamed',
     action,
     actor: member.id,
     orgId: member.orgId,
