@@ -55,6 +55,28 @@ const throwNameTaken = (error: unknown): never => {
   throw error
 }
 
+// Firm row first, as member removal does (lockOrganization), so the two never deadlock; then the
+// portfolio, before its name is read, so concurrent renames each record the name they replaced.
+const lockForRename = async (
+  tx: Prisma.TransactionClient,
+  orgId: string,
+  id: string
+) => {
+  await tx.$executeRaw`SELECT 1 FROM organizations WHERE id = ${orgId}::uuid FOR KEY SHARE`
+  await tx.$executeRaw`SELECT 1 FROM portfolios WHERE id = ${id}::uuid FOR NO KEY UPDATE`
+}
+
+// A database error can quote the row, and both names are client data: only the Prisma code goes on.
+const throwRecordNotSaved = (error: unknown): never => {
+  const code =
+    error instanceof Prisma.PrismaClientKnownRequestError
+      ? error.code
+      : 'unknown'
+  throw new AppError('INTERNAL_ERROR', undefined, undefined, {
+    cause: new Error(`Portfolio rename record not saved: ${code}`)
+  })
+}
+
 // Ids only, like the access-change log; a rename alone carries the names, in their own fields.
 const logPortfolioChange = (
   member: Member,
@@ -144,6 +166,7 @@ export const PortfolioService = {
       (member) =>
         ctx.db
           .run(async (tx) => {
+            await lockForRename(tx, member.orgId, id)
             const row = await tx.portfolio.findFirst({
               where: {
                 AND: [
@@ -166,6 +189,18 @@ export const PortfolioService = {
                 select
               })
               .catch(throwNameTaken)
+            await tx.portfolioRename
+              .create({
+                data: {
+                  orgId: member.orgId,
+                  portfolioId: row.id,
+                  memberId: member.id,
+                  oldName: row.name,
+                  newName: updated.name
+                },
+                select: { id: true }
+              })
+              .catch(throwRecordNotSaved)
 
             return {
               outcome: 'renamed' as const,
