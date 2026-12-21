@@ -591,7 +591,7 @@ describe('PATCH /portfolios/:id', () => {
     ).toMatchObject({ name: 'Acme', updatedAt: portfolio.updatedAt })
   })
 
-  it('writes one "Portfolio renamed" line with names only in oldName and newName', async () => {
+  it('writes one "Portfolio renamed" line with ids only', async () => {
     const owner = await seedOwner()
     const portfolio = await seedPortfolio(owner.orgId, 'Jane Doe')
     const info = vi.spyOn(logger, 'info')
@@ -606,13 +606,11 @@ describe('PATCH /portfolios/:id', () => {
         actor: owner.id,
         orgId: owner.orgId,
         portfolioId: portfolio.id,
-        oldName: 'Jane Doe',
-        newName: 'Jane Smith',
         at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/)
       }
     ])
     const logged = JSON.stringify(info.mock.calls)
-    for (const leak of [owner.email, owner.name])
+    for (const leak of ['Jane Doe', 'Jane Smith', owner.email, owner.name])
       expect(logged).not.toContain(leak)
   })
 
@@ -626,7 +624,7 @@ describe('PATCH /portfolios/:id', () => {
 
     await rename(portfolio.id, { name: 'Acme' })
     expect(infoLines(info, 'Portfolio renamed')).toEqual([
-      expect.objectContaining({ oldName: 'acme', newName: 'Acme' })
+      expect.objectContaining({ action: 'rename', portfolioId: portfolio.id })
     ])
   })
 

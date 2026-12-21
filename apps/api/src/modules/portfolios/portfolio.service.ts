@@ -77,19 +77,25 @@ const throwRecordNotSaved = (error: unknown): never => {
   })
 }
 
-// Ids only, like the access-change log; a rename alone carries the names, in their own fields.
+type PortfolioAction = 'create' | 'rename'
+
+const logMessages: Record<PortfolioAction, string> = {
+  create: 'Portfolio created',
+  rename: 'Portfolio renamed'
+}
+
+// Ids only, like the access-change log: the names are client data, and portfolio_renames keeps them.
 const logPortfolioChange = (
   member: Member,
   portfolio: PortfolioRow,
-  names?: { oldName: string; newName: string }
+  action: PortfolioAction
 ) =>
   logger.info({
-    msg: names ? 'Portfolio renamed' : 'Portfolio created',
-    action: names ? 'rename' : 'create',
+    msg: logMessages[action],
+    action,
     actor: member.id,
     orgId: member.orgId,
     portfolioId: portfolio.id,
-    ...names,
     at: new Date().toISOString()
   })
 
@@ -110,7 +116,7 @@ export const PortfolioService = {
               })
               .catch(throwNameTaken)
           )
-          .andTee((row) => logPortfolioChange(member, row))
+          .andTee((row) => logPortfolioChange(member, row, 'create'))
           .map(toPortfolio)
     ),
 
@@ -204,7 +210,6 @@ export const PortfolioService = {
 
             return {
               outcome: 'renamed' as const,
-              oldName: row.name,
               row: updated
             }
           })
@@ -217,10 +222,7 @@ export const PortfolioService = {
                   new AppError('FORBIDDEN', PORTFOLIO_MESSAGES.cannotRename)
                 )
               case 'renamed':
-                logPortfolioChange(member, result.row, {
-                  oldName: result.oldName,
-                  newName: result.row.name
-                })
+                logPortfolioChange(member, result.row, 'rename')
 
                 return okAsync<PortfolioRow, AppError>(result.row)
               case 'unchanged':
