@@ -1,4 +1,4 @@
-import { type Prisma, prisma } from '@shared/neon'
+import { Prisma, prisma } from '@shared/neon'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { organizationDb } from '@/modules/organizations/organization.db.js'
@@ -9,6 +9,8 @@ import {
   addMembership,
   addOwner,
   seedOwner,
+  seedPortfolio,
+  seedPortfolioRename,
   send
 } from '@/test/fixtures.js'
 
@@ -154,6 +156,178 @@ describe('row-level security', () => {
         relforcerowsecurity: true
       })
     expect(role).toEqual({ rolbypassrls: false, rolsuper: false })
+  })
+})
+
+describe('portfolio_renames row-level security and privileges', () => {
+  const seedRename = async (
+    token: 'test-token' | 'other-token',
+    firm: string
+  ) => {
+    const owner = await seedOwner(token, firm)
+    const portfolio = await seedPortfolio(owner.orgId, 'Acme')
+    const record = await seedPortfolioRename(
+      owner.orgId,
+      portfolio.id,
+      owner.id
+    )
+
+    return { owner, portfolio, record }
+  }
+
+  it('returns only the current firm rename records to folio_app', async () => {
+    const a = await seedRename('test-token', 'Firm A')
+    await seedRename('other-token', 'Firm B')
+
+    const rows = await asApp(
+      a.owner.orgId,
+      (tx) =>
+        tx.$queryRaw<{ org_id: string }[]>`SELECT org_id FROM portfolio_renames`
+    )
+
+    expect(rows).toEqual([{ org_id: a.owner.orgId }])
+  })
+
+  it('returns no rename records when app.org_id is unset', async () => {
+    await seedRename('test-token', 'Firm A')
+
+    const rows = await asApp(
+      null,
+      (tx) => tx.$queryRaw<{ id: string }[]>`SELECT id FROM portfolio_renames`
+    )
+
+    expect(rows).toEqual([])
+  })
+
+  it('rejects a rename record insert into another firm', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedRename('other-token', 'Firm B')
+
+    await expect(
+      asApp(a.orgId, (tx) =>
+        tx.portfolioRename.create({
+          data: {
+            orgId: b.owner.orgId,
+            portfolioId: b.portfolio.id,
+            memberId: b.owner.id,
+            oldName: 'Old',
+            newName: 'New'
+          },
+          select: { id: true }
+        })
+      )
+    ).rejects.toThrow(/row-level security/)
+    expect(await ownerPrisma.portfolioRename.count()).toBe(1)
+  })
+
+  it.each([
+    [
+      'UPDATE',
+      (id: string) =>
+        Prisma.sql`UPDATE portfolio_renames SET new_name = 'X' WHERE id = ${id}::uuid`
+    ],
+    [
+      'DELETE',
+      (id: string) =>
+        Prisma.sql`DELETE FROM portfolio_renames WHERE id = ${id}::uuid`
+    ],
+    ['TRUNCATE', () => Prisma.sql`TRUNCATE portfolio_renames`]
+  ])(
+    'refuses folio_app %s on portfolio_renames in its own firm',
+    async (privilege, statement) => {
+      const { owner, record } = await seedRename('test-token', 'Firm A')
+
+      await expect(
+        asApp(owner.orgId, (tx) => tx.$executeRaw(statement(record.id)))
+      ).rejects.toThrow(/permission denied/)
+      expect(
+        await ownerPrisma.$queryRaw<{ granted: boolean }[]>`
+        SELECT has_table_privilege('folio_app', 'portfolio_renames', ${privilege}) AS granted`
+      ).toEqual([{ granted: false }])
+      expect(
+        await ownerPrisma.portfolioRename.findUniqueOrThrow({
+          where: { id: record.id }
+        })
+      ).toEqual(record)
+    }
+  )
+
+  it('refuses a rename record without a member', async () => {
+    const owner = await seedOwner()
+    const portfolio = await seedPortfolio(owner.orgId, 'Acme')
+
+    await expect(
+      asApp(owner.orgId, (tx) =>
+        tx.portfolioRename.create({
+          data: {
+            orgId: owner.orgId,
+            portfolioId: portfolio.id,
+            oldName: 'Old',
+            newName: 'New'
+          },
+          select: { id: true }
+        })
+      )
+    ).rejects.toThrow(/row-level security/)
+  })
+
+  it('folio_app can insert a record with RETURNING through Prisma create', async () => {
+    const owner = await seedOwner()
+    const portfolio = await seedPortfolio(owner.orgId, 'Acme')
+
+    await expect(
+      asApp(owner.orgId, (tx) =>
+        tx.portfolioRename.create({
+          data: {
+            orgId: owner.orgId,
+            portfolioId: portfolio.id,
+            memberId: owner.id,
+            oldName: 'Old',
+            newName: 'New'
+          },
+          select: { id: true }
+        })
+      )
+    ).resolves.toEqual({ id: expect.any(String) })
+  })
+
+  it('folio_app cannot delete a portfolio that has rename records, and both stay', async () => {
+    const { owner, portfolio } = await seedRename('test-token', 'Firm A')
+
+    await expect(
+      asApp(owner.orgId, (tx) =>
+        tx.portfolio.delete({ where: { id: portfolio.id } })
+      )
+    ).rejects.toThrow()
+    expect(await ownerPrisma.portfolio.count()).toBe(1)
+    expect(await ownerPrisma.portfolioRename.count()).toBe(1)
+  })
+
+  it('folio_app deletes a firm that has rename records', async () => {
+    const { owner } = await seedRename('test-token', 'Firm A')
+
+    await asApp(owner.orgId, (tx) =>
+      tx.organization.delete({ where: { id: owner.orgId } })
+    )
+
+    expect(await ownerPrisma.portfolioRename.count()).toBe(0)
+  })
+
+  it("folio_app cannot change a renamed portfolio's id", async () => {
+    const { owner, portfolio } = await seedRename('test-token', 'Firm A')
+
+    await expect(
+      asApp(
+        owner.orgId,
+        (tx) =>
+          tx.$executeRaw`UPDATE portfolios SET id = gen_random_uuid() WHERE id = ${portfolio.id}::uuid`
+      )
+    ).rejects.toThrow()
+    expect(
+      await ownerPrisma.portfolio.findUniqueOrThrow({
+        where: { id: portfolio.id }
+      })
+    ).toBeDefined()
   })
 })
 

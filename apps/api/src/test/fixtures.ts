@@ -145,3 +145,14 @@ export const seedPortfolio = (
   name: string,
   createdByMemberId?: string
 ) => ownerPrisma.portfolio.create({ data: { orgId, name, createdByMemberId } })
+
+export const seedPortfolioRename = (
+  orgId: string,
+  portfolioId: string,
+  memberId: string,
+  oldName = 'Old',
+  newName = 'New'
+) =>
+  ownerPrisma.portfolioRename.create({
+    data: { orgId, portfolioId, memberId, oldName, newName }
+  })
