@@ -1,8 +1,8 @@
 # Portfolio renames get their own insert-only table, kept with the firm
 
-- Status: Proposed
+- Status: Accepted
 - Proposed: 2026-12-21 by planner, from spec `docs/specs/2026-12-20-portfolio-rename-history.md` (#172)
-- Accepted:
+- Accepted: 2026-12-21 by Ahmad Danish (owner, accepted in the #172 backlog-runner terminal session)
 - Supersedes: none
 
 ## Context
