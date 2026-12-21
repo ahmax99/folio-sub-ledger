@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { ownerPrisma } from '@/test/db.js'
-import { addAnalyst, seedOwner, seedPortfolio } from '@/test/fixtures.js'
+import {
+  addAnalyst,
+  seedOwner,
+  seedPortfolio,
+  seedPortfolioRename
+} from '@/test/fixtures.js'
 
 describe('portfolios table', () => {
   it('rejects a second portfolio whose name differs only in case in the same firm', async () => {
@@ -100,5 +105,81 @@ describe('portfolios table', () => {
 
     expect(indexes.length).toBeGreaterThan(0)
     for (const { indexdef } of indexes) expect(indexdef).toMatch(/\(org_id,/)
+  })
+})
+
+describe('portfolio_renames table', () => {
+  it('rejects a record whose portfolio belongs to another firm', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    const portfolio = await seedPortfolio(b.orgId, 'Acme')
+
+    await expect(
+      seedPortfolioRename(a.orgId, portfolio.id, a.id)
+    ).rejects.toThrow(/foreign key/i)
+  })
+
+  it('rejects a record whose member belongs to another firm', async () => {
+    const a = await seedOwner('test-token', 'Firm A')
+    const b = await seedOwner('other-token', 'Firm B')
+    const portfolio = await seedPortfolio(a.orgId, 'Acme')
+
+    await expect(
+      seedPortfolioRename(a.orgId, portfolio.id, b.id)
+    ).rejects.toThrow(/foreign key/i)
+  })
+
+  it('deleting the member nulls only member_id and keeps org, portfolio, names and time', async () => {
+    const { orgId } = await seedOwner()
+    const analyst = await addAnalyst(orgId)
+    const portfolio = await seedPortfolio(orgId, 'Acme')
+    const record = await seedPortfolioRename(orgId, portfolio.id, analyst.id)
+
+    await ownerPrisma.user.delete({ where: { id: analyst.id } })
+
+    expect(
+      await ownerPrisma.portfolioRename.findUniqueOrThrow({
+        where: { id: record.id }
+      })
+    ).toEqual({ ...record, memberId: null })
+  })
+
+  it('deleting the firm deletes its records', async () => {
+    const owner = await seedOwner()
+    const portfolio = await seedPortfolio(owner.orgId, 'Acme')
+    await seedPortfolioRename(owner.orgId, portfolio.id, owner.id)
+
+    await ownerPrisma.organization.delete({ where: { id: owner.orgId } })
+
+    expect(await ownerPrisma.portfolioRename.count()).toBe(0)
+  })
+
+  it('leads every index except the primary key with org_id', async () => {
+    const indexes = await ownerPrisma.$queryRaw<
+      { indexname: string; indexdef: string }[]
+    >`SELECT indexname, indexdef FROM pg_indexes
+      WHERE tablename = 'portfolio_renames' AND indexname <> 'portfolio_renames_pkey'`
+
+    expect(indexes.length).toBeGreaterThan(0)
+    for (const { indexdef } of indexes) expect(indexdef).toMatch(/\(org_id,/)
+  })
+
+  it('renamed_at defaults to the database clock in UTC', async () => {
+    const owner = await seedOwner()
+    const portfolio = await seedPortfolio(owner.orgId, 'Acme')
+
+    const { renamedAt } = await seedPortfolioRename(
+      owner.orgId,
+      portfolio.id,
+      owner.id
+    )
+    const [row] = await ownerPrisma.$queryRaw<
+      { now: Date }[]
+    >`SELECT clock_timestamp() AS now`
+
+    expect(row).toBeDefined()
+    expect(
+      Math.abs((row?.now.getTime() ?? 0) - renamedAt.getTime())
+    ).toBeLessThan(5000)
   })
 })

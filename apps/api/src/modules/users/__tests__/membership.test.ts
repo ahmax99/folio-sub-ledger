@@ -19,6 +19,7 @@ import {
   addReviewer,
   seedOwner,
   seedPortfolio,
+  seedPortfolioRename,
   send
 } from '@/test/fixtures.js'
 import type { Token } from '@/test/identities.js'
@@ -533,6 +534,34 @@ describe("a removed member's portfolios", () => {
     expect((await leave()).status).toBe(200)
 
     expect(await ownerPrisma.portfolio.count()).toBe(0)
+  })
+
+  it.each([
+    ['DELETE /users/:id by an Owner', (id: string) => remove(id)],
+    ['DELETE /users/me by the renamer', () => leave('analyst-token')]
+  ])('%s keeps their rename records with no member', async (_label, act) => {
+    const { orgId } = await seedOwner()
+    const analyst = await addAnalyst(orgId)
+    const portfolio = await seedPortfolio(orgId, 'Acme', analyst.id)
+    const record = await seedPortfolioRename(orgId, portfolio.id, analyst.id)
+
+    expect((await act(analyst.id)).status).toBe(200)
+
+    expect(
+      await ownerPrisma.portfolioRename.findUniqueOrThrow({
+        where: { id: record.id }
+      })
+    ).toEqual({ ...record, memberId: null })
+  })
+
+  it('rename records are deleted with the firm when its only member leaves', async () => {
+    const owner = await seedOwner()
+    const portfolio = await seedPortfolio(owner.orgId, 'Acme', owner.id)
+    await seedPortfolioRename(owner.orgId, portfolio.id, owner.id)
+
+    expect((await leave()).status).toBe(200)
+
+    expect(await ownerPrisma.portfolioRename.count()).toBe(0)
   })
 })
 
