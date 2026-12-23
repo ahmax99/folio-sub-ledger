@@ -9,6 +9,7 @@ import { errorStore } from '@/features/error/stores/errorStore'
 import { createQueryClient } from '@/lib/queryClient'
 import { testUser } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
+import { overServerFnWire } from '@/test/serverFnWire'
 
 import { FirmChooser } from '../../components/organisms/FirmChooser'
 import { FirmSwitcher } from '../../components/organisms/FirmSwitcher'
@@ -94,7 +95,7 @@ describe.each([
 
   it('shows one message and no error screen, and choosing again opens the firm', async () => {
     vi.mocked(recordFirmSwitch)
-      .mockRejectedValueOnce(new AppError('INTERNAL_ERROR'))
+      .mockRejectedValueOnce(overServerFnWire(new AppError('INTERNAL_ERROR')))
       .mockResolvedValueOnce(undefined)
     const { router, choose } = await setup()
 
@@ -113,7 +114,7 @@ describe.each([
 
   it('keeps the specific message when the firm refuses the caller', async () => {
     vi.mocked(recordFirmSwitch).mockRejectedValueOnce(
-      new AppError('NOT_FOUND', 'Firm not found')
+      overServerFnWire(new AppError('NOT_FOUND', 'Firm not found'))
     )
     const { choose } = await setup()
 
@@ -123,5 +124,6 @@ describe.each([
       expect(toast.error).toHaveBeenCalledWith('Firm not found')
     )
     expect(toast.error).toHaveBeenCalledTimes(1)
+    expect(errorStore.state.error).toBeUndefined()
   })
 })

@@ -1,4 +1,4 @@
-import { AppError } from '@shared/config'
+import { AppError, ERROR_DEFINITIONS } from '@shared/config'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { captureError } from '@/features/error/utils/captureError'
@@ -28,7 +28,7 @@ describe('catchAsyncError', () => {
     const result = await catchAsyncError(Promise.reject(new Error('boom')))
 
     expect(result._unsafeUnwrapErr()).toMatchObject({
-      message: 'boom',
+      message: ERROR_DEFINITIONS.INTERNAL_ERROR.message,
       status: 500
     })
     expect(captureError).toHaveBeenCalledWith(result._unsafeUnwrapErr())

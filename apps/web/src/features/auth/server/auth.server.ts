@@ -129,7 +129,10 @@ export const handleCallback = async (
     })
   )
   if (grant.isErr()) {
-    log.warn({ error: grant.error.message }, 'OAuth token exchange failed')
+    log.warn(
+      { error: (grant.error.cause as Error | undefined)?.message },
+      'OAuth token exchange failed'
+    )
 
     return { redirectUrl: loginErrorPath('invalid_token') }
   }

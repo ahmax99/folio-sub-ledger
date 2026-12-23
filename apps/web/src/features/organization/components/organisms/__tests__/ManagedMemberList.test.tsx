@@ -9,6 +9,7 @@ import { deleteUser } from '@/features/account/account.functions'
 import { getUserPermissions } from '@/features/auth/lib/permission'
 import { AbilityProvider } from '@/features/auth/providers/PermissionProvider'
 import { renderWithProviders } from '@/test/render'
+import { overServerFnWire } from '@/test/serverFnWire'
 
 import { membersQueryOptions } from '../../../lib/queries'
 import {
@@ -240,9 +241,30 @@ describe('ManagedMemberList', () => {
     })
   })
 
+  it('a refused removal shows the message in the open dialog and the row stays', async () => {
+    vi.mocked(removeMember).mockRejectedValue(
+      overServerFnWire(new AppError('BAD_REQUEST', MEMBER_MESSAGES.lastOwner))
+    )
+    const { user } = await renderAs(owner)
+
+    await openMenu(user, 'Sam Lee')
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Remove from firm…' })
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Remove member' })
+    )
+
+    expect((await within(dialog).findByRole('alert')).textContent).toBe(
+      'Acme must keep at least one Owner. Make another member an Owner first.'
+    )
+    expect(within(rowOf('Sam Lee')).getByText('Analyst')).toBeDefined()
+  })
+
   it('a last-Owner refusal shows the message in the open dialog and the row keeps its role', async () => {
     vi.mocked(changeMemberRole).mockRejectedValue(
-      new AppError('BAD_REQUEST', MEMBER_MESSAGES.lastOwner)
+      overServerFnWire(new AppError('BAD_REQUEST', MEMBER_MESSAGES.lastOwner))
     )
     const { user } = await renderAs(owner)
 
@@ -283,7 +305,9 @@ describe('ManagedMemberList', () => {
 
   it('leaving your last firm with a failed login delete shows its own notice with a single Close button', async () => {
     vi.mocked(deleteUser).mockRejectedValue(
-      new AppError('INTERNAL_ERROR', MEMBER_MESSAGES.partialRemoval)
+      overServerFnWire(
+        new AppError('INTERNAL_ERROR', MEMBER_MESSAGES.partialRemoval)
+      )
     )
     const { user } = await renderAs(owner, [[owner, analyst]])
 

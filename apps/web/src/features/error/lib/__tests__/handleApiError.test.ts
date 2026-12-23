@@ -1,8 +1,10 @@
-import { AppError } from '@shared/config'
+import { AppError, ERROR_DEFINITIONS } from '@shared/config'
 import { errAsync, okAsync } from 'neverthrow'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { captureError } from '@/features/error/utils/captureError'
 import { respondWith, testClient } from '@/test/http'
+import { overServerFnWire } from '@/test/serverFnWire'
 
 import { callApi, handleApiError } from '../handleApiError'
 
@@ -48,5 +50,23 @@ describe('callApi', () => {
       message: 'Invalid name',
       fields: { name: 'Required' }
     })
+  })
+
+  it('an unexpected error reaches the browser as INTERNAL_ERROR without the thrown text', async () => {
+    const thrown = new Error('refused Jane Doe -> Jane Smith')
+
+    const error = await callApi(Promise.reject(thrown)).catch(
+      (rejected: Error) => overServerFnWire(rejected)
+    )
+
+    expect(error).toBeInstanceOf(AppError)
+    expect(error).toMatchObject({
+      code: 'INTERNAL_ERROR',
+      message: ERROR_DEFINITIONS.INTERNAL_ERROR.message
+    })
+    expect(JSON.stringify({ message: error.message })).not.toContain('Jane')
+    expect(vi.mocked(captureError)).toHaveBeenCalledWith(
+      expect.objectContaining({ cause: thrown })
+    )
   })
 })

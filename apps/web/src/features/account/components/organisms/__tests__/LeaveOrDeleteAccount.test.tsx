@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { SERVER_ROUTES } from '@/lib/routes'
 import { recordDocumentLoads, renderWithProviders } from '@/test/render'
+import { overServerFnWire } from '@/test/serverFnWire'
 
 import { deleteUser } from '../../../account.functions'
 import { LeaveOrDeleteAccount } from '../LeaveOrDeleteAccount'
@@ -112,7 +113,7 @@ describe('LeaveOrDeleteAccount', () => {
 
   it('shows a refused leave in the confirmation dialog, not as a toast', async () => {
     vi.mocked(deleteUser).mockRejectedValue(
-      new AppError('BAD_REQUEST', MEMBER_MESSAGES.lastOwner)
+      overServerFnWire(new AppError('BAD_REQUEST', MEMBER_MESSAGES.lastOwner))
     )
     const { user, router, queryClient, documentLoads } = await renderCard(false)
 
