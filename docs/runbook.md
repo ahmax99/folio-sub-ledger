@@ -653,6 +653,73 @@ migrate job gives both users new passwords. Running Lambdas keep their cached
 password until it changes, then reconnect with the new one within 5 minutes
 (`DATABASE_PASSWORD_TTL_MS`).
 
+## Erase a client name from rename history
+
+`portfolio_renames` keeps every earlier name of a portfolio, and the app can only insert and read it (#172). A wrong or erased client name leaves it only through this procedure (#178), run by an operator **on the firm's written instruction**. Design: [`decisions/2026-12-21-portfolio-rename-records.md`](decisions/2026-12-21-portfolio-rename-records.md), D3 and D4. Never grant `folio_app` `UPDATE` or `DELETE` on the table instead.
+
+The script [`shared/neon/scripts/erase-rename-name.sql`](../shared/neon/scripts/erase-rename-name.sql) replaces the name with the fixed marker `[erased]` in `old_name` and `new_name` of every record of **one portfolio** that holds it. That covers the record that set the name and its neighbour, where the same name is the `old_name`. `id`, `portfolio_id`, `member_id`, `renamed_at` and `seq` do not change. [`test-erase-rename-name.sh`](../shared/neon/scripts/test-erase-rename-name.sh) tests it on a local Postgres with synthetic data. The script runs as the table owner, which is neither superuser nor `BYPASSRLS` there, under forced RLS.
+
+**Never type the name.** Not in the shell, not in psql, not in the erasure record. The script finds the name through a record id and only compares it in SQL.
+
+### Before you start
+
+- The firm's written instruction names the portfolio and the name to erase. Ask for the approximate date of the rename, not for the name again.
+- Run it as the table owner (`folio_owner`, `database_owner` in `infra/locals.tf`). Take its direct (not pooled) connection string from the Neon console for the environment's project, and keep it out of shell history. Whether `folio_owner` has `BYPASSRLS` on Neon is to be confirmed by the owner. The script checks it, and every statement filters on the firm id either way.
+- Use `psql` from the Postgres major in `.postgres-version`.
+
+### Procedure
+
+1. From the repository root, open an interactive session: `psql "$OWNER_URL"`.
+2. Find the record. List the portfolio's records without their names:
+
+   ```sql
+   BEGIN;
+   SET LOCAL app.org_id = '<firm uuid>';
+   SELECT id, renamed_at, seq FROM portfolio_renames
+   WHERE org_id = '<firm uuid>' AND portfolio_id = '<portfolio uuid>'
+   ORDER BY renamed_at, seq;
+   ROLLBACK;
+   ```
+
+   Pick the record whose rename **set** the name (use `side=new`), or the first record where the name was the **earlier** name (use `side=old`). Either one erases all the portfolio's copies.
+
+3. Run the script in the same session. Use `\i`, not `psql -f`: the transaction must stay open for step 4.
+
+   ```
+   \set org_id <firm uuid>
+   \set record_id <rename record uuid>
+   \set side new
+   \i shared/neon/scripts/erase-rename-name.sql
+   ```
+
+4. The script prints a preview (record ids, and in which column each holds the name), then the ids it changed. If the two lists match, type `COMMIT;`. Otherwise type `ROLLBACK;` and stop.
+
+The script changes nothing, and says why, when:
+
+- `app.org_id` is empty, or the record is not in that firm.
+- The name is already `[erased]`.
+- **The portfolio's current name is the name.** Ask the firm to rename the portfolio in the app first. That rename adds a record whose `old_name` is the name. Then run the script again: one run now erases every copy, including the new record.
+- `side` is not `old` or `new`.
+
+It prints a warning when the session role bypasses RLS.
+
+### Record the erasure
+
+Write one entry per erasure with:
+
+- who at the firm asked, and the date of the written instruction
+- who ran it, and when (UTC)
+- the firm id, the portfolio id and the changed record ids
+
+Never write the name. Keep the entry in a private, access-controlled store outside GitHub. Which store is to be confirmed by the owner. Never use this repository, its issues or its pull requests, because they are public.
+
+### Where the name can remain
+
+- **Neon history: 6 hours.** Neon keeps 6 hours of history (`neon_history_retention_seconds = 21600` in `infra/locals.tf`). The name stays recoverable from it by point-in-time restore for up to 6 hours after the commit. A longer window (#180) lengthens this.
+- **Neon branches and snapshots.** Terraform creates none. A branch or snapshot made by hand before the erasure still holds the name. Check the project in the Neon console and delete such copies, or erase the name there too.
+- **Sentry.** Error text and request paths can reach Sentry ([`compliance/data-inventory.md`](compliance/data-inventory.md)). A rename's name is in the request body, which is not sent. Sentry's retention is to be confirmed by the owner.
+- **Logs.** The "Portfolio renamed" log line holds ids only.
+
 ## Resend sending domain
 
 Invitation emails carry a single-use secret in the link (#70). Open and click tracking must stay **off** on each environment's sending domain: with click tracking on, Resend rewrites every link through its own redirector, and the secret passes through a third party.
