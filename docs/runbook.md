@@ -511,6 +511,8 @@ fields @timestamp, requestId, level, msg
 | sort @timestamp asc
 ```
 
+If an alarm may mean firm data was exposed, follow [Security incident](#security-incident).
+
 ### backend-errors
 
 The API Lambda alias returned an invocation error: an unhandled crash, an
@@ -744,6 +746,92 @@ the restore.
 3. Merge the PR, then bring the environment up again with gates A to C
    ([Neon bring-up order](#neon-bring-up-order)): the new project gets the new
    major, and the deploy migrates it and writes its first credential.
+
+## Security incident
+
+Use this section when someone may have read, changed or lost firm or client data they should not have, or a credential may have leaked. It covers both environments, but dev holds synthetic data only, so only a prod incident can reach real firms. Folio is the firms' processor: the firm decides what to tell its own clients, and Folio tells the firm. This is an operating procedure, not legal advice.
+
+Who leads an incident and who decides to notify is to be confirmed by the owner. Every regulatory timeline below is to be checked with a lawyer.
+
+### Detection
+
+An incident can start from any of these:
+
+- **An alarm** ([Alarms](#alarms)). Errors, throttles or a 5xx spike are usually not a breach, but a spike on one route or one firm can be.
+- **Sentry** ([Sentry: new issue in production](#sentry-new-issue-in-production)), for example a `FORBIDDEN` or `NOT_FOUND` storm, or an error that shows another firm's ids.
+- **A firm's report.** A member says they saw data that is not theirs, or that something changed without them.
+- **A vendor notice** from AWS, Neon, Sentry, Resend or Google ([`compliance/subprocessors.md`](compliance/subprocessors.md)).
+- **A leaked secret**: a gitleaks finding, or a key seen somewhere it should not be.
+
+Write down the time you learned of it (UTC) and how. Every later deadline counts from it.
+
+### Triage and severity
+
+Answer three questions first: is it real, is it still happening, and which firms does it touch. Then give it a severity:
+
+- **Sev 1.** Firm or client data was or may have been exposed outside its firm, or a production credential leaked (database owner URL, runtime secret, a Neon API key, an AWS role). Start containment at once.
+- **Sev 2.** A control failed but no exposure is known yet, such as a dev credential leak or a failing isolation test on `main`.
+- **Sev 3.** A suspicious signal with no failed control.
+
+Raise the severity as soon as new facts call for it. Do not lower it until the evidence supports it.
+
+### Cross-tenant exposure
+
+One firm seeing another firm's data is its own incident type, and always Sev 1. Isolation has two layers: CASL in the API, and forced Postgres RLS on `app.org_id` (`.claude/rules/architecture.md`, "Organization isolation"). An exposure means one of them failed, or a query skipped `org.db`.
+
+1. Find the request. On `/aws/lambda/<project>-<env>-backend`, every API log line carries `orgId`, `memberId`, `userId` and `requestId`. Filter on the reporting firm's `orgId` and the time, then follow the `requestId` through both log groups with the query in [Alarms](#alarms).
+2. Find the scope. Look for responses to that firm's members on routes that return other firms' ids, and for the same route called by other firms in the same window.
+3. Check the guard. Run `apps/api/src/modules/organizations/__tests__/organization.isolation.test.ts` against `TEST_DATABASE_URL` on the deployed commit. It fails for any table without forced RLS. Check whether the route uses `accessibleBy` or `ability.can` and `org.db`.
+4. Contain with maintenance mode (below) until the route is fixed or disabled, unless you can show the exposure has stopped.
+
+### Containment
+
+Contain first, then fix. Preserve evidence (next section) before any step that deletes it.
+
+- **Database credential.** Make the runtime secret invalid and redeploy, per [Replace the credential](#replace-the-credential).
+- **Neon keys and members.** Revoke any Neon API key that may have leaked, and remove Neon console members who should not have access (Neon console → Organization settings). Create a new project-scoped key and update the environment's `NEON_API_KEY` ([Neon API keys](#neon-api-keys)). Every access path is listed in [`compliance/database-access.md`](compliance/database-access.md). Changing the `folio_owner` password in Neon is the step for a leaked owner URL; confirm the console steps against Neon's docs.
+- **Maintenance mode.** Dispatch **Actions → Toggle Maintenance Mode** (`toggle-maintenance.yml`) with the environment and `enabled` checked. It serves the static maintenance page, sets provisioned concurrency to zero and **deletes the WAF**. Deleting the WAF also deletes its log group, so export the WAF logs first.
+- **Other secrets.** Rotate a leaked Resend key, Sentry DSN or Google client secret in the vendor's console and its `TF_VAR_*` GitHub secret, then apply.
+
+### Evidence
+
+Log sources and how long each one keeps data in prod (dev in brackets). Export what covers the incident window before it expires, into a private, access-controlled store outside GitHub. Which store is to be confirmed by the owner. Never paste client data or names into this repository, its issues or its pull requests: they are public.
+
+| Source                                                | Keeps                                                                                       | Where it is set                                       |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Backend logs `/aws/lambda/<project>-<env>-backend`    | 365 days (7)                                                                                | `backend_log_retention_days` in `infra/locals.tf`     |
+| Frontend logs `/aws/lambda/<project>-<env>-frontend`  | 30 days (7)                                                                                 | `log_retention_days` in `infra/locals.tf`             |
+| S3 and CloudFront access logs, in the logs bucket     | 90 days (7)                                                                                 | `s3_logs_expiration_days` in `infra/locals.tf`        |
+| WAF logs `aws-waf-logs-<project>-<env>` (`us-east-1`) | 30 days; deleted when maintenance mode is turned on                                         | `infra/modules/waf/main.tf`                           |
+| Neon history (point-in-time restore)                  | 6 hours                                                                                     | `neon_history_retention_seconds` in `infra/locals.tf` |
+| Sentry events and replays                             | Depends on the plan; to be confirmed by the owner                                           | Sentry organization settings                          |
+| CloudTrail                                            | Owned by the org repo (`ahmax99-aws-org`); trail and retention to be confirmed by the owner | Org repo                                              |
+| GitHub Actions run logs                               | GitHub's retention for the repository; to be confirmed by the owner                         | Repository settings                                   |
+
+Neon history is the shortest. If the database may have been changed, create a branch at a point before the change within 6 hours, and record its name. Delete it when the review closes.
+
+Keep a timeline as you go: each action, who did it and when (UTC).
+
+### Notification
+
+Who decides to notify, and who sends the notice, is to be confirmed by the owner.
+
+- **Affected firms.** As their processor, tell each affected firm without undue delay once you know their data is involved: what happened, which data, when, what Folio has done, and who to contact. Do not wait for the full review. Each firm's contract may set its own deadline; check it.
+- **Regimes to check, each with a lawyer:**
+  - FTC Safeguards Rule (GLBA), which covers many of Folio's customers and may require them to report. Timeline to be checked with a lawyer.
+  - US state breach notification laws, by the residence of the affected people. Timelines to be checked with a lawyer.
+  - GDPR or UK GDPR, if an EU or UK firm has signed: the processor tells the controller without undue delay, and the controller decides on regulator and individual notice. Timelines to be checked with a lawyer.
+- **Vendors.** If the incident started at a vendor, ask them for their incident report and keep it with the evidence.
+
+### Post-incident review
+
+Within two weeks of closing (proposed, to be confirmed by the owner), hold a blameless review and record it with the evidence, outside GitHub:
+
+- the timeline, from first signal to closure
+- root cause, and which control failed or was missing
+- the firms and data involved, and every notice sent with its date
+- follow-up work, as issues that hold no client data
+- changes needed in this runbook, [`compliance/database-access.md`](compliance/database-access.md) or [`compliance/subprocessors.md`](compliance/subprocessors.md)
 
 ## Teardown
 
