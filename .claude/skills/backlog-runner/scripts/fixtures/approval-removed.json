@@ -1,0 +1,26 @@
+[
+  [
+    {
+      "id": 1,
+      "event": "labeled",
+      "actor": {
+        "login": "owner"
+      },
+      "label": {
+        "name": "agent:approved"
+      },
+      "performed_via_github_app": null
+    },
+    {
+      "id": 2,
+      "event": "unlabeled",
+      "actor": {
+        "login": "owner"
+      },
+      "label": {
+        "name": "agent:approved"
+      },
+      "performed_via_github_app": null
+    }
+  ]
+]

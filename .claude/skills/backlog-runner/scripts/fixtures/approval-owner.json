@@ -1,0 +1,28 @@
+[
+  [
+    {
+      "id": 1,
+      "event": "labeled",
+      "actor": {
+        "login": "folio-agent[bot]"
+      },
+      "label": {
+        "name": "agent:spec-pending-approval"
+      },
+      "performed_via_github_app": {
+        "slug": "folio-agent"
+      }
+    },
+    {
+      "id": 2,
+      "event": "labeled",
+      "actor": {
+        "login": "owner"
+      },
+      "label": {
+        "name": "agent:approved"
+      },
+      "performed_via_github_app": null
+    }
+  ]
+]
