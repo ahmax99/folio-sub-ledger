@@ -70,6 +70,12 @@ default: one workstream, "done" is a program-checkable predicate). Each
    durable GitHub label(s)/comment.
 5. Stop. Do not chain a second phase for the same issue in the same run.
 
+### Identity check
+
+Run `.claude/agent-identity/check_identity.sh` before anything else in a run.
+If it fails, stop and show its message: the session would act on GitHub as the
+repo owner, and its labels could not be told apart from the owner's.
+
 ### 0 — Workspace isolation (per-issue worktree)
 
 Each issue's phase work happens in its own isolated git worktree, so
@@ -255,7 +261,8 @@ contract. Before the first live run:
 
 1. Run `scripts/bootstrap_labels.sh` once (human setup — creates the 8
    `agent:*` / `ready-for-agent` labels).
-2. Confirm `gh auth status` shows write access to issues/labels/PRs.
+2. Set up the agent GitHub App (`docs/runbook.md`, "Agent GitHub App") and
+   confirm `.claude/agent-identity/check_identity.sh` passes.
 3. Review `HUMAN-GATES.md` — every gate there must be understood before real
    actions begin.
 4. Confirm `scripts/verify_qa_gate.sh` is executable and passes its fixture
