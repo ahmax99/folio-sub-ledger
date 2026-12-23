@@ -79,6 +79,15 @@ describe('appErrorAdapter', () => {
     }
   )
 
+  it('rebuilds a code that is not a string as INTERNAL_ERROR', () => {
+    const forged = { code: ['NOT_FOUND'], message: 'x' }
+
+    expect(fromSerializable(forged as never)).toMatchObject({
+      code: 'INTERNAL_ERROR',
+      status: 500
+    })
+  })
+
   it('drops a non-string message and malformed fields', () => {
     const forged = { code: 'BAD_REQUEST', message: 42, fields: { a: 1 } }
 

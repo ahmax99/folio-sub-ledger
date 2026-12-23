@@ -17,8 +17,8 @@ type SerializedAppError = {
 
 const fieldsSchema = ErrorModel.errorBody.shape.error.shape.fields
 
-const isErrorCode = (code: string): code is ErrorCode =>
-  Object.hasOwn(ERROR_DEFINITIONS, code)
+const isErrorCode = (code: unknown): code is ErrorCode =>
+  typeof code === 'string' && Object.hasOwn(ERROR_DEFINITIONS, code)
 
 /** Carries an `AppError` from a server function to the browser, so the client keeps its code, status and fields. */
 export const appErrorAdapter = createSerializationAdapter({

@@ -1,6 +1,7 @@
 import { AppError, ERROR_DEFINITIONS } from '@shared/config'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
+import { respondWith, testClient } from '@/test/http'
 import { overServerFnWire } from '@/test/serverFnWire'
 
 import { getSessionData } from '../session.server'
@@ -35,6 +36,30 @@ describe('getSessionState', () => {
       code: 'INTERNAL_ERROR',
       message: ERROR_DEFINITIONS.INTERNAL_ERROR.message
     })
+  })
+
+  it('a failed session read reaches the browser as INTERNAL_ERROR without the thrown text', async () => {
+    vi.mocked(getSessionData).mockRejectedValue(
+      new Error('iron-session: password for cookie auth_session is too short')
+    )
+
+    const error = await getSessionState().catch((rejected: Error) =>
+      overServerFnWire(rejected)
+    )
+
+    expect(error).toMatchObject({
+      code: 'INTERNAL_ERROR',
+      message: ERROR_DEFINITIONS.INTERNAL_ERROR.message
+    })
+  })
+
+  it('a backend 401 from the firm lookup reads as signed out', async () => {
+    respondWith({ error: { message: 'Invalid token' } }, 401)
+    vi.mocked(listFirms).mockImplementation(() =>
+      testClient.get('organizations').json()
+    )
+
+    expect(await getSessionState()).toEqual({ status: 'signed-out' })
   })
 
   it('an UNAUTHORIZED lookup reads as signed out', async () => {

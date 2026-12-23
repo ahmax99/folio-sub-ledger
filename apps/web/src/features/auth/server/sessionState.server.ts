@@ -1,6 +1,5 @@
-import { AppError } from '@shared/config'
-
 import { callApi } from '@/features/error/lib/handleApiError'
+import { mapToAppError } from '@/lib/mapToAppError'
 
 import { type SessionState, toSessionState } from '../lib/access'
 
@@ -8,13 +7,13 @@ import { getSessionData } from './session.server'
 import { getTokens } from './token.server'
 import { listFirms } from './user.server'
 
-export const getSessionState = async (): Promise<SessionState> => {
+const readSessionState = async (): Promise<SessionState> => {
   const session = await getSessionData()
   if (!session.refreshToken) return { status: 'signed-out' }
 
-  // callApi maps any failure to an AppError, so no thrown text reaches the browser.
-  const firms = await callApi(listFirms()).catch((error: unknown) => {
-    if (error instanceof AppError && error.code === 'UNAUTHORIZED')
+  const firms = await listFirms().catch((error: unknown) => {
+    // The mapper turns a backend 401 into UNAUTHORIZED, the same as a failed token refresh.
+    if (mapToAppError(error).code === 'UNAUTHORIZED')
       return 'signed-out' as const
     throw error
   })
@@ -24,3 +23,6 @@ export const getSessionState = async (): Promise<SessionState> => {
 
   return toSessionState(firms, email)
 }
+
+// callApi maps any failure to an AppError, so no thrown text reaches the browser.
+export const getSessionState = () => callApi(readSessionState())
