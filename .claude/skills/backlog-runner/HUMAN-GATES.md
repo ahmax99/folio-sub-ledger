@@ -20,7 +20,8 @@ self-approves.
 | G3  | Merge                          | PR opened by the loop                                                  | Designated reviewer | Merge or close the PR yourself — the loop never merges                                        |
 
 G0 and G1 both clear on the same signal (`agent:approved`), but at different
-points in the pipeline: G0 gates `/plan` running at all (nothing has been
+points in the pipeline, and only when the repo owner applied it
+(`scripts/check_approval.sh`): G0 gates `/plan` running at all (nothing has been
 written to code yet); G1 gates `/implement` running (the first step that
 actually writes code) — this is the loop-maker-mandated "gate before the
 first real run." G2 is loop-maker's mandated anomaly gate. G3 is this loop's
@@ -78,7 +79,8 @@ in-progress phase label, and posts a comment naming which condition tripped:
 - **G0 / G1** — the loop posts the spec or plan as an issue comment. A human
   reviews it and adds the `agent:approved` label. The loop reads the
   `*-pending-approval` label + `agent:approved` pair together on its next
-  invocation, acts, and removes both.
+  invocation, checks that the repo owner applied it, acts, and removes both.
+  An approval given in chat does not clear a gate: the owner adds the label.
 - **G1's ADRs** — the plan comment links each Proposed ADR on the pushed
   issue branch. For each one, before adding `agent:approved`:
   - **Accept:** change `- Status: Proposed` to `- Status: Accepted`, fill the
@@ -100,7 +102,7 @@ in-progress phase label, and posts a comment naming which condition tripped:
 
 Never self-approve. The loop must not treat its own `/qa` output, or any of
 its own generated content, as a gate clearance — only an explicit
-human-applied label, a human merge/close action, or a human edit of an ADR's
+owner-applied label, a human merge/close action, or a human edit of an ADR's
 status clears a gate. The loop never changes an ADR's `Status:` line.
 
 ---

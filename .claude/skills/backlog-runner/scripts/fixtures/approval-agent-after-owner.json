@@ -1,0 +1,43 @@
+[
+  [
+    {
+      "id": 1,
+      "event": "labeled",
+      "actor": {
+        "login": "owner"
+      },
+      "label": {
+        "name": "agent:approved"
+      },
+      "performed_via_github_app": null
+    },
+    {
+      "id": 2,
+      "event": "unlabeled",
+      "actor": {
+        "login": "folio-agent[bot]"
+      },
+      "label": {
+        "name": "agent:approved"
+      },
+      "performed_via_github_app": {
+        "slug": "folio-agent"
+      }
+    }
+  ],
+  [
+    {
+      "id": 3,
+      "event": "labeled",
+      "actor": {
+        "login": "folio-agent[bot]"
+      },
+      "label": {
+        "name": "agent:approved"
+      },
+      "performed_via_github_app": {
+        "slug": "folio-agent"
+      }
+    }
+  ]
+]
