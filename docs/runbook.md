@@ -659,7 +659,7 @@ password until it changes, then reconnect with the new one within 5 minutes
 
 `portfolio_renames` keeps every earlier name of a portfolio, and the app can only insert and read it (#172). A wrong or erased client name leaves it only through this procedure (#178), run by an operator **on the firm's written instruction**. Design: [`decisions/2026-12-21-portfolio-rename-records.md`](decisions/2026-12-21-portfolio-rename-records.md), D3 and D4. Never grant `folio_app` `UPDATE` or `DELETE` on the table instead.
 
-The script [`shared/neon/scripts/erase-rename-name.sql`](../shared/neon/scripts/erase-rename-name.sql) replaces the name with the fixed marker `[erased]` in `old_name` and `new_name` of every record of **one portfolio** that holds it. That covers the record that set the name and its neighbour, where the same name is the `old_name`. `id`, `portfolio_id`, `member_id`, `renamed_at` and `seq` do not change. [`test-erase-rename-name.sh`](../shared/neon/scripts/test-erase-rename-name.sh) tests it on a local Postgres with synthetic data. The script runs as the table owner, which is neither superuser nor `BYPASSRLS` there, under forced RLS.
+The script [`shared/neon/scripts/erase-rename-name.sql`](../shared/neon/scripts/erase-rename-name.sql) replaces the name with the fixed marker `[erased]` in `old_name` and `new_name` of every record of **one portfolio** that holds it. That covers the record that set the name and its neighbour, where the same name is the `old_name`. It ignores case, so "john smith" and "John Smith" both go. `id`, `portfolio_id`, `member_id`, `renamed_at` and `seq` do not change. [`test-erase-rename-name.sh`](../shared/neon/scripts/test-erase-rename-name.sh) tests it on a local Postgres with synthetic data. The script runs as the table owner, which is neither superuser nor `BYPASSRLS` there, under forced RLS.
 
 **Never type the name.** Not in the shell, not in psql, not in the erasure record. The script finds the name through a record id and only compares it in SQL.
 
@@ -683,7 +683,7 @@ The script [`shared/neon/scripts/erase-rename-name.sql`](../shared/neon/scripts/
    ROLLBACK;
    ```
 
-   Pick the record whose rename **set** the name (use `side=new`), or the first record where the name was the **earlier** name (use `side=old`). Either one erases all the portfolio's copies.
+   Pick the record whose rename **set** the name (use `side=new`), or the first record where the name was the **earlier** name (use `side=old`). Either one erases all the portfolio's copies. Before you run anything, read the chosen record's `renamed_at` and `seq` back to the firm and get their confirmation in writing. The preview in step 4 cannot catch a wrong choice: it shows the same records the update changes.
 
 3. Run the script in the same session. Use `\i`, not `psql -f`: the transaction must stay open for step 4.
 
@@ -694,7 +694,7 @@ The script [`shared/neon/scripts/erase-rename-name.sql`](../shared/neon/scripts/
    \i shared/neon/scripts/erase-rename-name.sql
    ```
 
-4. The script prints a preview (record ids, and in which column each holds the name), then the ids it changed. If the two lists match, type `COMMIT;`. Otherwise type `ROLLBACK;` and stop.
+4. The script prints a preview (record ids, and in which column each holds the name), then the ids it changed. If the two lists match, and the record ids, times and `seq` are the ones the firm confirmed, type `COMMIT;`. Otherwise type `ROLLBACK;` and stop. After Neon's history window, a wrong commit cannot be undone.
 
 The script changes nothing, and says why, when:
 
@@ -721,7 +721,8 @@ Never write the name. Keep the entry in a private, access-controlled store outsi
 - **Neon's own storage backups: 30 days.** Neon keeps earlier versions of its storage files for 30 days for its own recovery. They are not a restore point you can use or delete ([Neon compliance](https://neon.com/docs/security/compliance), "PII Backup, Retention, and Deletion Policies").
 - **Neon branches and snapshots.** Terraform creates none. A branch or snapshot made by hand before the erasure still holds the name. Check the project in the Neon console and delete such copies, or erase the name there too.
 - **Sentry.** Error text and request paths can reach Sentry ([`compliance/data-inventory.md`](compliance/data-inventory.md)). A rename's name is in the request body, which is not sent. Sentry's retention is to be confirmed by the owner.
-- **Logs.** The "Portfolio renamed" log line holds ids only.
+- **Other portfolios of the firm.** The script changes one portfolio. Ask the firm whether the name was used on another portfolio, and run the procedure for each one, with a record id of that portfolio.
+- **Logs.** The "Portfolio renamed" log line holds ids only. A rename request that failed validation is logged with its body, so the name can be in a backend log line for up to 365 days in prod ([`compliance/data-inventory.md`](compliance/data-inventory.md)). There is no per-line delete.
 
 ## Resend sending domain
 
@@ -780,8 +781,8 @@ Raise the severity as soon as new facts call for it. Do not lower it until the e
 
 One firm seeing another firm's data is its own incident type, and always Sev 1. Isolation has two layers: CASL in the API, and forced Postgres RLS on `app.org_id` (`.claude/rules/architecture.md`, "Organization isolation"). An exposure means one of them failed, or a query skipped `org.db`.
 
-1. Find the request. On `/aws/lambda/<project>-<env>-backend`, every API log line carries `orgId`, `memberId`, `userId` and `requestId`. Filter on the reporting firm's `orgId` and the time, then follow the `requestId` through both log groups with the query in [Alarms](#alarms).
-2. Find the scope. Look for responses to that firm's members on routes that return other firms' ids, and for the same route called by other firms in the same window.
+1. Find the request. On `/aws/lambda/<project>-<env>-backend`, lines written inside a request carry `requestId`, and `orgId` and `memberId` once the firm is resolved. The logger's per-request lines also carry `userId`, but in prod they exist only for a 4xx or 5xx response. A successful prod request leaves only its EMF line, with `requestId`, `orgId` and the route. Filter on the reporting firm's `orgId` and the time, then follow the `requestId` through both log groups with the query in [Alarms](#alarms).
+2. Find the scope. No log holds response bodies, so a leak through a successful response can only be scoped by route, `orgId` and time. List the routes the firm called in the window, find which can return another firm's data, and check the same routes for other firms.
 3. Check the guard. Run `apps/api/src/modules/organizations/__tests__/organization.isolation.test.ts` against `TEST_DATABASE_URL` on the deployed commit. It fails for any table without forced RLS. Check whether the route uses `accessibleBy` or `ability.can` and `org.db`.
 4. Contain with maintenance mode (below) until the route is fixed or disabled, unless you can show the exposure has stopped.
 
@@ -789,7 +790,10 @@ One firm seeing another firm's data is its own incident type, and always Sev 1. 
 
 Contain first, then fix. Preserve evidence (next section) before any step that deletes it.
 
-- **Database credential.** Make the runtime secret invalid and redeploy, per [Replace the credential](#replace-the-credential).
+- **Database credential.** Make the runtime secret invalid and redeploy, per [Replace the credential](#replace-the-credential). Until that deploy's migrate job runs, a leaked password still works. To cut it off at once, connect as `folio_owner`, run `ALTER ROLE folio_runtime_a PASSWORD NULL;` and the same for `folio_runtime_b`, then end their open sessions with `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename IN ('folio_runtime_a', 'folio_runtime_b');`. The API is down until the deploy writes new passwords, so turn on maintenance mode first. Whether `folio_owner` may end other roles' sessions on Neon is to be confirmed by the owner.
+- **A member's account.** Disable the user and revoke their tokens in Cognito: `aws cognito-idp admin-disable-user` and `aws cognito-idp admin-user-global-sign-out`, with the user pool id and the user's name. Global sign-out revokes the refresh token that the session cookie holds.
+- **Session secret.** A leaked `SESSION_SECRET` lets someone forge session cookies. It comes from `random_password.session_secret` in `infra/main.tf`, so rotating it means replacing that resource through CI, which signs everyone out. How to run that replacement is to be confirmed by the owner.
+- **An AWS role.** Revoke the role's active sessions (IAM console → the role → Revoke active sessions). `gha-app-deploy` is in this repo; `gha-plan`, `gha-deploy` and `gha-ecr-push` belong to the org repo (`ahmax99-aws-org`).
 - **Neon keys and members.** Revoke any Neon API key that may have leaked, and remove Neon console members who should not have access (Neon console → Organization settings). Create a new project-scoped key and update the environment's `NEON_API_KEY` ([Neon API keys](#neon-api-keys)). Every access path is listed in [`compliance/database-access.md`](compliance/database-access.md). Changing the `folio_owner` password in Neon is the step for a leaked owner URL; confirm the console steps against Neon's docs.
 - **Maintenance mode.** Dispatch **Actions → Toggle Maintenance Mode** (`toggle-maintenance.yml`) with the environment and `enabled` checked. It serves the static maintenance page, sets provisioned concurrency to zero and **deletes the WAF**. Deleting the WAF also deletes its log group, so export the WAF logs first.
 - **Other secrets.** Rotate a leaked Resend key, Sentry DSN or Google client secret in the vendor's console and its `TF_VAR_*` GitHub secret, then apply.

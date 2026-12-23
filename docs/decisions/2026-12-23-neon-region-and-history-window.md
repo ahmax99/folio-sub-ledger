@@ -9,7 +9,7 @@
 
 Two settings must be chosen before Folio holds real client data (#180). Both are in `infra/locals.tf`:
 
-- **Region.** `neon_region_id = "aws-ap-southeast-1"` (Singapore), the same for dev and prod. The AWS resources (Lambdas, Secrets Manager, S3, Cognito) are in `var.aws_region`, which CI takes from `vars.AWS_REGION`. Its value is not in the repo: to be confirmed by the owner. CloudFront's certificate, the WAF and Lambda@Edge are in `us-east-1` whatever `aws_region` is (`infra/providers.tf`).
+- **Region.** `neon_region_id = "aws-ap-southeast-1"` (Singapore), the same for dev and prod. The AWS resources (Lambdas, Secrets Manager, S3, Cognito) are in `var.aws_region`, which CI takes from `vars.AWS_REGION`. The runbook (Google OAuth redirect URI, `docs/runbook.md`) and `infra/vars/tfvars.example` use `ap-northeast-1` (Tokyo); the deployed value is to be confirmed by the owner. If it is Tokyo, every database call already crosses from Tokyo to Singapore. CloudFront's certificate, the WAF and Lambda@Edge are in `us-east-1` whatever `aws_region` is (`infra/providers.tf`).
 - **History window.** `neon_history_retention_seconds = 21600` (6 hours). Neon's history is the only backup of the database. Records that must last, such as `portfolio_renames` (#172), have no other copy.
 
 The accepted MVP jurisdiction is US federal income tax (`docs/decisions/2026-12-20-mvp-jurisdiction-us-federal.md`). That ADR sets tax rules, not where data lives. So it does not by itself require a US region. The firms Folio sells to are US firms, though, so their client data now crosses to Singapore. Whether that needs transfer terms in the firms' contracts is to be checked with a lawyer.
@@ -18,8 +18,8 @@ The accepted MVP jurisdiction is US federal income tax (`docs/decisions/2026-12-
 
 **The AWS region should move with it.** Every API request makes database calls from the backend Lambda. A Lambda in one region and a database in another adds a cross-region round trip to each of them. So moving Neon to the US without moving `aws_region` makes the app slower, unless `aws_region` is already a US region. Moving `aws_region` touches:
 
-- `vars.AWS_REGION` in both GitHub environments, and `TF_VAR_aws_region` in `deploy.yml` and `destroy.yml`.
-- A new Cognito user pool. Existing sign-ins do not carry over, so every user signs up again (acceptable before real users; to be confirmed by the owner).
+- `vars.AWS_REGION` in both GitHub environments, and `TF_VAR_aws_region` in `deploy.yml`, `destroy.yml`, `terraform-plan.yml` and `toggle-maintenance.yml`.
+- A new Cognito user pool. Existing sign-ins do not carry over, so every user signs up again (acceptable before real users; to be confirmed by the owner). Its domain contains the region, so the Google OAuth redirect URI must be registered again on each OAuth client (`docs/runbook.md`, D6 and the prod equivalent).
 - New S3 buckets, Secrets Manager secrets, Lambdas, CodeDeploy apps, alarms and dashboards, all through `destroy.yml` and a re-apply.
 - The central ECR registry, which is in `var.aws_region` of the shared-services account (`local.ecr_registry`). Its repositories are owned by the org repo (`ahmax99-aws-org`), which must create them, or replicate to them, in the new region.
 - Not CloudFront, its certificate or the WAF, which stay in `us-east-1`.

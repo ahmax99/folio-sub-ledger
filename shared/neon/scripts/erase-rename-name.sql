@@ -36,7 +36,7 @@ WHERE r.rolname = current_user \gset
   \echo 'WARNING: this role bypasses RLS. Only the org_id filters below limit the change to one firm.'
 \endif
 
--- The name never leaves SQL: it is compared, never selected.
+-- The name never leaves SQL: it is compared, never selected. Comparisons ignore case, so every spelling goes.
 CREATE TEMP TABLE erase_target ON COMMIT DROP AS
 SELECT r.portfolio_id,
        CASE :'side' WHEN 'old' THEN r.old_name ELSE r.new_name END AS name
@@ -46,7 +46,7 @@ WHERE r.org_id = :'org_id'::uuid
 
 SELECT count(*) = 1 AS found,
        coalesce(bool_or(t.name = '[erased]'), false) AS already_erased,
-       coalesce(bool_or(p.name = t.name), false) AS is_current_name
+       coalesce(bool_or(lower(p.name) = lower(t.name)), false) AS is_current_name
 FROM erase_target t
 LEFT JOIN portfolios p ON p.org_id = :'org_id'::uuid AND p.id = t.portfolio_id \gset
 
@@ -69,22 +69,22 @@ LEFT JOIN portfolios p ON p.org_id = :'org_id'::uuid AND p.id = t.portfolio_id \
   \quit
 \endif
 
-\echo 'Preview: the records that hold the name.'
-SELECT r.id, r.seq, r.old_name = t.name AS in_old_name, r.new_name = t.name AS in_new_name
+\echo 'Preview: the records that hold the name. Check that the record ids, times and seq match what the firm described before you COMMIT.'
+SELECT r.id, r.seq, lower(r.old_name) = lower(t.name) AS in_old_name, lower(r.new_name) = lower(t.name) AS in_new_name
 FROM portfolio_renames r
 JOIN erase_target t ON r.portfolio_id = t.portfolio_id
 WHERE r.org_id = :'org_id'::uuid
-  AND (r.old_name = t.name OR r.new_name = t.name)
+  AND (lower(r.old_name) = lower(t.name) OR lower(r.new_name) = lower(t.name))
 ORDER BY r.renamed_at, r.seq;
 
 -- Only the two name columns change; id, portfolio, member, time and seq stay.
 UPDATE portfolio_renames r
-SET old_name = CASE WHEN r.old_name = t.name THEN '[erased]' ELSE r.old_name END,
-    new_name = CASE WHEN r.new_name = t.name THEN '[erased]' ELSE r.new_name END
+SET old_name = CASE WHEN lower(r.old_name) = lower(t.name) THEN '[erased]' ELSE r.old_name END,
+    new_name = CASE WHEN lower(r.new_name) = lower(t.name) THEN '[erased]' ELSE r.new_name END
 FROM erase_target t
 WHERE r.org_id = :'org_id'::uuid
   AND r.portfolio_id = t.portfolio_id
-  AND (r.old_name = t.name OR r.new_name = t.name)
+  AND (lower(r.old_name) = lower(t.name) OR lower(r.new_name) = lower(t.name))
 RETURNING r.id, r.seq;
 
 \echo 'Compare the ids above with the preview. If they match, type COMMIT; otherwise ROLLBACK;'

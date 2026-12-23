@@ -127,6 +127,9 @@ R2=00000000-0000-7000-8000-0000000001a2 # P1: Bravo -> Charlie (current name)
 R3=00000000-0000-7000-8000-0000000001a3 # P2: Bravo -> Delta
 R4=00000000-0000-7000-8000-0000000001b1 # firm B: Bravo -> Echo
 R5=00000000-0000-7000-8000-0000000001a4 # P2: Delta -> Foxtrot (current name)
+P3=00000000-0000-7000-8000-0000000000a4
+R6=00000000-0000-7000-8000-0000000001a5 # P3: Hotel -> HOTEL (a case-only rename)
+R7=00000000-0000-7000-8000-0000000001a6 # P3: HOTEL -> India (current name)
 
 seed_firm() { # org member portfolios_sql renames_sql
   owner -v ON_ERROR_STOP=1 >/dev/null <<SQL
@@ -143,12 +146,14 @@ SQL
 
 seed_firm "$ORG_A" "$MEMBER_A" "
 INSERT INTO portfolios (id, org_id, name, updated_at) VALUES
-  ('$P1', '$ORG_A', 'Charlie', now()), ('$P2', '$ORG_A', 'Foxtrot', now());" "
+  ('$P1', '$ORG_A', 'Charlie', now()), ('$P2', '$ORG_A', 'Foxtrot', now()), ('$P3', '$ORG_A', 'India', now());" "
 INSERT INTO portfolio_renames (id, org_id, portfolio_id, member_id, old_name, new_name) VALUES
   ('$R1', '$ORG_A', '$P1', '$MEMBER_A', 'Alpha', 'Bravo'),
   ('$R2', '$ORG_A', '$P1', '$MEMBER_A', 'Bravo', 'Charlie'),
   ('$R3', '$ORG_A', '$P2', '$MEMBER_A', 'Bravo', 'Delta'),
-  ('$R5', '$ORG_A', '$P2', '$MEMBER_A', 'Delta', 'Foxtrot');"
+  ('$R5', '$ORG_A', '$P2', '$MEMBER_A', 'Delta', 'Foxtrot'),
+  ('$R6', '$ORG_A', '$P3', '$MEMBER_A', 'Hotel', 'HOTEL'),
+  ('$R7', '$ORG_A', '$P3', '$MEMBER_A', 'HOTEL', 'India');"
 seed_firm "$ORG_B" "$MEMBER_B" "
 INSERT INTO portfolios (id, org_id, name, updated_at) VALUES ('$PB', '$ORG_B', 'Echo', now());" "
 INSERT INTO portfolio_renames (id, org_id, portfolio_id, member_id, old_name, new_name) VALUES
@@ -213,7 +218,13 @@ SQL
   check "folio_app refused: ${statement%% *}" "$(grep -c 'permission denied' <<<"$out")" "1"
 done
 
-# 8. A role that bypasses RLS (the superuser here) is still limited to one firm by the org_id filters.
+# 8. Every spelling of the name goes, whatever its case.
+erase "$OWNER" "$OWNER_PASSWORD" "$ORG_A" "$R6" old >/dev/null
+check "case variants erased" \
+  "$(owner_value "$ORG_A" "SELECT string_agg(old_name || '>' || new_name, ',' ORDER BY seq) FROM portfolio_renames WHERE portfolio_id = '$P3';")" \
+  "[erased]>[erased],[erased]>India"
+
+# 9. A role that bypasses RLS (the superuser here) is still limited to one firm by the org_id filters.
 firm_b_before=$(owner_value "$ORG_B" "$ROW_SQL;")
 out=$(erase "$ADMIN_USER" "$ADMIN_PASSWORD" "$ORG_A" "$R3" new) # erases "Delta" in P2
 check "bypassing role is warned" "$(grep -c 'bypasses RLS' <<<"$out")" "1"
