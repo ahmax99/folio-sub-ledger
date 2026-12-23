@@ -69,8 +69,8 @@ LEFT JOIN portfolios p ON p.org_id = :'org_id'::uuid AND p.id = t.portfolio_id \
   \quit
 \endif
 
-\echo 'Preview: the records that hold the name. Check that the record ids, times and seq match what the firm described before you COMMIT.'
-SELECT r.id, r.seq, lower(r.old_name) = lower(t.name) AS in_old_name, lower(r.new_name) = lower(t.name) AS in_new_name
+\echo 'Preview: the records that hold the name. Check that the record the firm confirmed is listed with its renamed_at and seq before you COMMIT.'
+SELECT r.id, r.renamed_at, r.seq, lower(r.old_name) = lower(t.name) AS in_old_name, lower(r.new_name) = lower(t.name) AS in_new_name
 FROM portfolio_renames r
 JOIN erase_target t ON r.portfolio_id = t.portfolio_id
 WHERE r.org_id = :'org_id'::uuid

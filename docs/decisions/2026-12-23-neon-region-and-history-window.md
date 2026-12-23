@@ -34,6 +34,8 @@ The accepted MVP jurisdiction is US federal income tax (`docs/decisions/2026-12-
 
 Which plan the Neon organization is on is to be confirmed by the owner. The current 6 hours is the Free maximum. Launch and Scale have no minimum monthly fee. Compute is $0.106 per CU-hour on Launch and $0.222 on Scale, and storage is $0.35/GB-month on both ([Usage and cost calculations](https://neon.com/docs/introduction/usage-calculations)). History storage grows with the volume of changes kept, not with the database size. At today's synthetic data volume it is a few cents a month. At a few GB of changes a week, 7 days costs around $1 a month.
 
+The cited Neon pages give one rate for every region, so the region choice itself changes no Neon price; the cost of a move is the teardown and bring-up above. AWS prices differ slightly by region and are not compared here.
+
 Options:
 
 1. **Region:** (a) stay in `aws-ap-southeast-1`; (b) `aws-us-east-1` (N. Virginia); (c) `aws-us-east-2` (Ohio); (d) `aws-us-west-2` (Oregon). All three US regions run Postgres ([Regions](https://neon.com/docs/introduction/regions)).
