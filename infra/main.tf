@@ -214,7 +214,7 @@ module "backend" {
 
   memory_size                       = 512
   timeout                           = local.backend_timeout_seconds
-  log_retention_days                = local.env.log_retention_days
+  log_retention_days                = local.env.backend_log_retention_days
   reserved_concurrent_executions    = local.env.reserved_concurrent_executions
   provisioned_concurrent_executions = local.provisioned_concurrent_executions
 
