@@ -10,8 +10,10 @@ import {
   requestMetricsMiddleware,
   serverFnNameMiddleware
 } from '@/lib/requestMetrics'
+import { serializationAdapters } from '@/lib/serializationAdapters'
 
 export const startInstance = createStart(() => ({
+  serializationAdapters,
   requestMiddleware: [
     sentryGlobalRequestMiddleware,
     requestMetricsMiddleware,
