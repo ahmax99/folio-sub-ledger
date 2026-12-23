@@ -196,7 +196,8 @@ This is deliberately a `locals` map, not a `variable` sourced from `vars/*.tfvar
 
 | Key                                 | `dev`              | `prod`                           | Effect                                                                                                                        |
 | ----------------------------------- | ------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `log_retention_days`                | `7`                | `30`                             | CloudWatch Lambda log retention                                                                                               |
+| `log_retention_days`                | `7`                | `30`                             | CloudWatch log retention of the frontend (BFF) Lambda                                                                         |
+| `backend_log_retention_days`        | `7`                | `365`                            | CloudWatch log retention of the backend (API) Lambda; prod keeps access-change lines a year (#181)                            |
 | `reserved_concurrent_executions`    | `-1` (unreserved)  | `10`                             | Caps prod blast radius / cost; bounds each function's share of the account concurrency pool                                   |
 | `provisioned_concurrent_executions` | `0` (off, no cost) | `2`                              | Pre-warmed Lambda envs on the alias to eliminate cold starts (prod only)                                                      |
 | `deployment_config_name`            | `…LambdaAllAtOnce` | `…LambdaCanary10Percent5Minutes` | Prod shifts 10% of traffic first and watches alarms before going to 100%                                                      |

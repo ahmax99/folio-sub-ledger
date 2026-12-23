@@ -54,6 +54,7 @@ locals {
   env_config = {
     dev = {
       log_retention_days                = 7
+      backend_log_retention_days        = 7
       reserved_concurrent_executions    = -1
       provisioned_concurrent_executions = 0
       deployment_config_name            = "CodeDeployDefault.LambdaAllAtOnce"
@@ -65,6 +66,7 @@ locals {
     }
     prod = {
       log_retention_days                = 30
+      backend_log_retention_days        = 365 # access-change lines kept a year (owner decision, #181); the frontend keeps log_retention_days
       reserved_concurrent_executions    = 10
       provisioned_concurrent_executions = 2
       deployment_config_name            = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
