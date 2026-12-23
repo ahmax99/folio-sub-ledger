@@ -718,6 +718,7 @@ Never write the name. Keep the entry in a private, access-controlled store outsi
 ### Where the name can remain
 
 - **Neon history: 6 hours.** Neon keeps 6 hours of history (`neon_history_retention_seconds = 21600` in `infra/locals.tf`). The name stays recoverable from it by point-in-time restore for up to 6 hours after the commit. A longer window (#180) lengthens this.
+- **Neon's own storage backups: 30 days.** Neon keeps earlier versions of its storage files for 30 days for its own recovery. They are not a restore point you can use or delete ([Neon compliance](https://neon.com/docs/security/compliance), "PII Backup, Retention, and Deletion Policies").
 - **Neon branches and snapshots.** Terraform creates none. A branch or snapshot made by hand before the erasure still holds the name. Check the project in the Neon console and delete such copies, or erase the name there too.
 - **Sentry.** Error text and request paths can reach Sentry ([`compliance/data-inventory.md`](compliance/data-inventory.md)). A rename's name is in the request body, which is not sent. Sentry's retention is to be confirmed by the owner.
 - **Logs.** The "Portfolio renamed" log line holds ids only.
