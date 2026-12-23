@@ -165,6 +165,54 @@ Create it once:
    `AUTOMATION_APP_PRIVATE_KEY` as a **secret** holding the full `.pem`
    file contents.
 
+### 6. Agent GitHub App (per machine that runs agents)
+
+Claude Code sessions act on GitHub as their own App, so the issue history shows
+which actions came from an agent and which came from you. Keep it separate from
+the automation App, which can write environments.
+
+1. **Register the App** as in step 5, with these differences:
+   - **GitHub App name**: e.g. `folio-agent`.
+   - **Repository permissions**: `Contents`, `Issues` and `Pull requests`:
+     `Read and write`. `Actions` and `Checks`: `Read-only`. Leave everything
+     else at `No access`. Without `Workflows`, agents can't push changes to
+     `.github/workflows`; push those yourself.
+2. **Install it** on this repo only.
+3. **Generate a private key** and store it with the Client ID, outside the repo:
+
+   ```bash
+   mkdir -m 700 -p ~/.config/folio-agent
+   mv ~/Downloads/<app-name>.*.private-key.pem ~/.config/folio-agent/private-key.pem
+   chmod 600 ~/.config/folio-agent/private-key.pem
+   echo '<client-id>' > ~/.config/folio-agent/client-id
+   ```
+
+4. **Start a new Claude Code session** in this repo and ask it to run
+   `.claude/agent-identity/check_identity.sh`. It must report that it acts as
+   the GitHub App.
+
+How it behaves:
+
+- The SessionStart hook points `gh` and `git push` at the App in every session
+  on that machine. Tokens last 1 hour and are replaced automatically. Without a
+  token, both commands stop; they never fall back to your login.
+- Both loops refuse to run without the App identity.
+- Add `agent:approved` on github.com or in your own terminal. A `!` command
+  inside a session can run as the App.
+- For work that needs your login, start the session with
+  `FOLIO_AGENT_IDENTITY=off claude`.
+- Commits still carry your git name and email. Only pushes and GitHub actions
+  use the App.
+
+This prevents mistakes, not misuse: a session under your Linux user can still
+read the key and your own `gh` login. Run agents under a separate Linux user
+before real client data is involved.
+
+**Rotate the key**: generate a new key on the App's settings page, replace the
+file from step 3, delete `~/.cache/folio-agent/token.json`, run the check from
+step 4, then delete the old key on the settings page. If a key leaks, delete it
+on the settings page first.
+
 ## GitHub configuration reference
 
 Set under **Settings → Secrets and variables → Actions** (repo level) and
