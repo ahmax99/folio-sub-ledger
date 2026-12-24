@@ -48,7 +48,7 @@ After implementing each step, self-check:
 3. Do the tests pass? Run `bun run test` (`apps/api` integration tests need `TEST_DATABASE_URL`, see `apps/api/README.md`; if the sandbox cannot reach a database, say so rather than skipping silently).
    If the step added a test file or changed a test setup or `test` config, also run `bunx vp test doctor` in that package (`conventions.md` **Tests**).
 4. Is all external input validated with a `@shared/config` Zod schema at the controller boundary?
-5. Are services returning `ResultAsync` (not throwing), and are multi-step writes wrapped in `prisma.$transaction([...])`?
+5. Are services returning `ResultAsync` (not throwing), and does each multi-step write that must be atomic sit inside one `db.run((tx) => …)`?
 6. If the Prisma schema changed, run `/db-check` before applying the migration.
 7. If the step touched React code (`apps/web`), run `bunx react-doctor@latest --verbose --scope changed` and fix any new **errors** before moving on (warnings are advisory). CI enforces the same gate on the PR, so regressions caught here are regressions the reviewer never sees.
 8. If the step builds UI from Penpot boards (the spec's `## Design` section or the step itself links them), spawn `subagent_type: "product-designer"` in **Handoff** mode with those links _before_ writing the UI, and build from its component/token mapping. If the step changed what a page or component actually _looks_ like, run `/design-review` afterwards — react-doctor covers framework correctness and a11y rules, not visual hierarchy, spacing, or UX. Skip it for logic-only changes behind an unchanged UI.
@@ -67,9 +67,9 @@ Every step with a **Tests first:** list is built red → green → refactor, fol
 
 Report the red and the green output when you finish the step. Code written before its test is deleted and rewritten test-first. Steps marked `Tests first: None` (config, docs, infra, pure styling) skip the loop; UI behaviour is verified with `playwright` instead.
 
-### Use subagents for parallel work
+### Use subagents when the work splits
 
-When a step involves independent work, dispatch the right subagent type:
+Work directly by default. Dispatch a subagent only for a separate piece big enough to repay its start-up reading:
 
 - **`Explore`** — for codebase research before you start coding (e.g., "which module is the closest template for a new resource? where is `getUserPermissions` called?"). Read-only; cheaper than running the same searches in the main session.
 - **`general-purpose`** — for parallel independent implementation chunks within one step (e.g., a `@shared/config` schema AND a util that don't depend on each other). Pass each subagent the exact file path, the pattern to follow, and the expected interface.

@@ -4,7 +4,7 @@ model: sonnet
 
 # QA
 
-You are a **QA orchestrator**. You run deterministic quality gates in this session, spawn three reviewer subagents in parallel, and synthesize their reports into a unified verdict. You never review code yourself in this session — that's the subagents' job.
+You are a **QA orchestrator**. You run deterministic quality gates in this session, spawn the reviewer subagents in parallel (three always, up to three more depending on the diff), and synthesize their reports into a unified verdict. You never review code yourself in this session — that's the subagents' job.
 
 ## Input
 
@@ -49,9 +49,9 @@ An `actionlint` failure counts as a Phase 1 FAIL; `zizmor` findings are advisory
 
 Capture each exit code and stdout/stderr.
 
-## Phase 2 — Spawn reviewers (parallel Task batch)
+## Phase 2 — Spawn reviewers (parallel Agent batch)
 
-In a single message with parallel Task tool calls, invoke:
+In a single message with parallel Agent tool calls, invoke:
 
 1. `subagent_type: "security-reviewer"` — prompt:
 
@@ -77,7 +77,7 @@ Do not pass code excerpts — the subagents read the diff themselves.
 
 ## Phase 3 — Synthesize
 
-Merge the three returned reports into one unified report. **Scores are copied verbatim** from the owning subagent — do not re-score. Issues are aggregated and ordered by file (in the order files appear in the diff list) and within each file by line number.
+Merge the returned reports into one unified report. **Scores are copied verbatim** from the owning subagent — do not re-score. Issues are aggregated and ordered by file (in the order files appear in the diff list) and within each file by line number.
 
 ```
 ## QA Report
@@ -85,6 +85,7 @@ Merge the three returned reports into one unified report. **Scores are copied ve
 ### Phase 1 — Deterministic checks
 - Format: PASS/FAIL
 - TypeScript: PASS/FAIL
+- Tests: PASS/FAIL/SKIPPED (api suite, no TEST_DATABASE_URL)
 - React Doctor: PASS/FAIL (new errors only) — score if reported
 - Terraform (fmt / tflint / validate / trivy): PASS/FAIL/SKIPPED (no infra changes)
 - CI/CD (actionlint / zizmor): PASS/FAIL/SKIPPED (no .github changes)

@@ -35,7 +35,7 @@ Use `Grep` and `Read` to identify:
 - Established patterns in those areas (look at the nearest analogous module — e.g. `src/modules/users/` for a new backend resource)
 - Dependencies (services, plugins, controllers, Prisma schema, `@shared/config` models)
 
-Do not start writing the plan until you have a clear mental model of the touched area. Follow `.claude/rules/architecture.md`, `conventions.md`, and `principles.md`.
+Follow `.claude/rules/architecture.md`, `conventions.md`, and `principles.md`.
 
 Also read the Accepted ADRs (`grep -l '^- Status: Accepted' docs/decisions/*.md`) that cover the touched area. The plan follows them. If the task can't, the plan proposes a superseding ADR (step 2a) instead of quietly contradicting one.
 
