@@ -8,16 +8,19 @@ Shared TypeScript configurations used across the monorepo. Every app and shared 
 
 Foundation config for all packages. Key settings:
 
-| Option                           | Value     | Why                                                            |
-| -------------------------------- | --------- | -------------------------------------------------------------- |
-| `target` / `lib`                 | `ES2022`  | Matches Bun's runtime capabilities.                            |
-| `module`                         | `ESNext`  | ESM output; pairs with `moduleResolution: bundler`.            |
-| `moduleResolution`               | `bundler` | Resolves bare specifiers the way Bun and Vite do.              |
-| `strict`                         | `true`    | Catches nullability, implicit `any`, and other common bugs.    |
-| `noUncheckedIndexedAccess`       | `true`    | Array/object index accesses return `T \| undefined`, not `T`.  |
-| `isolatedModules`                | `true`    | Required for single-file transpilation (Bun, esbuild, SWC).    |
-| `declaration` + `declarationMap` | `true`    | Emits `.d.ts` + source maps for cross-package type navigation. |
-| `incremental`                    | `false`   | Disabled — the Vite Task runner caches at a higher level.      |
+| Option                                                                  | Value     | Why                                                                     |
+| ----------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------- |
+| `target` / `lib`                                                        | `ES2022`  | Matches Bun's runtime capabilities.                                     |
+| `module`                                                                | `ESNext`  | ESM output; pairs with `moduleResolution: bundler`.                     |
+| `moduleResolution`                                                      | `bundler` | Resolves bare specifiers the way Bun and Vite do.                       |
+| `strict`                                                                | `true`    | Catches nullability, implicit `any`, and other common bugs.             |
+| `noUncheckedIndexedAccess`                                              | `true`    | Array/object index accesses return `T \| undefined`, not `T`.           |
+| `noImplicitReturns`, `noImplicitOverride`, `noFallthroughCasesInSwitch` | `true`    | Catches missing returns, stale overrides and `case` fallthrough.        |
+| `noUnusedLocals`, `noUnusedParameters`                                  | `true`    | Unused code is an error; prefix a needed but unused parameter with `_`. |
+| `allowUnreachableCode`, `allowUnusedLabels`                             | `false`   | Dead code is an error, not an editor hint.                              |
+| `isolatedModules`                                                       | `true`    | Required for single-file transpilation (Bun, esbuild, SWC).             |
+| `declaration` + `declarationMap`                                        | `true`    | Emits `.d.ts` + source maps for cross-package type navigation.          |
+| `incremental`                                                           | `false`   | Disabled — the Vite Task runner caches at a higher level.               |
 
 ### `react-app.json`
 

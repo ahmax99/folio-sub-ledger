@@ -61,6 +61,8 @@ export const forwardRequestContext = ({ request }: { request: Request }) => {
   const { requestId } = currentRequestContext()
   if (requestId) request.headers.set(REQUEST_ID_HEADER, requestId)
 
-  for (const [name, value] of Object.entries(Sentry.getTraceData()))
+  for (const [name, value] of Object.entries<string | undefined>({
+    ...Sentry.getTraceData()
+  }))
     if (value) request.headers.set(name, value)
 }

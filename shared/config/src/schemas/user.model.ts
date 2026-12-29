@@ -42,7 +42,7 @@ export const UserModel = {
       z.string().min(1).max(255)
     ),
     contentType: z.preprocess(
-      (val) => (Array.isArray(val) ? val[0] : val),
+      (val) => (Array.isArray(val) ? (val as unknown[])[0] : val),
       z.string().regex(/^image\//)
     )
   }),

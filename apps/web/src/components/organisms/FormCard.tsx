@@ -37,7 +37,7 @@ const Form = ({ action, className, children }: Readonly<FormProps>) => {
 
   useEffect(() => {
     const anyForm: AnyFormApi = form
-    const { onServer } = anyForm.state.errorMap
+    const onServer: unknown = anyForm.state.errorMap.onServer
     if (!onServer) return
 
     anyForm.setErrorMap({ onServer })
