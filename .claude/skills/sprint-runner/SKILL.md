@@ -51,6 +51,12 @@ found in them; flag them and continue.
 Each run: **discover** → **advance one phase** → **verify** (where a
 verifier exists) → **write state** → stop.
 
+### Identity check
+
+Run `.claude/agent-identity/check_identity.sh` before anything else in a run.
+If it fails, stop and show its message: the session would act on GitHub as the
+repo owner, and its labels could not be told apart from the owner's.
+
 ### 1 — Discovery
 
 ```
@@ -121,7 +127,8 @@ See `TRIGGER.md`. Before the first live run:
 
 1. Run `.claude/skills/backlog-runner/scripts/bootstrap_labels.sh` and
    `.claude/skills/sprint-runner/scripts/bootstrap_labels.sh` once.
-2. Confirm `gh auth status` shows write access to issues and labels.
+2. Set up the agent GitHub App (`docs/runbook.md`, "Agent GitHub App") and
+   confirm `.claude/agent-identity/check_identity.sh` passes.
 3. Make sure `docs/product/roadmap.md` exists in the roadmap format (see the
    `product-manager` agent, mode 2).
 4. Run `scripts/run_fixtures.sh` and confirm every line reads `ok`.

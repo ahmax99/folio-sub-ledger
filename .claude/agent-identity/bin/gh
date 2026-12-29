@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# gh — run the real gh as the agents' GitHub App.
+# Without a token it stops: falling back would act as the owner.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+real=""
+while IFS= read -r candidate; do
+  # Another worktree's copy of this wrapper can also be on PATH.
+  if [[ "$candidate" != */agent-identity/bin/gh ]]; then
+    real="$candidate"
+    break
+  fi
+done < <(type -aP gh)
+if [ -z "$real" ]; then
+  echo "agent-identity: gh is not installed" >&2
+  exit 127
+fi
+
+GH_TOKEN=$("$here/../token.sh")
+export GH_TOKEN
+exec "$real" "$@"
