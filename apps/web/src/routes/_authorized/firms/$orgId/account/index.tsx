@@ -29,7 +29,7 @@ const AccountPage = () => {
           isLastFirm={firms.length === 1}
           orgId={user.orgId}
           onTabChange={(next) =>
-            navigate({
+            void navigate({
               search: { tab: next },
               replace: true,
               resetScroll: false
