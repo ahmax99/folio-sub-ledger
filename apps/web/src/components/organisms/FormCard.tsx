@@ -19,7 +19,7 @@ import {
 import { LoadingSwap } from '../molecules/LoadingSwap'
 
 interface FormProps {
-  action?: string
+  action?: string | undefined
   className?: string
   children: React.ReactNode
 }
