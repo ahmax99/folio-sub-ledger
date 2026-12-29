@@ -55,7 +55,7 @@ const firm = {
 } as const
 const callbackUrl = new URL('http://app.test/api/auth/callback?code=c')
 
-const grantTokens = (overrides: { id_token?: string } = {}) =>
+const grantTokens = (overrides: { id_token?: string | undefined } = {}) =>
   vi.mocked(authorizationCodeGrant).mockResolvedValue({
     id_token: 'id-1',
     refresh_token: 'refresh-1',

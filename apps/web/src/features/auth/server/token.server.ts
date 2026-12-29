@@ -15,9 +15,9 @@ import {
 const log = logger.child({ module: 'token' })
 
 interface Tokens {
-  idToken?: string
+  idToken?: string | undefined
   accessToken: string
-  email?: string
+  email?: string | undefined
 }
 
 const isInvalidGrant = (error: unknown) =>
@@ -67,7 +67,7 @@ export const getTokens = () => {
   const cached = tokensByRequest.get(request)
   if (cached) return cached
 
-  const tokens = refreshTokens()
+  const tokens: Promise<Tokens> = refreshTokens()
   tokensByRequest.set(request, tokens)
   // A failed refresh must not be reused by a retry in the same request.
   tokens.catch(() => tokensByRequest.delete(request))

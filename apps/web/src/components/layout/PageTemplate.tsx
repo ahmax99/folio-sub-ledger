@@ -7,7 +7,7 @@ import { cn } from '@/utils/mergeClass'
 interface PageTemplateProps {
   alignment?: 'left' | 'center'
   back?: {
-    to: LinkComponentProps['to']
+    to: NonNullable<LinkComponentProps['to']>
     params?: LinkComponentProps['params']
     label: string
   }
@@ -48,8 +48,8 @@ const PageTemplate = ({
           <Link
             aria-label={back.label}
             className="inline-flex items-center"
-            params={back.params}
             to={back.to}
+            {...(back.params && { params: back.params })}
           >
             <ArrowLeft className="mr-2 size-4" />
             {back.label}

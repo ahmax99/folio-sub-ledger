@@ -26,7 +26,11 @@ const decomposed = 'Café'
 const call = (
   method: string,
   path: string,
-  { token, body, orgId }: { token?: Token; body?: unknown; orgId?: string } = {}
+  {
+    token,
+    body,
+    orgId
+  }: { token?: Token; body?: unknown; orgId?: string | undefined } = {}
 ) => send(portfolioController, method, path, { token, body, orgId })
 
 const create = (body: unknown, token: Token = 'test-token', orgId?: string) =>
