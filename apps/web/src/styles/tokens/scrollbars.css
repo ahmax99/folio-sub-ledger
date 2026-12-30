@@ -2,13 +2,12 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Apple-inspired smooth scrolling */
+/* Thinner, lighter text rendering on macOS */
 * {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar - minimal like Apple */
 ::-webkit-scrollbar {
   width: 6px;
 }

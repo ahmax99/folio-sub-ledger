@@ -12,10 +12,25 @@ The concrete "how to write code here" rules. `architecture.md` covers _where thi
 
 ## Code Style
 
-- Use `const` arrow functions, never `function` declarations: `const fn = () => {}` not `function fn() {}`. This covers components too, including shadcn components: `shadcn add` emits `function`, so convert a new one before committing it. oxlint's `eslint/func-style` (`expression`) fails `vp check` on a declaration. **Exception:** TypeScript function overloads need the `function` keyword; disable the rule on that line with an `oxlint-disable-next-line` comment that says why.
+- Use `const` arrow functions, never `function` declarations: `const fn = () => {}` not `function fn() {}`. This covers components too, including shadcn components: `shadcn add` emits `function`, so convert a new one before committing it. oxlint's `eslint/func-style` (`expression`) fails `vp check` on a declaration. **Exception:** TypeScript function overloads need the `function` keyword; disable the rule on that line with an `oxlint-disable-next-line` directive that says why after `--`.
 - Let TypeScript infer return types: no `): Type =>` on functions, and never on components (no `React.FC`, `JSX.Element` or `ReactElement` either). Keep an annotation only when removing it fails `vp check`: the return type types the inner handler's parameters (`withRequestLogging`), keeps a union of outcomes from widening (`Promise<InviteOutcome>`, `Promise<Guarded<…>>`), or is a type guard (`(x): x is T =>`). Test it by deleting the annotation and running `vp check`, after rebuilding `@shared/*` if the function lives there.
 - Put a blank line before every `return` that is not the first statement of its block, above any comment that belongs to the return. `folio/padding-before-return`, a local oxlint rule in `lint/folio-plugin.js`, fails `vp check` without it, and `vp check --fix` adds it.
 - Prefer `switch-case` over `else-if` chains when 3 or more branches test the same discriminant expression. For simple value-to-value mappings, prefer a `Record<K, V>` lookup table over both (exhaustiveness is enforced by the type).
+
+## Comments
+
+Write no new comments in `apps/` and `shared/`, tests, SQL, CSS and Dockerfiles included. Before you write one, decide what it is:
+
+- **Tautology** (repeats the code): leave it out.
+- **Excuse** (explains a hack): fix the hack. If the fix is out of scope, tell the user or name it in the PR, so it becomes an issue instead of a comment.
+- **Decision record** (an important, non-obvious reason): write it in an ADR if it passes the test in `docs/decisions/README.md`. Point to it only where a reader could break the decision, on a line of its own: `// See docs/decisions/<file>.md`.
+- **A smaller reason**: put it in a name, a type, or a test whose title states the behaviour, so breaking it fails something. Otherwise it goes in the commit message.
+
+When you change code, delete any **stale** comment it leaves behind, and never edit an applied migration to do so.
+
+`folio/no-new-comments`, a local oxlint rule in `lint/folio-plugin.js`, fails `vp check` when a TS or JS file has more comments than `lint/comment-baseline.json` allows. Each `//` line counts as one. Tool directives (`oxlint-disable`, `@ts-expect-error`) and ADR pointers don't count; give a directive its reason on the same line, after `--`. Never raise a number in the baseline, except to move an entry when you rename or split its file. No lint rule covers SQL, CSS or Dockerfiles, so review holds those. `infra/**` keeps the justification comments that `infra.md` requires.
+
+Existing comments go down over time with the `delete-comment` skill. Don't delete one that states a lock order, a hook order or a security rule until a test or an ADR holds it.
 
 ## Tests
 
