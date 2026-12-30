@@ -60,8 +60,8 @@ export const useMemberActions = ({
     meta: { inlineError: true },
     // Removing yourself is leaving, which deletes the login with the last firm.
     mutationFn: async ({ id }: Target) => {
-      if (id === currentUserId) return leaveFirm.mutateAsync()
-      await removeMember({ data: { orgId, id } })
+      if (id === currentUserId) await leaveFirm.mutateAsync()
+      else await removeMember({ data: { orgId, id } })
     },
     onSuccess: async (_result, { id }) => {
       if (id === currentUserId) return // leaveFirm already moved on

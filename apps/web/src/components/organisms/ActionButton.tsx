@@ -28,7 +28,7 @@ interface ActionButtonProps
   areYouSureTitle?: React.ReactNode
   areYouSureDescription?: React.ReactNode
   confirmLabel?: React.ReactNode
-  error?: string
+  error?: string | undefined
   children?: React.ReactNode
 }
 
