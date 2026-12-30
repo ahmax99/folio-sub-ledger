@@ -78,6 +78,12 @@ roadmap is a human task, not something this loop fills in.
 | `sprint:active`, all story issues closed **or** end date passed     | **Review.** Dispatch `product-manager` (mode: Sprint review and retro). Post its output as a comment.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `sprint:review-pending-approval` (remove `sprint:active`) |
 | `sprint:review-pending-approval` + `agent:approved`                 | **Close.** Close the tracking issue with a comment listing carry-over stories (open story issues stay open and are picked up by the next Plan). Remove both labels.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | closed — the next run plans the next sprint               |
 
+Before **Activate** and **Close**, run
+`.claude/skills/backlog-runner/scripts/check_approval.sh <tracking-issue>` and
+branch on its exit code only: **0** → the repo owner approved, continue;
+**1** → comment the script's message, remove `agent:approved` and stop, still
+waiting on the gate; **2** → anomaly (G3).
+
 Never chain two transitions in one run: Plan and Activate are always
 separated by a human gate, and so are Review and Close.
 
