@@ -19,6 +19,7 @@
     "test": "vp run --filter '!./' test",
     "check": "vp check --continue-on-error",
     "format": "vp check --fix",
+    "comments:tighten": "bun lint/tighten-comment-baseline.js",
     "prepare": "vp config --no-agent || true",
     "atlas": "python3 -m http.server 8731 --directory docs/atlas",
     "graphify:install": "$HOME/.local/bin/uv tool install \"graphifyy[mcp]\"",

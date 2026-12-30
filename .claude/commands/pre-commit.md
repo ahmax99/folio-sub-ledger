@@ -20,8 +20,8 @@ Then review changed files (`git diff --cached --name-only` for staged, or `git d
    - No hardcoded secrets, API keys, or tokens
    - No `.env` files staged (`.env.example` is fine)
    - No stray `console.log` in production code (the backend logger / intentional logging utilities are fine)
-   - No `any` types without a justification comment (`typescript/no-explicit-any` is an oxlint error and will fail the format gate anyway)
-   - No `// TODO` / `// FIXME` without a reference
+   - No `any` types without a reason on the `oxlint-disable` directive (`typescript/no-explicit-any` is an oxlint error and will fail the format gate anyway)
+   - No new comments, `// TODO` and `// FIXME` included (`conventions.md` **Comments**)
    - No obvious dead code or copy-pasted blocks introduced by the change (the deeper version of this is **fallow** + SonarQube — see below)
 
 **Optional — dead code / duplication (`fallow`):** if the `fallow` CLI is installed, run `fallow` from the repo root to catch unused exports, semantic duplication, and complexity spikes the change may have introduced. It analyzes the whole workspace, so it's heavier than the gates above — skip it for tiny changes; run it before committing a refactor or a new module.

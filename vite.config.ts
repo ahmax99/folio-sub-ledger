@@ -79,6 +79,7 @@ export default defineConfig({
         { considerDefaultExhaustiveForUnions: true }
       ],
       'eslint/func-style': ['error', 'expression'],
+      'folio/no-new-comments': 'error',
       'folio/padding-before-return': 'error'
     },
     overrides: [

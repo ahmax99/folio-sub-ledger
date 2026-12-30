@@ -43,11 +43,10 @@ A module's value is its functionality divided by its interface. Maximize the fir
 - In the backend, that means the neverthrow `Result` flow: services return `ResultAsync<T, AppError>` and the error path is a value, not a thrown exception scattered across layers. Don't reintroduce `try/catch` ladders that the pipeline already removes.
 - Aggregate handling at a boundary (the `errorHandler` plugin, the BFF route handler) instead of repeating it per call site.
 
-## Comments and naming carry the design
+## Names, types and tests carry the design, not comments
 
-- **Comments explain WHY, not WHAT.** The code already says what it does. Comments capture intent, invariants, and the non-obvious (why this order, why this guard, why not the simpler approach).
-- **Keep comments short — one line, ideally.** If the WHY needs multiple lines or a paragraph to explain, that's a sign the design is too complex, not that the comment needs more room.
-- Write the interface comment that lets a caller use a function _without reading its body_. If you can't, the abstraction is leaking.
+- **Write no code comments.** A comment repeats the code, goes stale, or excuses a hack that the next change then copies. Put the reason where it is checked or kept: `conventions.md` **Comments** says where.
+- **A wish to explain is a design signal.** If a caller must read a comment to use a function, change its name, its types or its interface until they don't.
 - Names are the cheapest documentation: precise, consistent, no abbreviations that need a decoder.
 
 ## Work that pays down complexity
