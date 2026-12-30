@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vite-plus/test'
 import { appErrorAdapter } from '@/features/error/lib/appErrorAdapter'
 import { startInstance } from '@/start'
 
-// Start keeps its request context in this global storage; running inside it reaches Start's own plugin order.
 const startStorage = (globalThis as Record<symbol, unknown>)[
   Symbol.for('tanstack-start:start-storage-context')
 ] as AsyncLocalStorage<unknown>

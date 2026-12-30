@@ -37,7 +37,6 @@ describe('appErrorAdapter', () => {
     })
   })
 
-  // Only what toErrorResponse sends, plus the code: the cause, stack and any other property stay on the server.
   it('serializes exactly code, message and fields', () => {
     const error = Object.assign(
       new AppError(
@@ -68,7 +67,6 @@ describe('appErrorAdapter', () => {
     ).toEqual(['code', 'message'])
   })
 
-  // Adapters also read client-to-server input, so the serialized form is untrusted.
   it.each(['TEAPOT', 'toString', '__proto__'])(
     'rebuilds the unknown code %s as INTERNAL_ERROR',
     (code) => {

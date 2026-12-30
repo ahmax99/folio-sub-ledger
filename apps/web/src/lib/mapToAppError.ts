@@ -30,8 +30,6 @@ export const mapToAppError = (error: unknown) => {
       return new AppError('FORBIDDEN', error.message)
     case error instanceof HTTPError:
       return fromHttpError(error)
-    // The caller gets the generic message: the thrown text can quote SQL or client data. Sentry gets it
-    // as the cause, which keeps the original stack as a linked error.
     case error instanceof Error:
       return new AppError('INTERNAL_ERROR', undefined, undefined, {
         cause: error

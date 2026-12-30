@@ -13,7 +13,6 @@ interface SendEmailParams {
 }
 
 const unwrapResendResponse = ({ data, error }: CreateEmailResponse) => {
-  // The caller gets the generic message: Resend's text can name addresses or account settings.
   if (error)
     throw new AppError('INTERNAL_ERROR', undefined, undefined, {
       cause: new Error(error.message)

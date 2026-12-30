@@ -38,7 +38,6 @@ describe('sendEmail', () => {
     )
   })
 
-  // Resend's text can name addresses or account settings: it goes to Sentry as the cause, never to the caller.
   it('returns the generic internal error when Resend rejects the email, keeping its text as the cause', async () => {
     send.mockResolvedValue({
       data: null,

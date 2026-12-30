@@ -12,7 +12,6 @@ const readSessionState = async (): Promise<SessionState> => {
   if (!session.refreshToken) return { status: 'signed-out' }
 
   const firms = await listFirms().catch((error: unknown) => {
-    // The mapper turns a backend 401 into UNAUTHORIZED, the same as a failed token refresh.
     if (mapToAppError(error).code === 'UNAUTHORIZED')
       return 'signed-out' as const
     throw error
@@ -24,5 +23,4 @@ const readSessionState = async (): Promise<SessionState> => {
   return toSessionState(firms, email)
 }
 
-// callApi maps any failure to an AppError, so no thrown text reaches the browser.
 export const getSessionState = () => callApi(readSessionState())

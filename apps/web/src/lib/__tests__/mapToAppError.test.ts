@@ -48,7 +48,6 @@ describe('mapToAppError', () => {
     expect(mapToAppError(error)).toMatchObject({ code: 'INTERNAL_ERROR' })
   })
 
-  // The thrown text can quote SQL and client names: it goes to Sentry as the cause, never to the caller.
   it.each([
     ['an Error', new Error('refused Jane Doe'), 'refused Jane Doe'],
     ['a string', 'refused Jane Doe', 'refused Jane Doe'],
