@@ -20,7 +20,7 @@ Your invocation prompt will include:
 ## Process
 
 1. Run `git diff --name-only $DIFF_BASE...HEAD -- infra/` (filtered by `SCOPE` if given) for the file list.
-2. For each changed file, read enough surrounding context to judge it: the module's `variables.tf`/`outputs.tf`/`versions.tf`, the root `main.tf` block that instantiates it, and `vars/*.tfvars` if variables changed.
+2. For each changed file, read enough surrounding context to judge it: the module's `variables.tf`/`outputs.tf`/`versions.tf`, the root `main.tf` block that instantiates it, and `vars/tfvars.example` plus the workflows' `TF_VAR_*` lines if variables changed.
 3. Apply the checklist below. Cite file paths and line numbers for every finding.
 
 ## Checklist
@@ -41,7 +41,7 @@ Your invocation prompt will include:
 **Conventions (`.claude/rules/infra.md`):**
 
 - Reusable infra lives in `modules/<name>/` with the four standard files; no per-environment directory trees — environments are `backends/*.hcl` + `vars/*.tfvars`.
-- Providers pinned in `versions.tf`; variables have `type` + `description`; new variables appear in **both** `vars/dev.tfvars` and `vars/prod.tfvars` (or have a safe default).
+- Providers pinned in `versions.tf`; variables have `type` + `description`; a new variable has no `default`, and appears in `vars/tfvars.example` and as a `TF_VAR_*` line in every workflow or job that runs `plan` or `apply` (the real `vars/*.tfvars` files are gitignored, so the diff can't show them).
 - Resources carry the project's standard tags; naming follows the existing `<project>-<env>-<thing>` pattern in the touched area — a new resource name that doesn't derive from `local.name_prefix` is a finding.
 - A new `depends_on` that duplicates a dependency already inferrable from an attribute reference in the same block — flag it; a `depends_on` on a genuinely hidden dependency (nothing in HCL references it) is fine.
 - A literal region, account ID, environment name, or domain string where `var.*` / `local.name_prefix` / a `data` source should be used instead.
@@ -57,7 +57,7 @@ Return one score 1–5 for the **Infrastructure** dimension:
 | ----- | ------------------------------------------------------------------------------------------------------- |
 | 5     | No issues; change is safe, scoped, and conventional                                                     |
 | 4     | Minor issues only (missing description, unpinned minor version); safe to merge                          |
-| 3     | Acceptable but should be fixed (missing tags, tfvars drift between envs, undocumented ignore)           |
+| 3     | Acceptable but should be fixed (missing tags, variable missing from a workflow, undocumented ignore)    |
 | 2     | Significant issues (over-broad IAM, unflagged forced replacement of a stateful resource)                |
 | 1     | Critical issues (secret committed, public exposure of private data, destroy of a data-bearing resource) |
 

@@ -28,7 +28,7 @@ Same as `security-reviewer`: `DIFF_BASE`, optional `SCOPE`, optional `PLAN_PATH`
 - CASL is enforced: list queries use `accessibleBy(ability).ofType('<Model>')` inside the Prisma `where`; single-resource reads/mutations check `ability.can('<action>', subject('<Model>', record))` before returning or writing.
 - Soft-deleted rows are excluded (`deletedAt: null`) in reads where the model is soft-deletable.
 - `findMany` calls that can grow unbounded are paginated (`take` / `skip` / cursor).
-- Multi-step writes that must be atomic use `prisma.$transaction([...])`.
+- Services query through `org.db` (`db.run((tx) => …)`), never the `prisma` singleton. A multi-step write that must be atomic sits inside one `run`.
 - Edge cases handled: missing records (`NOT_FOUND`), empty arrays, null values, max limits.
 - Changed behaviour is covered by tests in the diff: each new or changed route has an `app.handle(...)` integration test, and each acceptance criterion with a **Tests first:** entry in the plan has a matching test. Logic shipped without a test is a **MEDIUM** Correctness issue.
 
