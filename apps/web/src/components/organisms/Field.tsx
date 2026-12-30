@@ -110,7 +110,7 @@ const resolveFieldErrorContent = (
   if (children) return children
   const unique = dedupeErrorMessages(errors)
   if (!unique.length) return null
-  if (unique.length === 1) return unique[0]!.message
+  if (unique.length === 1) return unique[0]?.message
 
   return <FieldErrorList errors={unique} />
 }

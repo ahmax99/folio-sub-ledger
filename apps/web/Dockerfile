@@ -1,7 +1,4 @@
 ARG NODE_VERSION=24
-# -------------------
-# Bun base
-# -------------------
 FROM public.ecr.aws/lambda/nodejs:${NODE_VERSION} AS bun-base
 
 ENV BUN_INSTALL="/usr/local/bun"
@@ -18,9 +15,6 @@ RUN dnf install -y unzip && \
 
 WORKDIR /app
 
-# -------------------
-# Build base
-# -------------------
 FROM bun-base AS build-base
 
 ARG NODE_VERSION
@@ -33,9 +27,6 @@ RUN bash /tmp/nodesource-setup.sh && \
     dnf clean all && \
     rm -rf /var/cache/dnf/*
 
-# -------------------
-# Builder stage
-# -------------------
 FROM build-base AS builder
 
 # No git hooks inside the image
@@ -50,18 +41,13 @@ COPY shared/neon/package.json ./shared/neon/
 COPY shared/typescript-config/package.json ./shared/typescript-config/
 # The root (`.`) brings in vite-plus; `web` brings in web and its workspace deps
 RUN bun install --frozen-lockfile --filter . --filter web
-# Copy source code
 COPY shared/ ./shared/
 COPY apps/web/ ./apps/web/
 # Build the TanStack Start app (Nitro bun-preset output in .output/)
 RUN ./node_modules/.bin/vp run --no-cache -t web#build
 
-# -------------------
-# Runner stage
-# -------------------
 FROM bun-base AS runner
 
-# Copy AWS Lambda Web Adapter
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.0.0 /lambda-adapter /opt/extensions/lambda-adapter
 
 # Nitro bundles the server and its dependencies into .output, so no node_modules are needed at runtime
@@ -71,11 +57,9 @@ COPY --from=builder /app/apps/web/.output ./apps/web/.output
 ARG SENTRY_RELEASE
 ENV SENTRY_RELEASE=${SENTRY_RELEASE}
 
-# Lambda Web Adapter configuration
 ENV PORT=3000
 ENV NODE_ENV=production
 
-# Run as non-root user (numeric UID)
 RUN chown -R 1001:1001 /app
 USER 1001
 

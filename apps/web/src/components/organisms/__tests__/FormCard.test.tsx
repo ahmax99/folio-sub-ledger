@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { useAppForm } from '@/lib/form'
 
-const TestForm = ({ action }: { action?: string }) => {
+const TestForm = ({ action }: { action?: string | undefined }) => {
   const form = useAppForm({ defaultValues: { name: '' } })
 
   return (

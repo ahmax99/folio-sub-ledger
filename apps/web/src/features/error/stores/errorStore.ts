@@ -6,9 +6,9 @@ interface ErrorState {
   error?: AppError
 }
 
-const initialState: ErrorState = { error: undefined }
+const initialState: ErrorState = {}
 
 export const errorStore = createStore(initialState, ({ setState }) => ({
   setError: (error: AppError) => setState(() => ({ error })),
-  clearError: () => setState(() => ({ error: undefined }))
+  clearError: () => setState(() => ({}))
 }))

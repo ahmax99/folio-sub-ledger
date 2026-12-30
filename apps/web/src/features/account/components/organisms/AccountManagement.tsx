@@ -60,7 +60,7 @@ export const AccountManagement = ({
           action={
             <Button
               onClick={() =>
-                navigate({
+                void navigate({
                   to: PROTECTED_ROUTES.FIRM_ACCOUNT_EDIT,
                   params: { orgId }
                 })
