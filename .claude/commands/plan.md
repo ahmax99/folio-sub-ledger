@@ -18,7 +18,7 @@ If `$ARGUMENTS` is empty, abort with:
 
 > Usage: `/plan <task description | path/to/spec.md>` | `/plan list` | `/plan switch <slug-prefix>`
 
-Otherwise, invoke a single Task tool call with:
+Otherwise, make one Agent tool call with:
 
 - `subagent_type: "planner"`
 - prompt:

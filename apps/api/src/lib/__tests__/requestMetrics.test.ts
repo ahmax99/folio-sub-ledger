@@ -10,7 +10,7 @@ import { captureEmf } from '@/test/emf.js'
 import { seedOwner, send } from '@/test/fixtures.js'
 import type { Token } from '@/test/identities.js'
 
-// Through the real app, so #94's request context (request id, orgId) is in place as in production.
+// Through the real app, so the request context (request id, orgId) is in place as in production.
 const call = (method: string, path: string, token?: Token, body?: unknown) =>
   send(app, method, path, { token, body })
 

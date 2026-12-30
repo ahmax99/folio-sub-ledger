@@ -91,7 +91,10 @@ export const inviteMember = async (
   })
   if (sent.isErr()) {
     log.warn(
-      { invitationId: invitation.id, error: sent.error.message },
+      {
+        invitationId: invitation.id,
+        error: (sent.error.cause as Error | undefined)?.message
+      },
       'Invitation email not sent'
     )
     // Revoke, so no invitation exists that its invitee never received.

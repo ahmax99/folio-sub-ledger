@@ -7,7 +7,7 @@ import type { ErrorBody, FieldErrors } from '../schemas/error.model.js'
 export class AppError extends Error {
   readonly status: number
   readonly code: ErrorCode
-  readonly fields?: FieldErrors
+  readonly fields: FieldErrors | undefined
 
   constructor(
     code: ErrorCode,

@@ -28,7 +28,7 @@ Same as `security-reviewer`: `DIFF_BASE`, optional `SCOPE`, optional `PLAN_PATH`
 - CASL is enforced: list queries use `accessibleBy(ability).ofType('<Model>')` inside the Prisma `where`; single-resource reads/mutations check `ability.can('<action>', subject('<Model>', record))` before returning or writing.
 - Soft-deleted rows are excluded (`deletedAt: null`) in reads where the model is soft-deletable.
 - `findMany` calls that can grow unbounded are paginated (`take` / `skip` / cursor).
-- Multi-step writes that must be atomic use `prisma.$transaction([...])`.
+- Services query through `org.db` (`db.run((tx) => …)`), never the `prisma` singleton. A multi-step write that must be atomic sits inside one `run`.
 - Edge cases handled: missing records (`NOT_FOUND`), empty arrays, null values, max limits.
 - Changed behaviour is covered by tests in the diff: each new or changed route has an `app.handle(...)` integration test, and each acceptance criterion with a **Tests first:** entry in the plan has a matching test. Logic shipped without a test is a **MEDIUM** Correctness issue.
 
@@ -56,7 +56,7 @@ Same as `security-reviewer`: `DIFF_BASE`, optional `SCOPE`, optional `PLAN_PATH`
 - No return type annotations on components, and none on functions unless inference fails `vp check` (`conventions.md` **Code Style**). No lint rule enforces this, so flag each new `): Type =>` that type-checks without it.
 - Deep modules: a simple interface that hides real complexity is better than a thin pass-through. Flag shallow wrappers and leaky abstractions (see `principles.md`).
 - Interfaces, generics, discriminated unions, and `readonly` / `as const` used where they remove a class of bugs.
-- Comments explain WHY, not WHAT.
+- No new code comments (`conventions.md` **Comments**). `folio/no-new-comments` covers TS and JS; check SQL, CSS and Dockerfiles yourself. Flag a raised number in `lint/comment-baseline.json` that is not a file rename or split, and a deleted comment whose lock order, hook order or security rule no test or ADR holds.
 - No code duplication; shared backend logic belongs in `src/utils/`, shared types/schemas in `@shared/config`.
 - Conforms to the oxfmt config (single quotes, no semicolons, 2-space, 80 cols, no trailing commas) — but assume `bun run check` covers pure style; only flag style if it signals a deeper problem.
 

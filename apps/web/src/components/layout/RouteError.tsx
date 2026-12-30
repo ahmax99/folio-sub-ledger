@@ -54,7 +54,7 @@ export const RouteError = ({
       <h1 className="text-3xl font-semibold">{title}</h1>
       <p className="text-muted-foreground max-w-md">{description}</p>
       {retry ? (
-        <Button onClick={() => router.invalidate()}>Retry</Button>
+        <Button onClick={() => void router.invalidate()}>Retry</Button>
       ) : (
         <ButtonLink reloadDocument to=".">
           Reload page

@@ -14,9 +14,9 @@ type ScrubbableSpan = {
 }
 
 export type SentryRuntimeConfig = {
-  dsn?: string
+  dsn?: string | undefined
   environment: string
-  release?: string
+  release?: string | undefined
   tracesSampleRate: number
 }
 
@@ -83,7 +83,7 @@ export const scrubEvent = <T extends ScrubbableEvent>(event: T) => {
   const scrubbed = scrubValue(rest) as T
   if (user) {
     const { ip_address: _ip, ...userRest } = user
-    scrubbed.user = scrubValue(userRest) as T['user']
+    scrubbed.user = scrubValue(userRest) as NonNullable<T['user']>
   }
   if (!request) return scrubbed
 

@@ -27,10 +27,10 @@ Your invocation prompt will include:
 
 **Backend (`apps/api`):**
 
-- **Authentication:** every route that requires a session declares the `auth: true` macro (provided by `authPlugin`). The plugin verifies the Cognito JWT (`jose`) from the `Authorization: Bearer` header, falling back to `X-Id-Token`. A mutating or user-scoped route without `auth: true` is a finding.
+- **Authentication:** every route that requires a session declares the `auth: true` macro (provided by `authPlugin`), or `organization: true` (`organizationPlugin`), which implies it. A route that touches organization data uses `organization: true`. The plugin verifies the Cognito JWT (`jose`) from the `Authorization: Bearer` header, falling back to `X-Id-Token`. A mutating or user-scoped route with neither macro is a finding.
 - **Authorization (CASL):** the resolved `ability` is actually enforced — `accessibleBy(ability).ofType('<Model>')` in list `where` clauses, and `ability.can('<action>', subject('<Model>', record))` before single-resource reads/mutations. A route that authenticates but never consults the ability is broken authorization.
 - **Validation at the boundary:** all external input (`body`, `query`, `params`, headers, env) is validated with a Zod schema from `@shared/config` at the controller boundary (the Elysia route's `body` / `query` / `params` options) — never validated for the first time inside a service.
-- **Injection:** no string-interpolated raw SQL (`$queryRawUnsafe` with user input), command injection, or path traversal in S3 keys / filenames. Check `sanitizeFilename` / `generateSlug` usage on user-controlled strings.
+- **Injection:** no string-interpolated raw SQL (`$queryRawUnsafe` with user input), command injection, or path traversal in S3 keys / filenames. Check that user-controlled filenames go through `sanitizeFilename`.
 - **Secrets:** none hardcoded, logged, or returned in API responses. In production `DATABASE_URL` comes from AWS Secrets Manager (`loadSecrets()`), not the bundle. Env is validated in `src/config/env.ts`.
 - **S3 / presigned URLs:** least privilege — scoped key prefixes (e.g. `account/`), bounded TTL, content-type/extension validated before signing.
 - **PII / data exposure:** internal fields and other users' records are not leaked; soft-deleted (`deletedAt`) rows are not returned to unauthorized callers.
@@ -55,7 +55,7 @@ Return one score 1–5 for the **Security** dimension:
 | 5     | No issues; security posture exceeds expectations                                               |
 | 4     | Minor issues only (e.g., overly verbose error message); safe to merge                          |
 | 3     | Acceptable but with issues that should be fixed (e.g., one missing Zod on a low-risk endpoint) |
-| 2     | Significant issues (missing `auth: true` on a sensitive route, ability never enforced)         |
+| 2     | Significant issues (no auth macro on a sensitive route, ability never enforced)                |
 | 1     | Critical issues (raw SQL injection, hardcoded production secret, token exposed to the browser) |
 
 ## Output
@@ -84,7 +84,7 @@ If no issues anywhere, write `No security issues found.` after the Score line an
 ## Calibration
 
 - Missing Zod validation on a public endpoint is **High**, not Medium.
-- A mutating route missing `auth: true`, or one that authenticates but never enforces the CASL `ability`, is **High** (Critical if it exposes or mutates other users' data).
+- A mutating route with neither `auth: true` nor `organization: true`, or one that authenticates but never enforces the CASL `ability`, is **High** (Critical if it exposes or mutates other users' data).
 - A Cognito token reaching the browser, or the Elysia API being called directly from client code, is **Critical** — it breaks the BFF trust boundary.
 - Code that weakens a control set by an Accepted ADR with no superseding ADR is **High** (Critical if it opens cross-tenant access).
 - A Proposed ADR that relaxes a security control, or omits its security consequence, is **Medium**: flag it so the human sees it before accepting.

@@ -18,7 +18,7 @@ import { Logo } from '../molecules/Logo'
 
 interface PageHeaderProps {
   user: User | null
-  firms?: FirmList
+  firms?: FirmList | undefined
   signedIn: boolean
   // Off on pages whose own sign-in action must keep its callback.
   showSignIn?: boolean

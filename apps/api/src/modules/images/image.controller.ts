@@ -10,9 +10,9 @@ const setImageResponseHeaders = (
   headers: Record<string, string | number>,
   result: {
     contentType: string
-    contentLength?: number
-    etag?: string
-    lastModified?: Date
+    contentLength?: number | undefined
+    etag?: string | undefined
+    lastModified?: Date | undefined
   }
 ) => {
   headers['Content-Type'] = result.contentType

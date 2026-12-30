@@ -78,7 +78,7 @@ export const FirmSwitcher = ({
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={() => navigate({ to: PROTECTED_ROUTES.FIRMS })}
+          onClick={() => void navigate({ to: PROTECTED_ROUTES.FIRMS })}
         >
           See all firms
         </DropdownMenuItem>

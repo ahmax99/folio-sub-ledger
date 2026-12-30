@@ -66,9 +66,37 @@ export default defineConfig({
     },
     rules: {
       'typescript/no-explicit-any': 'error',
+      'typescript/no-misused-promises': 'error',
+      'typescript/no-non-null-assertion': 'error',
+      'typescript/no-unsafe-argument': 'error',
+      'typescript/no-unsafe-assignment': 'error',
+      'typescript/no-unsafe-call': 'error',
+      'typescript/no-unsafe-member-access': 'error',
+      'typescript/no-unsafe-return': 'error',
+      // A `default` counts as exhaustive; a switch without one must name every case.
+      'typescript/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: true }
+      ],
       'eslint/func-style': ['error', 'expression'],
+      'folio/no-new-comments': 'error',
       'folio/padding-before-return': 'error'
     },
+    overrides: [
+      {
+        // Tests read untyped JSON and pass partial fakes; plain JS config has no types to check.
+        files: ['**/__tests__/**', 'apps/*/src/test/**', '**/*.js'],
+        rules: {
+          'typescript/no-misused-promises': 'off',
+          'typescript/no-non-null-assertion': 'off',
+          'typescript/no-unsafe-argument': 'off',
+          'typescript/no-unsafe-assignment': 'off',
+          'typescript/no-unsafe-call': 'off',
+          'typescript/no-unsafe-member-access': 'off',
+          'typescript/no-unsafe-return': 'off'
+        }
+      }
+    ],
     ignorePatterns: [
       '**/routeTree.gen.ts',
       '**/generated/**',

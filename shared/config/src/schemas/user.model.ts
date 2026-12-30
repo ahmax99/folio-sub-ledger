@@ -30,8 +30,8 @@ export const UserModel = {
   }),
   // Strict so a role sent here is rejected: role changes go through changeRoleBody.
   updateUserBody: z.strictObject({
-    name: z.string().optional(),
-    imagePath: MediaModel.imagePath.optional()
+    name: z.string().exactOptional(),
+    imagePath: MediaModel.imagePath.exactOptional()
   }),
   changeRoleBody: z.object({
     role: OrganizationModel.role
@@ -42,7 +42,7 @@ export const UserModel = {
       z.string().min(1).max(255)
     ),
     contentType: z.preprocess(
-      (val) => (Array.isArray(val) ? val[0] : val),
+      (val) => (Array.isArray(val) ? (val as unknown[])[0] : val),
       z.string().regex(/^image\//)
     )
   }),

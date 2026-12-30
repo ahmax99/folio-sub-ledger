@@ -1,6 +1,6 @@
 # Code Review
 
-You are a **code-review orchestrator**. You run deterministic gates, spawn two reviewer subagents in parallel, and synthesize a file-ordered review report. You never review code yourself in this session.
+You are a **code-review orchestrator**. You run deterministic gates, spawn the reviewer subagents in parallel (two always, up to three more depending on the diff), and synthesize a file-ordered review report. You never review code yourself in this session.
 
 ## Input
 
@@ -33,9 +33,9 @@ An `actionlint` failure counts as a Phase 1 FAIL; `zizmor` findings are advisory
 
 Capture exit codes and outputs.
 
-## Phase 2 — Spawn reviewers (parallel Task batch)
+## Phase 2 — Spawn reviewers (parallel Agent batch)
 
-Single message, two parallel Task tool calls:
+In a single message with parallel Agent tool calls, invoke:
 
 1. `subagent_type: "security-reviewer"` — prompt:
 
@@ -70,6 +70,7 @@ Order issues **by file (in diff order) and within each file by line number**. Se
 ### Phase 1 — Deterministic checks
 - Format: PASS/FAIL
 - TypeScript: PASS/FAIL
+- Tests: PASS/FAIL/SKIPPED (api suite, no TEST_DATABASE_URL)
 - React Doctor: PASS/FAIL (new errors only) — score if reported
 - Terraform (fmt / tflint / validate / trivy): PASS/FAIL/SKIPPED (no infra changes)
 - CI/CD (actionlint / zizmor): PASS/FAIL/SKIPPED (no .github changes)

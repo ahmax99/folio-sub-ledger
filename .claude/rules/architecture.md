@@ -91,7 +91,7 @@ Atoms never import from molecules or organisms. Molecules import atoms only. Bot
 
 A feature has no `layout/` or page templates: the route file is the page and composes shared `layout/` with feature organisms. Email templates are server-only and live in `features/<name>/server/emails/*.server.tsx`. Tests go in `<layer>/__tests__/`; import components by file path, with no barrel files in feature layers.
 
-**Auth flow** (`src/features/auth/`): OIDC with Cognito using `openid-client` + PKCE. State lives in **two** `iron-session` HttpOnly cookies — transient PKCE state in `auth_pkce`, and the completed session (holding only the refresh token) in `auth_session`. `features/auth/middleware/routeGuard.ts` is the request middleware (registered in `src/start.ts`) that gates `PROTECTED_ROUTES` (redirects to login if `auth_session` is absent) — it only checks cookie _presence_, not validity; real verification happens in the backend. [`docs/diagrams/auth-system-flow.html`](../../docs/diagrams/auth-system-flow.html) draws the whole lifecycle on one canvas — both cookies, all five BFF entry points, Cognito, and JWT verify → CASL. Read it before changing anything in `features/auth/`, the BFF clients, or `proxy.ts`.
+**Auth flow** (`src/features/auth/`): OIDC with Cognito using `openid-client` + PKCE. State lives in **two** `iron-session` HttpOnly cookies — transient PKCE state in `auth_pkce`, and the completed session (holding only the refresh token) in `auth_session`. `features/auth/middleware/routeGuard.ts` is the request middleware (registered in `src/start.ts`) that gates `PROTECTED_ROUTES` (redirects to login if `auth_session` is absent) — it only checks cookie _presence_, not validity; real verification happens in the backend. [`docs/diagrams/auth-system-flow.html`](../../docs/diagrams/auth-system-flow.html) draws the whole lifecycle on one canvas — both cookies, all five BFF entry points, Cognito, and JWT verify → CASL. Read it before changing anything in `features/auth/`, the BFF clients, or the edge route guard.
 
 Four invariants hold that design together. Each exists because the alternative broke something:
 
@@ -136,4 +136,4 @@ Classification and later agent features run in the worker Lambda (consumer of th
 ## Infra & deploy
 
 - `infra/` — `bootstrap/`, `backends/`, `vars/`, `modules/`. Deployment topology (CloudFront → TanStack Start BFF + S3 + Elysia Lambda + Cognito + Neon), the cache behaviors and the Lambda IAM guard are owned by `.claude/rules/infra.md`'s **Deployment topology** section — read it before changing any of them.
-- Both apps ship a `Dockerfile` and `vercel.json`; backend deploys as a Lambda container image via CodeDeploy blue/green (see architecture doc).
+- Both apps ship a `Dockerfile` and `vercel.json`; backend deploys as a Lambda container image via CodeDeploy blue/green.
