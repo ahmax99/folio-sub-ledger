@@ -157,7 +157,7 @@ then remove **both** labels when done.
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `ready-for-agent`                                | Create the issue's worktree from `main` (step 0), record its actual branch name in `.agent-state.json`; run `/spec` from the issue title+body; commit the spec file; post it as a `gh issue comment`                                          | `agent:spec-pending-approval`                                           |
 | `agent:spec-pending-approval` + `agent:approved` | Enter the issue's worktree (step 0); run `/plan docs/specs/<spec>.md`; commit and push any ADRs it added; post the plan as a comment, linking each ADR (`gh browse -n -b <branch> <path>`); remove both labels                                | `agent:plan-pending-approval`                                           |
-| `agent:plan-pending-approval` + `agent:approved` | Enter the issue's worktree (step 0); `git pull --ff-only`; run the ADR check (step 2a) — stop here if it lists any file; run `/implement`, then `/qa`; commit the implementation; hand off to the verifier (step 3 below); remove both labels | `agent:pr-open` / `agent:qa-retry` / `agent:blocked` (verifier-decided) |
+| `agent:plan-pending-approval` + `agent:approved` | Enter the issue's worktree (step 0); `git pull --ff-only`; run the ADR check (step 2b) — stop here if it lists any file; run `/implement`, then `/qa`; commit the implementation; hand off to the verifier (step 3 below); remove both labels | `agent:pr-open` / `agent:qa-retry` / `agent:blocked` (verifier-decided) |
 | `agent:qa-retry`                                 | Enter the issue's worktree (step 0); `/implement "fix: <qa findings>"`; commit; re-run `/qa`; hand off to the verifier again                                                                                                                  | same branching as above                                                 |
 | `agent:pr-open`                                  | Check `gh pr view --json state` — see PR outcome housekeeping below                                                                                                                                                                           | _(terminal, or worktree removed)_                                       |
 
@@ -165,7 +165,25 @@ Never advance a second gated phase for the same issue in the same
 `/run-backlog` invocation — spec→plan and plan→implement are always separated
 by a human-approval run boundary.
 
-### 2a — ADR check at G1
+### 2a — Approval check at every gate
+
+Before acting on any `agent:approved` label, run:
+
+```
+scripts/check_approval.sh <issue-number>
+```
+
+Branch on its exit code only:
+
+- **exit 0** → the repo owner applied the label; continue the row above.
+- **exit 1** → the gate is not cleared. Comment the script's message, remove
+  only `agent:approved`, keep the `*-pending-approval` label, and move on to
+  the next issue. This does not count against the 3-issue budget.
+- **exit 2** → anomaly 4, `agent:blocked`.
+
+`scripts/run_approval_fixtures.sh` proves the script. Run it after changing it.
+
+### 2b — ADR check at G1
 
 Before `/implement`, run the ADR check from `HUMAN-GATES.md` ("ADRs at the
 plan gate"). Branch on its output only:
