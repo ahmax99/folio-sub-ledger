@@ -33,7 +33,6 @@ export const noteServerFn = (name: string) => {
   if (context) context.serverFnName ??= name
 }
 
-/** The server function this request ran, if any. */
 export const currentServerFn = () => storage.getStore()?.serverFnName
 
 /** Runs one incoming request with its request id in scope, and echoes the id on the response. */
