@@ -56,7 +56,7 @@ Same as `security-reviewer`: `DIFF_BASE`, optional `SCOPE`, optional `PLAN_PATH`
 - No return type annotations on components, and none on functions unless inference fails `vp check` (`conventions.md` **Code Style**). No lint rule enforces this, so flag each new `): Type =>` that type-checks without it.
 - Deep modules: a simple interface that hides real complexity is better than a thin pass-through. Flag shallow wrappers and leaky abstractions (see `principles.md`).
 - Interfaces, generics, discriminated unions, and `readonly` / `as const` used where they remove a class of bugs.
-- Comments explain WHY, not WHAT.
+- No new code comments (`conventions.md` **Comments**). `folio/no-new-comments` covers TS and JS; check SQL, CSS and Dockerfiles yourself. Flag a raised number in `lint/comment-baseline.json` that is not a file rename or split, and a deleted comment whose lock order, hook order or security rule no test or ADR holds.
 - No code duplication; shared backend logic belongs in `src/utils/`, shared types/schemas in `@shared/config`.
 - Conforms to the oxfmt config (single quotes, no semicolons, 2-space, 80 cols, no trailing commas) — but assume `bun run check` covers pure style; only flag style if it signals a deeper problem.
 

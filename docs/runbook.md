@@ -511,6 +511,8 @@ fields @timestamp, requestId, level, msg
 | sort @timestamp asc
 ```
 
+If an alarm may mean firm data was exposed, follow [Security incident](#security-incident).
+
 ### backend-errors
 
 The API Lambda alias returned an invocation error: an unhandled crash, an
@@ -625,7 +627,7 @@ Both apps write one CloudWatch EMF line per request, backend call and database o
 - **Dashboard.** `<project>-<env>-service` in CloudWatch → Dashboards, in each environment's account (Terraform output `telemetry_dashboard_name`). The top rows show requests, errors, p95 latency, cold-start rate, init duration, database p95, BFF to API p95 and the `AWS/Lambda` figures. The tables below them show per-route and per-target detail.
 - **Namespace.** `<project>-<env>`, with the dimensions `service` (`api` or `bff`) and `environment` only. Route, status and firm are not dimensions, so there are no per-route alarms. If you need to be paged on one route, that is the trigger to revisit OpenTelemetry ([ADR](decisions/2026-11-28-service-metrics-through-cloudwatch-emf.md)).
 - **One request.** Every EMF line carries the `requestId` of the request it belongs to, the same id as that request's log lines in both apps. Run the request queries above with `filter requestId = "<requestId>"` to see its metrics lines next to its log lines.
-- **One firm.** The API request line carries `orgId`. In Logs Insights, on `/aws/lambda/<project>-<env>-backend`, run: ``filter orgId = '<org uuid>' and ispresent(`http.route`) | stats count() as requests, pct(durationMs, 95) as p95, sum(`http.server.request.errors`) as errors by `http.route` ``. Use it to tell one firm's slowdown from a general one. Logs keep 30 days in prod and 7 in dev. Never put `orgId` in a dashboard widget.
+- **One firm.** The API request line carries `orgId`. In Logs Insights, on `/aws/lambda/<project>-<env>-backend`, run: ``filter orgId = '<org uuid>' and ispresent(`http.route`) | stats count() as requests, pct(durationMs, 95) as p95, sum(`http.server.request.errors`) as errors by `http.route` ``. Use it to tell one firm's slowdown from a general one. The backend log group keeps 365 days in prod and 7 in dev (`backend_log_retention_days` in `infra/locals.tf`). Never put `orgId` in a dashboard widget.
 - **Cost.** The Logs Insights tables scan log data each time the dashboard refreshes. Keep the default 3-hour range and do not leave auto-refresh on. AWS Budgets `<project>-<env>-telemetry` emails `TF_VAR_alarm_email` at 80 % forecast and 100 % actual of the monthly CloudWatch spend: $8 in dev and $17 in prod (`telemetry_budget_usd` in `infra/locals.tf`).
 
 ## Database credentials
@@ -653,6 +655,75 @@ migrate job gives both users new passwords. Running Lambdas keep their cached
 password until it changes, then reconnect with the new one within 5 minutes
 (`DATABASE_PASSWORD_TTL_MS`).
 
+## Erase a client name from rename history
+
+`portfolio_renames` keeps every earlier name of a portfolio, and the app can only insert and read it (#172). A wrong or erased client name leaves it only through this procedure (#178), run by an operator **on the firm's written instruction**. Design: [`decisions/2026-12-21-portfolio-rename-records.md`](decisions/2026-12-21-portfolio-rename-records.md), D3 and D4. Never grant `folio_app` `UPDATE` or `DELETE` on the table instead.
+
+The script [`shared/neon/scripts/erase-rename-name.sql`](../shared/neon/scripts/erase-rename-name.sql) replaces the name with the fixed marker `[erased]` in `old_name` and `new_name` of every record of **one portfolio** that holds it. That covers the record that set the name and its neighbour, where the same name is the `old_name`. It ignores case, so "john smith" and "John Smith" both go. `id`, `portfolio_id`, `member_id`, `renamed_at` and `seq` do not change. [`test-erase-rename-name.sh`](../shared/neon/scripts/test-erase-rename-name.sh) tests it on a local Postgres with synthetic data. The script runs as the table owner, which is neither superuser nor `BYPASSRLS` there, under forced RLS.
+
+**Never type the name.** Not in the shell, not in psql, not in the erasure record. The script finds the name through a record id and only compares it in SQL.
+
+### Before you start
+
+- The firm's written instruction names the portfolio and the name to erase. Ask for the approximate date of the rename, not for the name again.
+- Run it as the table owner (`folio_owner`, `database_owner` in `infra/locals.tf`). Take its direct (not pooled) connection string from the Neon console for the environment's project, and keep it out of shell history. Whether `folio_owner` has `BYPASSRLS` on Neon is to be confirmed by the owner. The script checks it, and every statement filters on the firm id either way.
+- Use `psql` from the Postgres major in `.postgres-version`.
+
+### Procedure
+
+1. From the repository root, open an interactive session: `psql "$OWNER_URL"`.
+2. Find the record. List the portfolio's records without their names:
+
+   ```sql
+   BEGIN;
+   SET LOCAL app.org_id = '<firm uuid>';
+   SELECT id, renamed_at, seq FROM portfolio_renames
+   WHERE org_id = '<firm uuid>' AND portfolio_id = '<portfolio uuid>'
+   ORDER BY renamed_at, seq;
+   ROLLBACK;
+   ```
+
+   Pick the record whose rename **set** the name (use `side=new`), or the first record where the name was the **earlier** name (use `side=old`). Either one erases all the portfolio's copies. Before you run anything, read the chosen record's `renamed_at` and `seq` back to the firm and get their confirmation in writing. The preview in step 4 cannot catch a wrong choice: it shows the same records the update changes.
+
+3. Run the script in the same session. Use `\i`, not `psql -f`: the transaction must stay open for step 4.
+
+   ```
+   \set org_id <firm uuid>
+   \set record_id <rename record uuid>
+   \set side new
+   \i shared/neon/scripts/erase-rename-name.sql
+   ```
+
+4. The script prints a preview (record ids, `renamed_at`, `seq`, and in which column each holds the name), then the ids it changed. If the two lists match, and the record you chose is in them with the `renamed_at` and `seq` the firm confirmed, type `COMMIT;`. Otherwise type `ROLLBACK;` and stop. After Neon's history window, a wrong commit cannot be undone.
+
+The script changes nothing, and says why, when:
+
+- `app.org_id` is empty, or the record is not in that firm.
+- The name is already `[erased]`.
+- **The portfolio's current name is the name.** Ask the firm to rename the portfolio in the app first. That rename adds a record whose `old_name` is the name. Then run the script again: one run now erases every copy, including the new record.
+- `side` is not `old` or `new`.
+
+It prints a warning when the session role bypasses RLS.
+
+### Record the erasure
+
+Write one entry per erasure with:
+
+- who at the firm asked, and the date of the written instruction
+- who ran it, and when (UTC)
+- the firm id, the portfolio id and the changed record ids
+
+Never write the name. Keep the entry in a private, access-controlled store outside GitHub. Which store is to be confirmed by the owner. Never use this repository, its issues or its pull requests, because they are public.
+
+### Where the name can remain
+
+- **Neon history: 6 hours.** Neon keeps 6 hours of history (`neon_history_retention_seconds = 21600` in `infra/locals.tf`). The name stays recoverable from it by point-in-time restore for up to 6 hours after the commit. A longer window (#180) lengthens this.
+- **Neon's own storage backups: 30 days.** Neon keeps earlier versions of its storage files for 30 days for its own recovery. They are not a restore point you can use or delete ([Neon compliance](https://neon.com/docs/security/compliance), "PII Backup, Retention, and Deletion Policies").
+- **Neon branches and snapshots.** Terraform creates none. A branch or snapshot made by hand before the erasure still holds the name. Check the project in the Neon console and delete such copies, or erase the name there too.
+- **Sentry.** Error text and request paths can reach Sentry ([`compliance/data-inventory.md`](compliance/data-inventory.md)). A rename's name is in the request body, which is not sent. Sentry's retention is to be confirmed by the owner.
+- **Other portfolios of the firm.** The script changes one portfolio. Ask the firm whether the name was used on another portfolio, and run the procedure for each one, with a record id of that portfolio.
+- **Logs.** The "Portfolio renamed" log line holds ids only. A rename request that failed validation is logged with its body, so the name can be in a backend log line for up to 365 days in prod ([`compliance/data-inventory.md`](compliance/data-inventory.md)). There is no per-line delete.
+
 ## Resend sending domain
 
 Invitation emails carry a single-use secret in the link (#70). Open and click tracking must stay **off** on each environment's sending domain: with click tracking on, Resend rewrites every link through its own redirector, and the secret passes through a third party.
@@ -677,6 +748,96 @@ the restore.
 3. Merge the PR, then bring the environment up again with gates A to C
    ([Neon bring-up order](#neon-bring-up-order)): the new project gets the new
    major, and the deploy migrates it and writes its first credential.
+
+## Security incident
+
+Use this section when someone may have read, changed or lost firm or client data they should not have, or a credential may have leaked. It covers both environments, but dev holds synthetic data only, so only a prod incident can reach real firms. Folio is the firms' processor: the firm decides what to tell its own clients, and Folio tells the firm. This is an operating procedure, not legal advice.
+
+Who leads an incident and who decides to notify is to be confirmed by the owner. Every regulatory timeline below is to be checked with a lawyer.
+
+### Detection
+
+An incident can start from any of these:
+
+- **An alarm** ([Alarms](#alarms)). Errors, throttles or a 5xx spike are usually not a breach, but a spike on one route or one firm can be.
+- **Sentry** ([Sentry: new issue in production](#sentry-new-issue-in-production)), for example a `FORBIDDEN` or `NOT_FOUND` storm, or an error that shows another firm's ids.
+- **A firm's report.** A member says they saw data that is not theirs, or that something changed without them.
+- **A vendor notice** from AWS, Neon, Sentry, Resend or Google ([`compliance/subprocessors.md`](compliance/subprocessors.md)).
+- **A leaked secret**: a gitleaks finding, or a key seen somewhere it should not be.
+
+Write down the time you learned of it (UTC) and how. Every later deadline counts from it.
+
+### Triage and severity
+
+Answer three questions first: is it real, is it still happening, and which firms does it touch. Then give it a severity:
+
+- **Sev 1.** Firm or client data was or may have been exposed outside its firm, or a production credential leaked (database owner URL, runtime secret, a Neon API key, an AWS role). Start containment at once.
+- **Sev 2.** A control failed but no exposure is known yet, such as a dev credential leak or a failing isolation test on `main`.
+- **Sev 3.** A suspicious signal with no failed control.
+
+Raise the severity as soon as new facts call for it. Do not lower it until the evidence supports it.
+
+### Cross-tenant exposure
+
+One firm seeing another firm's data is its own incident type, and always Sev 1. Isolation has two layers: CASL in the API, and forced Postgres RLS on `app.org_id` (`.claude/rules/architecture.md`, "Organization isolation"). An exposure means one of them failed, or a query skipped `org.db`.
+
+1. Find the request. On `/aws/lambda/<project>-<env>-backend`, lines written inside a request carry `requestId`, and `orgId` and `memberId` once the firm is resolved. The logger's per-request lines also carry `userId`, but in prod they exist only for a 4xx or 5xx response. A successful prod request has no per-request line: it leaves its EMF line (`requestId`, `orgId`, the route) and any change lines the service writes, such as "Portfolio renamed" or "Member access changed". Filter on the reporting firm's `orgId` and the time, then follow the `requestId` through both log groups with the query in [Alarms](#alarms).
+2. Find the scope. No log holds response bodies, so a leak through a successful response can only be scoped by route, `orgId` and time. List the routes the firm called in the window, find which can return another firm's data, and check the same routes for other firms.
+3. Check the guard. Run `apps/api/src/modules/organizations/__tests__/organization.isolation.test.ts` against `TEST_DATABASE_URL` on the deployed commit. It fails for any table without forced RLS. Check whether the route uses `accessibleBy` or `ability.can` and `org.db`.
+4. Contain with maintenance mode (below) until the route is fixed or disabled, unless you can show the exposure has stopped.
+
+### Containment
+
+Contain first, then fix. Preserve evidence (next section) before any step that deletes it.
+
+- **Database credential.** Make the runtime secret invalid and redeploy, per [Replace the credential](#replace-the-credential). Until that deploy's migrate job runs, a leaked password still works. To cut it off at once, connect as `folio_owner`, run `ALTER ROLE folio_runtime_a PASSWORD NULL;` and the same for `folio_runtime_b`, then end their open sessions with `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename IN ('folio_runtime_a', 'folio_runtime_b');`. The API is down until the deploy writes new passwords, so turn on maintenance mode first. Whether `folio_owner` may end other roles' sessions on Neon is to be confirmed by the owner.
+- **A member's account.** Disable the user and revoke their tokens in Cognito: `aws cognito-idp admin-disable-user` and `aws cognito-idp admin-user-global-sign-out`, with the user pool id and the user's name. Global sign-out revokes the refresh token that the session cookie holds. An ID token already issued stays valid until it expires, up to 60 minutes (`id_token_validity` in `infra/main.tf`).
+- **Session secret.** A leaked `SESSION_SECRET` lets someone forge session cookies. It comes from `random_password.session_secret` in `infra/main.tf`, so rotating it means replacing that resource through CI, which signs everyone out. How to run that replacement is to be confirmed by the owner.
+- **A GitHub account or token.** Remove the collaborator or revoke the token, end their sessions, review recent workflow runs and dispatches, and rotate the environment secrets those runs could reach (`NEON_API_KEY`, the `TF_VAR_*` secrets).
+- **An AWS role.** Revoke the role's active sessions (IAM console → the role → Revoke active sessions). `gha-app-deploy` is in this repo; `gha-plan`, `gha-deploy` and `gha-ecr-push` belong to the org repo (`ahmax99-aws-org`).
+- **Neon keys and members.** Revoke any Neon API key that may have leaked, and remove Neon console members who should not have access (Neon console → Organization settings). Create a new project-scoped key and update the environment's `NEON_API_KEY` ([Neon API keys](#neon-api-keys)). Every access path is listed in [`compliance/database-access.md`](compliance/database-access.md). Changing the `folio_owner` password in Neon is the step for a leaked owner URL; confirm the console steps against Neon's docs.
+- **Maintenance mode.** Dispatch **Actions → Toggle Maintenance Mode** (`toggle-maintenance.yml`) with the environment and `enabled` checked. It serves the static maintenance page, sets provisioned concurrency to zero and **deletes the WAF**. Deleting the WAF also deletes its log group, so export the WAF logs first.
+- **Other secrets.** Rotate a leaked Resend key, Sentry DSN or Google client secret in the vendor's console and its `TF_VAR_*` GitHub secret, then apply.
+
+### Evidence
+
+Log sources and how long each one keeps data in prod (dev in brackets). Export what covers the incident window before it expires, into a private, access-controlled store outside GitHub. Which store is to be confirmed by the owner. Never paste client data or names into this repository, its issues or its pull requests: they are public.
+
+| Source                                                | Keeps                                                                                       | Where it is set                                       |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Backend logs `/aws/lambda/<project>-<env>-backend`    | 365 days (7)                                                                                | `backend_log_retention_days` in `infra/locals.tf`     |
+| Frontend logs `/aws/lambda/<project>-<env>-frontend`  | 30 days (7)                                                                                 | `log_retention_days` in `infra/locals.tf`             |
+| S3 and CloudFront access logs, in the logs bucket     | 90 days (7)                                                                                 | `s3_logs_expiration_days` in `infra/locals.tf`        |
+| WAF logs `aws-waf-logs-<project>-<env>` (`us-east-1`) | 30 days; deleted when maintenance mode is turned on                                         | `infra/modules/waf/main.tf`                           |
+| Neon history (point-in-time restore)                  | 6 hours                                                                                     | `neon_history_retention_seconds` in `infra/locals.tf` |
+| Sentry events and replays                             | Depends on the plan; to be confirmed by the owner                                           | Sentry organization settings                          |
+| CloudTrail                                            | Owned by the org repo (`ahmax99-aws-org`); trail and retention to be confirmed by the owner | Org repo                                              |
+| GitHub Actions run logs                               | GitHub's retention for the repository; to be confirmed by the owner                         | Repository settings                                   |
+
+Neon history is the shortest. If the database may have been changed, create a branch at a point before the change within 6 hours, and record its name. Delete it when the review closes.
+
+Keep a timeline as you go: each action, who did it and when (UTC).
+
+### Notification
+
+Who decides to notify, and who sends the notice, is to be confirmed by the owner.
+
+- **Affected firms.** As their processor, tell each affected firm without undue delay once you know their data is involved: what happened, which data, when, what Folio has done, and who to contact. Do not wait for the full review. Each firm's contract may set its own deadline; check it.
+- **Regimes to check, each with a lawyer:**
+  - FTC Safeguards Rule (GLBA), which covers many of Folio's customers and may require them to report. Timeline to be checked with a lawyer.
+  - US state breach notification laws, by the residence of the affected people. Timelines to be checked with a lawyer.
+  - GDPR or UK GDPR, if an EU or UK firm has signed: the processor tells the controller without undue delay, and the controller decides on regulator and individual notice. Timelines to be checked with a lawyer.
+- **Vendors.** If the incident started at a vendor, ask them for their incident report and keep it with the evidence.
+
+### Post-incident review
+
+Within two weeks of closing (proposed, to be confirmed by the owner), hold a blameless review and record it with the evidence, outside GitHub:
+
+- the timeline, from first signal to closure
+- root cause, and which control failed or was missing
+- the firms and data involved, and every notice sent with its date
+- follow-up work, as issues that hold no client data
+- changes needed in this runbook, [`compliance/database-access.md`](compliance/database-access.md) or [`compliance/subprocessors.md`](compliance/subprocessors.md)
 
 ## Teardown
 

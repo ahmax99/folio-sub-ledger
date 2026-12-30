@@ -4,7 +4,6 @@
 }
 
 @theme inline {
-  /* Letter spacing (tracking) */
   --tracking-tighter: calc(var(--tracking-base) - 0.02em);
   --tracking-tight: calc(var(--tracking-base) - 0.01em);
   --tracking-normal: var(--tracking-base);
@@ -12,7 +11,6 @@
   --tracking-wider: calc(var(--tracking-base) + 0.02em);
   --tracking-widest: calc(var(--tracking-base) + 0.03em);
 
-  /* Line height (leading) */
   --leading-none: 1;
   --leading-tight: 1.25;
   --leading-snug: 1.375;

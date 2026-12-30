@@ -19,7 +19,6 @@ const ERROR_DISPLAY: Record<ErrorCode, 'toast' | 'screen'> = {
 
 export const showError = (error: AppError) => {
   if (ERROR_DISPLAY[error.code] === 'toast')
-    return toast.error(error.message ?? ERROR_DEFINITIONS[error.code].message)
-
-  errorStore.actions.setError(error)
+    toast.error(error.message ?? ERROR_DEFINITIONS[error.code].message)
+  else errorStore.actions.setError(error)
 }

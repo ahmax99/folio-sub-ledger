@@ -35,10 +35,13 @@ export const useAccountActions = (orgId: OrgIdParams['orgId']) => {
   const queryClient = useQueryClient()
 
   const updateProfile = useMutation({
-    mutationFn: async ({ name, image }: UpdateProfileSchema) =>
-      updateUser({
-        data: { orgId, name, imagePath: await uploadAvatar(orgId, image) }
-      }),
+    mutationFn: async ({ name, image }: UpdateProfileSchema) => {
+      const imagePath = await uploadAvatar(orgId, image)
+
+      return updateUser({
+        data: { orgId, name, ...(imagePath && { imagePath }) }
+      })
+    },
     onSuccess: async () => {
       toast.success('Profile updated successfully')
       await queryClient.invalidateQueries({
