@@ -67,10 +67,10 @@ export const send = (
     orgId,
     headers
   }: {
-    token?: Token
+    token?: Token | undefined
     body?: unknown
-    orgId?: string
-    headers?: Record<string, string>
+    orgId?: string | undefined
+    headers?: Record<string, string> | undefined
   } = {}
 ) =>
   app.handle(
@@ -91,14 +91,14 @@ export const seedInvitation = async (
   {
     email = 'invitee@example.com',
     role = 'ANALYST',
-    invitedByMemberId,
+    invitedByMemberId = null,
     status = 'PENDING',
     expiresAt = new Date(Date.now() + 60 * 60_000),
     createdAt
   }: {
     email?: string | null
     role?: 'ANALYST' | 'REVIEWER'
-    invitedByMemberId?: string
+    invitedByMemberId?: string | null
     status?: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'REPLACED'
     expiresAt?: Date
     createdAt?: Date
@@ -113,7 +113,7 @@ export const seedInvitation = async (
       invitedByMemberId,
       status,
       expiresAt,
-      createdAt,
+      ...(createdAt && { createdAt }),
       tokenHash
     }
   })
@@ -143,7 +143,7 @@ export const accessLines = (info: { mock: { calls: unknown[][] } }) =>
 export const seedPortfolio = (
   orgId: string,
   name: string,
-  createdByMemberId?: string
+  createdByMemberId: string | null = null
 ) => ownerPrisma.portfolio.create({ data: { orgId, name, createdByMemberId } })
 
 export const seedPortfolioRename = (

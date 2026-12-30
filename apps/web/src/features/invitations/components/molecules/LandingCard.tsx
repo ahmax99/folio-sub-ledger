@@ -19,7 +19,7 @@ export const LandingCard = ({
   description?: React.ReactNode
   children?: React.ReactNode
   actions: React.ReactNode
-  focusTitle?: boolean
+  focusTitle?: boolean | undefined
 }>) => (
   <div
     className="flex justify-center px-4 pt-6 sm:pt-24"

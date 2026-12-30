@@ -246,7 +246,7 @@ export const InvitationService = {
                   'This person is already a member of your firm'
                 )
               )
-            default:
+            case 'created':
               if (result.replaced)
                 logEvent('Invitation replaced', owner, result.replaced)
               logEvent('Invitation created', owner, result.created.invitation)

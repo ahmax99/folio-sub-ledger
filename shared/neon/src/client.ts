@@ -39,7 +39,6 @@ const createPrismaClient = () => {
   return new PrismaClient({ adapter })
 }
 
-// Lazy initialization
 const getPrismaClient = () => {
   if (!globalForPrisma.prisma) globalForPrisma.prisma = createPrismaClient()
 

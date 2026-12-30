@@ -53,7 +53,6 @@ const settle = <T>(outcome: Guarded<T>, log: AccessLog) => {
   }
 }
 
-// What a removal deleted.
 export type Removal = { member: MemberListItem; imagePath: string | null }
 
 // A missing identity is already deleted, so it counts as success.

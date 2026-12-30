@@ -22,7 +22,7 @@ export interface MemberDialogProps {
   rows: React.ComponentProps<typeof DialogSummary>['rows']
   // A ref, not an element: Base UI remounts the row's trigger each time its menu opens.
   returnFocus: React.RefObject<HTMLElement | null> | null
-  callout?: { tone: 'blocking' | 'pending'; text: string }
+  callout?: { tone: 'blocking' | 'pending'; text: string } | undefined
   // Without an action, the dialog only offers Close (the partial-removal notice).
   action?: {
     label: string
